@@ -9,6 +9,7 @@
 ├── .github/
 │   └── workflows/
 │       └── update.yml      # GitHub Actions 定时与手动更新工作流
+├── index.html              # 第二阶段：纯前端交易终端仪表盘（Chart.js）
 ├── scripts/
 │   └── fetch_data.py       # 核心数据采集、去重、增量 CVD 与容错脚本
 ├── data/
@@ -65,3 +66,17 @@
   pip install -r requirements.txt
   python scripts/fetch_data.py
   ```
+
+## 第二阶段：前端仪表盘与 GitHub Pages 部署
+
+- **纯前端实现**（[`index.html`](index.html)）：基于原生 HTML/CSS/JavaScript 与 Chart.js CDN 构建，深色交易终端风格，兼容桌面端与移动端自适应展示。
+- **自动刷新与时间透明**：页面加载即读取 `./data/data.json`（带防缓存参数），并每 5 分钟自动重新拉取；顶部清晰展示全局生成时间及 Binance、Coinbase、CVD 逐笔、ETF 各模块独立时间戳。
+- **核心看板内容**：
+  - 顶部 5 张行情卡片：BTC 最新价格、24H 涨跌幅、Coinbase 近似 USD/USDT 溢价、最新现货 CVD、ETF 最新净流入（严格标注实际交易日期）。
+  - 4 个交互图表：BTC 价格走势（7d/30d/90d/180d/全部，日线/小时线）、Coinbase 溢价（正负分色 + 0% 基准线）、现货 CVD（虚线蓝色“K线历史估算”与实线紫色“aggTrades 逐笔真实/混合衔接”严格分轨，并标注琥珀色竖线衔接点）、BTC 现货 ETF 净流入（总净流入 / 单只分项 / 主要堆叠切换）。
+  - 底部背离监测区：基于最近 7 天与 14 天样本独立监测 4 类盘面背离观察信号（仅作盘面观察，不构成单一抄底结论；样本或字段不足时明确显示“数据不足”）。
+- **开启 GitHub Pages**：
+  1. 打开仓库 **Settings → Pages**；
+  2. 在 **Build and deployment → Source** 选择 **Deploy from a branch**；
+  3. **Branch** 选择 `main`，目录选择 `/ (root)`，点击 **Save**；
+  4. 等待约 1~2 分钟即可通过 `https://fabaoin.github.io/btc-monitor/` 访问实时看板（本地预览请使用 `python -m http.server 8765`，避免 `file://` 跨域限制）。
