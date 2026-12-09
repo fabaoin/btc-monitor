@@ -1,0 +1,2126 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BTC Monitor · 市场微观结构与资金流终端</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <style>
+    :root {
+      --bg-base: #090d16;
+      --bg-surface: #111827;
+      --bg-surface-2: #161f32;
+      --bg-hover: #1e293b;
+      --border: #1f2937;
+      --border-strong: #334155;
+      --text-primary: #f1f5f9;
+      --text-secondary: #94a3b8;
+      --text-muted: #64748b;
+      --green: #10b981;
+      --green-soft: rgba(16, 185, 129, 0.14);
+      --red: #ef4444;
+      --red-soft: rgba(239, 68, 68, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --cyan: #38bdf8;
+      --blue: #60a5fa;
+      --violet: #c084fc;
+      --violet-soft: rgba(192, 132, 252, 0.14);
+      --radius: 10px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: radial-gradient(circle at top right, #111b30 0%, var(--bg-base) 50%);
+      color: var(--text-primary);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    .num {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 40px;
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      padding: 14px 18px;
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      background: linear-gradient(135deg, #f59e0b, #d97706);
+      color: #090d16;
+      font-weight: 800;
+      font-size: 18px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 700;
+      letter-spacing: 0.3px;
+    }
+
+    .brand p {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .status-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .pill.ok {
+      border-color: rgba(16, 185, 129, 0.4);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .pill.warn {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .pill.err {
+      border-color: rgba(239, 68, 68, 0.45);
+      background: var(--red-soft);
+      color: var(--red);
+    }
+
+    .pill.violet {
+      border-color: rgba(192, 132, 252, 0.45);
+      background: var(--violet-soft);
+      color: var(--violet);
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-primary);
+      padding: 6px 12px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, border-color 0.15s;
+    }
+
+    .btn:hover {
+      background: var(--bg-hover);
+      border-color: #475569;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Freshness Strip */
+    .freshness-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 20px;
+      padding: 9px 16px;
+      background: rgba(17, 24, 39, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 16px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .freshness-item strong {
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    /* Alert Banner */
+    .alert-banner {
+      display: none;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      background: rgba(239, 68, 68, 0.1);
+      color: #fecaca;
+      margin-bottom: 16px;
+      font-size: 13px;
+    }
+
+    .alert-banner.visible {
+      display: block;
+    }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .kpi-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .kpi-tag {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--bg-surface-2);
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .kpi-tag.stale {
+      border-color: rgba(245, 158, 11, 0.45);
+      background: var(--amber-soft);
+      color: var(--amber);
+    }
+
+    .kpi-value {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .kpi-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .muted { color: var(--text-muted); }
+
+    /* Charts Grid */
+    .charts-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+
+    .panel {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+    }
+
+    .panel-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .panel-title-group h2 {
+      font-size: 15px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .panel-subtitle {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .seg {
+      display: inline-flex;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 2px;
+      gap: 2px;
+    }
+
+    .seg button {
+      appearance: none;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s;
+    }
+
+    .seg button:hover {
+      color: var(--text-primary);
+    }
+
+    .seg button.active {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+    }
+
+    .seg button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    select.ctrl-select {
+      background: var(--bg-base);
+      color: var(--text-primary);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+    }
+
+    .meta-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 14px;
+      padding: 8px 12px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      align-items: center;
+    }
+
+    .legend-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .swatch-dashed {
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed var(--blue);
+      display: inline-block;
+    }
+
+    .swatch-solid {
+      width: 18px;
+      height: 0;
+      border-top: 2.5px solid var(--violet);
+      display: inline-block;
+    }
+
+    .swatch-boundary {
+      width: 0;
+      height: 12px;
+      border-left: 2px dashed var(--amber);
+      display: inline-block;
+    }
+
+    .chart-wrap {
+      position: relative;
+      height: 310px;
+      width: 100%;
+    }
+
+    .chart-empty {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 20px;
+      color: var(--text-muted);
+      background: rgba(9, 13, 22, 0.72);
+      border-radius: 8px;
+      font-size: 13px;
+    }
+
+    .chart-empty.visible {
+      display: flex;
+    }
+
+    .inline-note {
+      font-size: 11.5px;
+      color: var(--amber);
+      min-height: 16px;
+    }
+
+    /* Divergence Monitor */
+    .divergence-section {
+      background: var(--bg-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 18px;
+    }
+
+    .div-header {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .div-disclaimer {
+      font-size: 12px;
+      color: var(--amber);
+      margin-top: 3px;
+    }
+
+    .signals-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .signal-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .signal-card.triggered {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.06) 0%, var(--bg-base) 100%);
+    }
+
+    .signal-card.insufficient {
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .signal-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+    }
+
+    .signal-name {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .signal-badges {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .mini-badge {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      padding: 2px 6px;
+      border-radius: 4px;
+      border: 1px solid var(--border-strong);
+      color: var(--text-secondary);
+    }
+
+    .mini-badge.on {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: var(--green-soft);
+      color: var(--green);
+    }
+
+    .signal-rows {
+      display: grid;
+      gap: 6px;
+      font-size: 12.5px;
+    }
+
+    .signal-row {
+      display: grid;
+      grid-template-columns: 92px 1fr;
+      gap: 8px;
+      align-items: baseline;
+    }
+
+    .signal-label {
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .signal-val {
+      color: var(--text-primary);
+      word-break: break-word;
+    }
+
+    .footer {
+      margin-top: 18px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1220px) {
+      .kpi-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .charts-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 780px) {
+      .container {
+        padding: 12px 12px 28px;
+      }
+      .kpi-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .signals-grid {
+        grid-template-columns: 1fr;
+      }
+      .chart-wrap {
+        height: 270px;
+      }
+    }
+
+    @media (max-width: 520px) {
+      .kpi-grid {
+        grid-template-columns: 1fr;
+      }
+      .signal-row {
+        grid-template-columns: 1fr;
+        gap: 2px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon">₿</div>
+        <div>
+          <h1>BTC Monitor 专业数据终端</h1>
+          <p>现货价格 · Coinbase 近似溢价 · 现货 CVD · 美国现货 ETF 净流入</p>
+        </div>
+      </div>
+      <div class="status-controls">
+        <span id="overallStatusPill" class="pill"><span class="dot"></span><span>加载中...</span></span>
+        <span id="globalUpdatedPill" class="pill num">数据生成: --</span>
+        <span id="countdownPill" class="pill num">自动刷新: 05:00</span>
+        <button id="refreshBtn" class="btn" type="button">立即刷新</button>
+      </div>
+    </header>
+
+    <!-- Per-Module Freshness Bar -->
+    <section class="freshness-bar" id="freshnessBar">
+      <div class="freshness-item">Binance 最新K线: <strong class="num" id="freshBinance">--</strong></div>
+      <div class="freshness-item">Coinbase 最新K线: <strong class="num" id="freshCoinbase">--</strong></div>
+      <div class="freshness-item">CVD 最新逐笔成交: <strong class="num" id="freshCvd">--</strong></div>
+      <div class="freshness-item">ETF 数据截至: <strong class="num" id="freshEtf">--</strong></div>
+      <div class="freshness-item">前端本次拉取: <strong class="num" id="freshClient">--</strong></div>
+    </section>
+
+    <!-- Global Error Banner -->
+    <div id="globalAlert" class="alert-banner" role="alert"></div>
+
+    <!-- Top 5 KPI Cards -->
+    <section class="kpi-grid">
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span>BTC 最新价格</span>
+          <span class="kpi-tag num" id="kpiPriceTag">Binance</span>
+        </div>
+        <div class="kpi-value num" id="kpiPriceVal">--</div>
+        <div class="kpi-sub num" id="kpiPriceSub">--</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span>24 小时涨跌幅</span>
+          <span class="kpi-tag" id="kpiChangeTag">24H 精确窗口</span>
+        </div>
+        <div class="kpi-value num" id="kpiChangeVal">--</div>
+        <div class="kpi-sub num" id="kpiChangeSub">--</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span>Coinbase 溢价</span>
+          <span class="kpi-tag warn">近似 USD/USDT 溢价</span>
+        </div>
+        <div class="kpi-value num" id="kpiPremVal">--</div>
+        <div class="kpi-sub num" id="kpiPremSub">--</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span>最新现货 CVD</span>
+          <span class="kpi-tag" id="kpiCvdTag">Binance Spot</span>
+        </div>
+        <div class="kpi-value num" id="kpiCvdVal">--</div>
+        <div class="kpi-sub num" id="kpiCvdSub">--</div>
+      </article>
+
+      <article class="kpi-card">
+        <div class="kpi-head">
+          <span>ETF 最新净流入</span>
+          <span class="kpi-tag" id="kpiEtfTag">数据日期: --</span>
+        </div>
+        <div class="kpi-value num" id="kpiEtfVal">--</div>
+        <div class="kpi-sub num" id="kpiEtfSub">--</div>
+      </article>
+    </section>
+
+    <!-- 4 Core Charts -->
+    <section class="charts-grid">
+      <!-- Chart A: BTC Price -->
+      <article class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>图表 A · BTC 价格走势</h2>
+            <div class="panel-subtitle">Binance BTCUSDT vs Coinbase BTC-USD 收盘价对比</div>
+          </div>
+          <div class="controls">
+            <div class="seg" id="priceGranularity">
+              <button type="button" data-val="daily" class="active">日线</button>
+              <button type="button" data-val="hourly">小时线</button>
+            </div>
+            <div class="seg" id="priceRange">
+              <button type="button" data-val="7">7天</button>
+              <button type="button" data-val="30">30天</button>
+              <button type="button" data-val="90">90天</button>
+              <button type="button" data-val="180" class="active">180天</button>
+              <button type="button" data-val="all">全部</button>
+            </div>
+          </div>
+        </div>
+        <div class="inline-note" id="priceNote"></div>
+        <div class="chart-wrap">
+          <canvas id="chartPrice"></canvas>
+          <div class="chart-empty" id="emptyPrice">暂无价格数据</div>
+        </div>
+      </article>
+
+      <!-- Chart B: Coinbase Premium -->
+      <article class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>图表 B · Coinbase 溢价 <span class="pill warn">近似 USD/USDT 溢价</span></h2>
+            <div class="panel-subtitle">(Coinbase BTC-USD − Binance BTC-USDT) / Binance BTC-USDT × 100%</div>
+          </div>
+          <div class="controls">
+            <div class="seg" id="premGranularity">
+              <button type="button" data-val="daily" class="active">日线</button>
+              <button type="button" data-val="hourly">小时线</button>
+            </div>
+            <div class="seg" id="premRange">
+              <button type="button" data-val="7">7天</button>
+              <button type="button" data-val="30" class="active">30天</button>
+              <button type="button" data-val="90">90天</button>
+              <button type="button" data-val="180">180天</button>
+              <button type="button" data-val="all">全部</button>
+            </div>
+          </div>
+        </div>
+        <div class="inline-note" id="premNote"></div>
+        <div class="chart-wrap">
+          <canvas id="chartPremium"></canvas>
+          <div class="chart-empty" id="emptyPremium">暂无溢价数据</div>
+        </div>
+      </article>
+
+      <!-- Chart C: Spot CVD -->
+      <article class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>图表 C · 现货 CVD 与主动买卖量</h2>
+            <div class="panel-subtitle">严格区分 K线历史估算 与 aggTrades 逐笔真实口径</div>
+          </div>
+          <div class="controls">
+            <div class="seg" id="cvdGranularity">
+              <button type="button" data-val="daily">日线</button>
+              <button type="button" data-val="hourly" class="active">小时线</button>
+            </div>
+            <div class="seg" id="cvdRange">
+              <button type="button" data-val="7" class="active">7天</button>
+              <button type="button" data-val="30">30天</button>
+              <button type="button" data-val="90">90天</button>
+              <button type="button" data-val="180">180天</button>
+              <button type="button" data-val="all">全部</button>
+            </div>
+          </div>
+        </div>
+        <div class="meta-strip">
+          <span class="legend-chip"><span class="swatch-dashed"></span><span>K线历史估算 (taker_buy)</span></span>
+          <span class="legend-chip"><span class="swatch-solid"></span><span>aggTrades 逐笔真实 / 混合衔接</span></span>
+          <span class="legend-chip"><span class="swatch-boundary"></span><span>口径衔接点</span></span>
+          <span class="num" id="cvdRegimeInfo">逐笔起始: --</span>
+        </div>
+        <div class="inline-note" id="cvdNote"></div>
+        <div class="chart-wrap">
+          <canvas id="chartCvd"></canvas>
+          <div class="chart-empty" id="emptyCvd">暂无 CVD 数据</div>
+        </div>
+      </article>
+
+      <!-- Chart D: ETF Flows -->
+      <article class="panel">
+        <div class="panel-header">
+          <div class="panel-title-group">
+            <h2>图表 D · BTC 现货 ETF 净流入</h2>
+            <div class="panel-subtitle" id="etfSubtitle">数据源: TFTC · 单位: USD</div>
+          </div>
+          <div class="controls">
+            <div class="seg" id="etfMode">
+              <button type="button" data-val="total" class="active">总净流入</button>
+              <button type="button" data-val="ticker">单只分项</button>
+              <button type="button" data-val="stacked">主要堆叠</button>
+            </div>
+            <select id="etfTickerSelect" class="ctrl-select" style="display:none;" aria-label="选择 ETF 代码"></select>
+            <div class="seg" id="etfRange">
+              <button type="button" data-val="14">14天</button>
+              <button type="button" data-val="30" class="active">30天</button>
+              <button type="button" data-val="90">90天</button>
+              <button type="button" data-val="all">全部</button>
+            </div>
+          </div>
+        </div>
+        <div class="inline-note" id="etfNote"></div>
+        <div class="chart-wrap">
+          <canvas id="chartEtf"></canvas>
+          <div class="chart-empty" id="emptyEtf">暂无 ETF 净流入数据</div>
+        </div>
+      </article>
+    </section>
+
+    <!-- Bottom Divergence Monitor -->
+    <section class="divergence-section">
+      <div class="div-header">
+        <div>
+          <h2 style="font-size:16px;font-weight:700;">底部背离监测区（独立信号分析面板）</h2>
+          <div class="div-disclaimer">⚠ 仅作盘面背离与资金流特征观察，不作为任何单一抄底或交易结论。</div>
+        </div>
+        <div class="seg" id="divWindow">
+          <button type="button" data-val="7" class="active">最近 7 天</button>
+          <button type="button" data-val="14">最近 14 天</button>
+        </div>
+      </div>
+      <div class="signals-grid" id="signalsGrid"></div>
+    </section>
+
+    <footer class="footer">
+      BTC Monitor · 纯前端静态终端（GitHub Pages Ready） · 所有数据严格来自 <code>data/data.json</code>，缺失值保持 <code>null</code>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const REFRESH_INTERVAL_SEC = 300;
+      const ETF_STACK_COLORS = ['#38bdf8', '#f59e0b', '#c084fc', '#10b981', '#fb7185', '#64748b'];
+
+      const state = {
+        raw: null,
+        countdownSec: REFRESH_INTERVAL_SEC,
+        charts: {
+          price: null,
+          premium: null,
+          cvd: null,
+          etf: null,
+        },
+        ui: {
+          priceGranularity: 'daily',
+          priceRange: '180',
+          premGranularity: 'daily',
+          premRange: '30',
+          cvdGranularity: 'hourly',
+          cvdRange: '7',
+          etfMode: 'total',
+          etfTicker: 'IBIT',
+          etfRange: '30',
+          divWindow: 7,
+        },
+      };
+
+      // ---------- Formatters & Helpers ----------
+      function isNum(v) {
+        return typeof v === 'number' && Number.isFinite(v);
+      }
+
+      function fmtUsd(v, digits = 2) {
+        if (!isNum(v)) return '--';
+        return '$' + v.toLocaleString('en-US', {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        });
+      }
+
+      function fmtSignedUsd(v, digits = 2) {
+        if (!isNum(v)) return '--';
+        const sign = v > 0 ? '+' : v < 0 ? '-' : '';
+        return sign + '$' + Math.abs(v).toLocaleString('en-US', {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        });
+      }
+
+      function fmtCompactUsd(v) {
+        if (!isNum(v)) return '--';
+        const sign = v > 0 ? '+' : v < 0 ? '-' : '';
+        const abs = Math.abs(v);
+        if (abs >= 1e9) return sign + '$' + (abs / 1e9).toFixed(2) + 'B';
+        if (abs >= 1e6) return sign + '$' + (abs / 1e6).toFixed(2) + 'M';
+        if (abs >= 1e3) return sign + '$' + (abs / 1e3).toFixed(1) + 'K';
+        return sign + '$' + abs.toFixed(0);
+      }
+
+      function fmtPct(v, digits = 2, showSign = true) {
+        if (!isNum(v)) return '--';
+        const sign = showSign && v > 0 ? '+' : '';
+        return sign + v.toFixed(digits) + '%';
+      }
+
+      function fmtBtc(v, digits = 2, showSign = true) {
+        if (!isNum(v)) return '--';
+        const sign = showSign && v > 0 ? '+' : '';
+        return sign + v.toLocaleString('en-US', {
+          minimumFractionDigits: digits,
+          maximumFractionDigits: digits,
+        }) + ' BTC';
+      }
+
+      function fmtUtcToBjt(isoStr) {
+        if (!isoStr) return '--';
+        const d = new Date(isoStr);
+        if (Number.isNaN(d.getTime())) return isoStr;
+        const bjt = new Date(d.getTime() + 8 * 3600 * 1000);
+        const y = bjt.getUTCFullYear();
+        const m = String(bjt.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(bjt.getUTCDate()).padStart(2, '0');
+        const hh = String(bjt.getUTCHours()).padStart(2, '0');
+        const mm = String(bjt.getUTCMinutes()).padStart(2, '0');
+        return `${y}-${m}-${day} ${hh}:${mm} UTC+8`;
+      }
+
+      function fmtShortAxisLabel(rec, isHourly) {
+        if (isHourly && rec.timestamp) {
+          return rec.timestamp.slice(5, 16).replace('T', ' ');
+        }
+        return rec.date || (rec.timestamp ? rec.timestamp.slice(0, 10) : '--');
+      }
+
+      function sliceByRange(records, rangeVal, isHourly) {
+        if (!Array.isArray(records) || records.length === 0) return [];
+        if (rangeVal === 'all') return records.slice();
+        const days = Number(rangeVal);
+        if (!Number.isFinite(days) || days <= 0) return records.slice();
+        const last = records[records.length - 1];
+        const anchorStr = isHourly ? last.timestamp : last.date;
+        const anchorMs = last.timestamp_ms || Date.parse(anchorStr);
+        if (!Number.isFinite(anchorMs)) {
+          return records.slice(-days);
+        }
+        const cutoffMs = anchorMs - days * 86_400_000;
+        return records.filter((r) => {
+          const ms = r.timestamp_ms || Date.parse(r.timestamp || r.date);
+          return Number.isFinite(ms) ? ms >= cutoffMs : true;
+        });
+      }
+
+      function lastNonNull(arr, field) {
+        if (!Array.isArray(arr)) return null;
+        for (let i = arr.length - 1; i >= 0; i--) {
+          if (isNum(arr[i]?.[field])) return arr[i];
+        }
+        return null;
+      }
+
+      function showAlert(msg) {
+        const el = document.getElementById('globalAlert');
+        el.textContent = msg;
+        el.classList.add('visible');
+      }
+
+      function clearAlert() {
+        const el = document.getElementById('globalAlert');
+        el.textContent = '';
+        el.classList.remove('visible');
+      }
+
+      // ---------- Custom Chart.js Plugins ----------
+      const zeroRefLinePlugin = {
+        id: 'zeroRefLine',
+        afterDraw(chart, args, opts) {
+          const scaleId = opts?.yScaleId || 'y';
+          const yScale = chart.scales[scaleId];
+          if (!yScale) return;
+          if (0 < yScale.min || 0 > yScale.max) return;
+          const yPx = yScale.getPixelForValue(0);
+          const { left, right } = chart.chartArea;
+          const ctx = chart.ctx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeStyle = opts?.color || 'rgba(148, 163, 184, 0.75)';
+          ctx.moveTo(left, yPx);
+          ctx.lineTo(right, yPx);
+          ctx.stroke();
+
+          const label = opts?.label || '0';
+          ctx.font = '600 10px ui-monospace, monospace';
+          const textW = ctx.measureText(label).width + 10;
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.9)';
+          ctx.fillRect(left + 6, yPx - 10, textW, 18);
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+          ctx.setLineDash([]);
+          ctx.strokeRect(left + 6, yPx - 10, textW, 18);
+          ctx.fillStyle = '#e2e8f0';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, left + 11, yPx - 1);
+          ctx.restore();
+        },
+      };
+
+      const cvdTransitionPlugin = {
+        id: 'cvdTransition',
+        beforeDatasetsDraw(chart, args, opts) {
+          const idx = opts?.transitionIndex;
+          if (!Number.isInteger(idx) || idx < 0) return;
+          const xScale = chart.scales.x;
+          const area = chart.chartArea;
+          if (!xScale || !area) return;
+          const xPx = xScale.getPixelForValue(idx);
+          const ctx = chart.ctx;
+          ctx.save();
+          const startX = Math.max(area.left, xPx);
+          if (area.right > startX) {
+            ctx.fillStyle = 'rgba(192, 132, 252, 0.08)';
+            ctx.fillRect(startX, area.top, area.right - startX, area.bottom - area.top);
+          }
+          ctx.restore();
+        },
+        afterDatasetsDraw(chart, args, opts) {
+          const idx = opts?.transitionIndex;
+          if (!Number.isInteger(idx) || idx < 0) return;
+          const xScale = chart.scales.x;
+          const area = chart.chartArea;
+          if (!xScale || !area) return;
+          const xPx = xScale.getPixelForValue(idx);
+          const ctx = chart.ctx;
+          ctx.save();
+          ctx.beginPath();
+          ctx.setLineDash([4, 4]);
+          ctx.lineWidth = 1.8;
+          ctx.strokeStyle = '#f59e0b';
+          ctx.moveTo(xPx, area.top);
+          ctx.lineTo(xPx, area.bottom);
+          ctx.stroke();
+
+          const text = opts?.label || '口径衔接点 · aggTrades 逐笔起始';
+          ctx.font = '600 10.5px -apple-system, BlinkMacSystemFont, sans-serif';
+          const padX = 8;
+          const boxW = ctx.measureText(text).width + padX * 2;
+          const boxX = Math.min(Math.max(area.left + 4, xPx - boxW / 2), area.right - boxW - 4);
+          const boxY = area.top + 6;
+          ctx.fillStyle = 'rgba(24, 24, 37, 0.92)';
+          ctx.fillRect(boxX, boxY, boxW, 20);
+          ctx.setLineDash([]);
+          ctx.strokeStyle = '#f59e0b';
+          ctx.lineWidth = 1;
+          ctx.strokeRect(boxX, boxY, boxW, 20);
+          ctx.fillStyle = '#fbbf24';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(text, boxX + padX, boxY + 10);
+          ctx.restore();
+        },
+      };
+
+      // ---------- Header & KPIs ----------
+      function renderHeaderAndFreshness(data) {
+        const meta = data?.metadata || {};
+        const overall = meta.overall_status || 'unknown';
+        const pill = document.getElementById('overallStatusPill');
+        pill.className = 'pill ' + (overall === 'ok' ? 'ok' : 'warn');
+        pill.innerHTML = `<span class="dot"></span><span>系统状态: ${overall === 'ok' ? '全部正常 (ok)' : overall}</span>`;
+
+        document.getElementById('globalUpdatedPill').textContent =
+          `数据生成: ${fmtUtcToBjt(meta.generated_at_utc)}`;
+
+        const bnLast = data?.btc_price?.binance?.hourly?.at(-1) || data?.btc_price?.binance?.daily?.at(-1);
+        const cbLast = data?.btc_price?.coinbase?.hourly?.at(-1) || data?.btc_price?.coinbase?.daily?.at(-1);
+        const cvdTime = data?.cvd?.state?.last_agg_trade_time_utc;
+        const etfThrough = data?.etf_flows?.updated_through;
+        const etfMod = data?.etf_flows?.source_date_modified;
+
+        document.getElementById('freshBinance').textContent = bnLast ? fmtUtcToBjt(bnLast.timestamp) : '--';
+        document.getElementById('freshCoinbase').textContent = cbLast ? fmtUtcToBjt(cbLast.timestamp) : '--';
+        document.getElementById('freshCvd').textContent = cvdTime ? fmtUtcToBjt(cvdTime) : '--';
+        document.getElementById('freshEtf').textContent = etfThrough
+          ? `${etfThrough}${etfMod ? ' (' + fmtUtcToBjt(etfMod) + ')' : ''}`
+          : '--';
+        document.getElementById('freshClient').textContent = fmtUtcToBjt(new Date().toISOString());
+
+        const sourceErrors = Object.entries(meta.sources || {})
+          .filter(([, info]) => info && info.status && info.status !== 'ok')
+          .map(([k, info]) => `${k}: ${info.status}${info.error ? ' (' + info.error + ')' : ''}`);
+        if (sourceErrors.length > 0) {
+          showAlert('部分数据源存在异常或降级（已保留历史有效数据）：' + sourceErrors.join('；'));
+        } else {
+          clearAlert();
+        }
+      }
+
+      function renderKpis(data) {
+        const bnHourly = data?.btc_price?.binance?.hourly || [];
+        const bnDaily = data?.btc_price?.binance?.daily || [];
+        const cbHourly = data?.btc_price?.coinbase?.hourly || [];
+        const cbDaily = data?.btc_price?.coinbase?.daily || [];
+
+        // 1. BTC Latest Price
+        const latestBn = lastNonNull(bnHourly, 'close') || lastNonNull(bnDaily, 'close');
+        const latestCb = lastNonNull(cbHourly, 'close') || lastNonNull(cbDaily, 'close');
+        const priceValEl = document.getElementById('kpiPriceVal');
+        const priceSubEl = document.getElementById('kpiPriceSub');
+        if (latestBn) {
+          priceValEl.textContent = fmtUsd(latestBn.close, 2);
+          document.getElementById('kpiPriceTag').textContent =
+            bnHourly.length ? 'Binance 1h' : 'Binance 1d';
+          priceSubEl.textContent =
+            `Coinbase: ${latestCb ? fmtUsd(latestCb.close, 2) : '--'} · ${fmtUtcToBjt(latestBn.timestamp)}`;
+        } else {
+          priceValEl.textContent = '--';
+          priceSubEl.textContent = '数据不足';
+        }
+
+        // 2. 24h Change
+        const chgValEl = document.getElementById('kpiChangeVal');
+        const chgSubEl = document.getElementById('kpiChangeSub');
+        const chgTagEl = document.getElementById('kpiChangeTag');
+        chgValEl.className = 'kpi-value num';
+
+        if (bnHourly.length >= 2 && latestBn && isNum(latestBn.timestamp_ms)) {
+          const targetMs = latestBn.timestamp_ms - 86_400_000;
+          let refBar = null;
+          let minDiff = Infinity;
+          for (const bar of bnHourly) {
+            if (!isNum(bar.timestamp_ms) || !isNum(bar.close)) continue;
+            const diff = Math.abs(bar.timestamp_ms - targetMs);
+            if (diff < minDiff) {
+              minDiff = diff;
+              refBar = bar;
+            }
+          }
+          if (refBar && minDiff <= 3_600_000 && refBar.close !== 0) {
+            const diffUsd = latestBn.close - refBar.close;
+            const diffPct = (diffUsd / refBar.close) * 100;
+            const winBars = bnHourly.filter(
+              (b) => isNum(b.timestamp_ms) && b.timestamp_ms >= refBar.timestamp_ms && b.timestamp_ms <= latestBn.timestamp_ms
+            );
+            const h24 = Math.max(...winBars.map((b) => b.high).filter(isNum));
+            const l24 = Math.min(...winBars.map((b) => b.low).filter(isNum));
+            chgTagEl.textContent = '24H 精确窗口';
+            chgValEl.textContent = fmtPct(diffPct, 2, true);
+            chgValEl.classList.add(diffPct >= 0 ? 'pos' : 'neg');
+            chgSubEl.textContent = `${fmtSignedUsd(diffUsd, 2)} · 24H 区间 ${fmtUsd(l24, 0)} ~ ${fmtUsd(h24, 0)}`;
+          } else {
+            chgTagEl.textContent = '数据不足';
+            chgValEl.textContent = '--';
+            chgSubEl.textContent = '缺少 24 小时前对照小时线';
+          }
+        } else if (bnDaily.length >= 2) {
+          const cur = bnDaily[bnDaily.length - 1];
+          const prev = bnDaily[bnDaily.length - 2];
+          if (isNum(cur.close) && isNum(prev.close) && prev.close !== 0) {
+            const diffUsd = cur.close - prev.close;
+            const diffPct = (diffUsd / prev.close) * 100;
+            chgTagEl.textContent = '日线较前日';
+            chgValEl.textContent = fmtPct(diffPct, 2, true);
+            chgValEl.classList.add(diffPct >= 0 ? 'pos' : 'neg');
+            chgSubEl.textContent = `${fmtSignedUsd(diffUsd, 2)} (${prev.date} → ${cur.date})`;
+          } else {
+            chgValEl.textContent = '--';
+            chgSubEl.textContent = '数据不足';
+          }
+        } else {
+          chgTagEl.textContent = '数据不足';
+          chgValEl.textContent = '--';
+          chgSubEl.textContent = '价格样本不足';
+        }
+
+        // 3. Coinbase Premium
+        const premH = data?.coinbase_premium?.hourly || [];
+        const premD = data?.coinbase_premium?.daily || [];
+        const latestPrem = lastNonNull(premH, 'premium_pct') || lastNonNull(premD, 'premium_pct');
+        const premValEl = document.getElementById('kpiPremVal');
+        const premSubEl = document.getElementById('kpiPremSub');
+        premValEl.className = 'kpi-value num';
+        if (latestPrem) {
+          premValEl.textContent = fmtPct(latestPrem.premium_pct, 4, true);
+          premValEl.classList.add(latestPrem.premium_pct >= 0 ? 'pos' : 'neg');
+          const tsLabel = latestPrem.timestamp ? fmtUtcToBjt(latestPrem.timestamp) : latestPrem.date;
+          premSubEl.textContent = `价差 ${fmtSignedUsd(latestPrem.premium_usd, 2)} · ${tsLabel}`;
+        } else {
+          premValEl.textContent = '--';
+          premSubEl.textContent = '近似 USD/USDT 溢价数据缺失';
+        }
+
+        // 4. Latest Spot CVD
+        const cvdH = data?.cvd?.hourly || [];
+        const cvdD = data?.cvd?.daily || [];
+        const cvdState = data?.cvd?.state || {};
+        const latestCvdH = lastNonNull(cvdH, 'cumulative_cvd_btc');
+        const latestCvdD = lastNonNull(cvdD, 'cumulative_cvd_btc');
+        const latestCvd = latestCvdH || latestCvdD;
+        const cvdValEl = document.getElementById('kpiCvdVal');
+        const cvdSubEl = document.getElementById('kpiCvdSub');
+        cvdValEl.className = 'kpi-value num';
+        if (latestCvd) {
+          cvdValEl.textContent = fmtBtc(latestCvd.cumulative_cvd_btc, 2, true);
+          cvdValEl.classList.add(latestCvd.cumulative_cvd_btc >= 0 ? 'pos' : 'neg');
+          document.getElementById('kpiCvdTag').textContent =
+            latestCvd.source === 'binance_spot_aggtrades' ? 'aggTrades 逐笔' : 'K线/混合';
+          const dayNet = latestCvdD ? fmtBtc(latestCvdD.net_volume_btc, 2, true) : '--';
+          cvdSubEl.textContent =
+            `当日净额 ${dayNet} · 基准起 ${cvdState.baseline_date || '--'} · 逐笔起 ${cvdState.agg_window_start_utc ? cvdState.agg_window_start_utc.slice(5, 16) + 'Z' : '--'}`;
+        } else {
+          cvdValEl.textContent = '--';
+          cvdSubEl.textContent = 'CVD 数据缺失';
+        }
+
+        // 5. ETF Latest Net Flow (Strict Date Disclosure!)
+        const etfDaily = data?.etf_flows?.daily || [];
+        const latestEtf = lastNonNull(etfDaily, 'total_net_flow_usd');
+        const etfValEl = document.getElementById('kpiEtfVal');
+        const etfSubEl = document.getElementById('kpiEtfSub');
+        const etfTagEl = document.getElementById('kpiEtfTag');
+        etfValEl.className = 'kpi-value num';
+
+        if (latestEtf) {
+          etfValEl.textContent = fmtCompactUsd(latestEtf.total_net_flow_usd);
+          etfValEl.classList.add(latestEtf.total_net_flow_usd >= 0 ? 'pos' : 'neg');
+          const btcDate = latestBn?.date || null;
+          const isOlderThanBtc = btcDate && latestEtf.date < btcDate;
+          etfTagEl.textContent = isOlderThanBtc
+            ? `非当日 · 截至 ${latestEtf.date}`
+            : `数据日期: ${latestEtf.date}`;
+          etfTagEl.className = 'kpi-tag' + (isOlderThanBtc ? ' stale' : '');
+
+          const per = latestEtf.per_etf_usd || {};
+          const ibit = isNum(per.IBIT) ? `IBIT ${fmtCompactUsd(per.IBIT)}` : null;
+          const fbtc = isNum(per.FBTC) ? `FBTC ${fmtCompactUsd(per.FBTC)}` : null;
+          const parts = [ibit, fbtc].filter(Boolean);
+          etfSubEl.textContent = parts.length
+            ? `实际交易日 ${latestEtf.date} · ${parts.join(' · ')}`
+            : `实际交易日 ${latestEtf.date}`;
+        } else {
+          etfTagEl.textContent = '数据不足';
+          etfTagEl.className = 'kpi-tag stale';
+          etfValEl.textContent = '--';
+          etfSubEl.textContent = 'ETF 净流入数据缺失';
+        }
+      }
+
+      // ---------- Chart Renderers ----------
+      function destroyChart(key) {
+        if (state.charts[key]) {
+          state.charts[key].destroy();
+          state.charts[key] = null;
+        }
+      }
+
+      function setEmpty(id, visible, message) {
+        const el = document.getElementById(id);
+        if (message) el.textContent = message;
+        el.classList.toggle('visible', visible);
+      }
+
+      function baseAxisOptions() {
+        return {
+          x: {
+            ticks: { color: '#94a3b8', maxRotation: 0, autoSkip: true, maxTicksLimit: 9, font: { size: 11 } },
+            grid: { color: 'rgba(31, 41, 55, 0.5)' },
+          },
+          y: {
+            ticks: { color: '#94a3b8', font: { size: 11 } },
+            grid: { color: 'rgba(31, 41, 55, 0.5)' },
+          },
+        };
+      }
+
+      function renderPriceChart(data) {
+        destroyChart('price');
+        if (typeof window.Chart !== 'function') return;
+
+        const isHourly = state.ui.priceGranularity === 'hourly';
+        const bnRaw = data?.btc_price?.binance?.[isHourly ? 'hourly' : 'daily'] || [];
+        const cbRaw = data?.btc_price?.coinbase?.[isHourly ? 'hourly' : 'daily'] || [];
+        const noteEl = document.getElementById('priceNote');
+
+        if (isHourly && ['30', '90', '180', 'all'].includes(state.ui.priceRange)) {
+          noteEl.textContent = '提示：小时线仅保留最近 7 天，当前已展示全部可用小时线。';
+        } else {
+          noteEl.textContent = '';
+        }
+
+        const bnSlice = sliceByRange(bnRaw, state.ui.priceRange, isHourly);
+        const cbSlice = sliceByRange(cbRaw, state.ui.priceRange, isHourly);
+        const keyField = isHourly ? 'timestamp' : 'date';
+        const bnMap = new Map(bnSlice.map((r) => [r[keyField], r]));
+        const cbMap = new Map(cbSlice.map((r) => [r[keyField], r]));
+        const allKeys = Array.from(new Set([...bnMap.keys(), ...cbMap.keys()])).sort();
+
+        if (allKeys.length === 0) {
+          setEmpty('emptyPrice', true, `暂无${isHourly ? '小时线' : '日线'}价格数据`);
+          return;
+        }
+        setEmpty('emptyPrice', false);
+
+        const labels = allKeys.map((k) => {
+          const rec = bnMap.get(k) || cbMap.get(k);
+          return fmtShortAxisLabel(rec, isHourly);
+        });
+        const bnCloses = allKeys.map((k) => {
+          const v = bnMap.get(k)?.close;
+          return isNum(v) ? v : null;
+        });
+        const cbCloses = allKeys.map((k) => {
+          const v = cbMap.get(k)?.close;
+          return isNum(v) ? v : null;
+        });
+
+        const ctx = document.getElementById('chartPrice').getContext('2d');
+        const grad = ctx.createLinearGradient(0, 0, 0, 290);
+        grad.addColorStop(0, 'rgba(245, 158, 11, 0.25)');
+        grad.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+        const axes = baseAxisOptions();
+        axes.y.ticks.callback = (v) => '$' + Number(v).toLocaleString('en-US');
+
+        state.charts.price = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Binance BTCUSDT',
+                data: bnCloses,
+                borderColor: '#f59e0b',
+                backgroundColor: grad,
+                borderWidth: 2,
+                pointRadius: allKeys.length <= 40 ? 2 : 0,
+                pointHoverRadius: 4,
+                tension: 0.15,
+                fill: true,
+                spanGaps: false,
+              },
+              {
+                label: 'Coinbase BTC-USD',
+                data: cbCloses,
+                borderColor: '#38bdf8',
+                borderWidth: 1.6,
+                borderDash: [4, 3],
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.15,
+                fill: false,
+                spanGaps: false,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', boxWidth: 14, font: { size: 11.5 } },
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  afterBody(items) {
+                    const i = items[0]?.dataIndex;
+                    if (i === undefined) return [];
+                    const k = allKeys[i];
+                    const b = bnMap.get(k);
+                    if (!b) return [];
+                    return [
+                      `Binance OHLC: ${fmtUsd(b.open, 0)} / ${fmtUsd(b.high, 0)} / ${fmtUsd(b.low, 0)} / ${fmtUsd(b.close, 2)}`,
+                      `Binance Vol: ${isNum(b.volume) ? b.volume.toFixed(1) : '--'} BTC`,
+                    ];
+                  },
+                },
+              },
+            },
+            scales: axes,
+          },
+        });
+      }
+
+      function renderPremiumChart(data) {
+        destroyChart('premium');
+        if (typeof window.Chart !== 'function') return;
+
+        const isHourly = state.ui.premGranularity === 'hourly';
+        const raw = data?.coinbase_premium?.[isHourly ? 'hourly' : 'daily'] || [];
+        const noteEl = document.getElementById('premNote');
+        if (isHourly && ['30', '90', '180', 'all'].includes(state.ui.premRange)) {
+          noteEl.textContent = '提示：溢价小时线基于最近 7 天可用数据展示。';
+        } else {
+          noteEl.textContent = '';
+        }
+
+        const rows = sliceByRange(raw, state.ui.premRange, isHourly);
+        if (rows.length === 0) {
+          setEmpty('emptyPremium', true, `暂无${isHourly ? '小时线' : '日线'}溢价数据`);
+          return;
+        }
+        setEmpty('emptyPremium', false);
+
+        const labels = rows.map((r) => fmtShortAxisLabel(r, isHourly));
+        const pcts = rows.map((r) => (isNum(r.premium_pct) ? r.premium_pct : null));
+        const colors = pcts.map((v) =>
+          v === null ? 'transparent' : v >= 0 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)'
+        );
+
+        const axes = baseAxisOptions();
+        axes.y.ticks.callback = (v) => Number(v).toFixed(2) + '%';
+
+        const ctx = document.getElementById('chartPremium').getContext('2d');
+        state.charts.premium = new Chart(ctx, {
+          type: 'bar',
+          data: {
+            labels,
+            datasets: [
+              {
+                label: 'Coinbase 溢价率 (%) [近似 USD/USDT]',
+                data: pcts,
+                backgroundColor: colors,
+                borderRadius: 2,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11.5 } },
+              },
+              zeroRefLine: { yScaleId: 'y', label: '0.00% 基准线' },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  label(ctxItem) {
+                    const r = rows[ctxItem.dataIndex];
+                    if (!r || !isNum(r.premium_pct)) return '数据缺失 (null)';
+                    return `溢价率: ${fmtPct(r.premium_pct, 4, true)} (${fmtSignedUsd(r.premium_usd, 2)})`;
+                  },
+                  afterBody(items) {
+                    const r = rows[items[0]?.dataIndex];
+                    if (!r) return [];
+                    const lines = [
+                      `Binance: ${fmtUsd(r.binance_close, 2)} | Coinbase: ${fmtUsd(r.coinbase_close, 2)}`,
+                    ];
+                    if (!isHourly) {
+                      if (isNum(r.intraday_high_premium_pct) || isNum(r.intraday_low_premium_pct)) {
+                        lines.push(
+                          `日内最高/最低溢价: ${fmtPct(r.intraday_high_premium_pct, 4, true)} / ${fmtPct(r.intraday_low_premium_pct, 4, true)}`
+                        );
+                      } else {
+                        lines.push('日内最高/最低溢价: null（超出 7 天小时线保留期）');
+                      }
+                    }
+                    return lines;
+                  },
+                },
+              },
+            },
+            scales: axes,
+          },
+          plugins: [zeroRefLinePlugin],
+        });
+      }
+
+      function cvdSourceLabel(src) {
+        if (src === 'binance_spot_aggtrades') return 'aggTrades 逐笔真实';
+        if (src === 'mixed_klines_and_aggtrades') return '混合衔接日 (K线估算 + aggTrades 逐笔)';
+        if (src === 'binance_klines_taker_buy') return 'K线历史估算 (taker_buy)';
+        return src || '未知口径';
+      }
+
+      function renderCvdChart(data) {
+        destroyChart('cvd');
+        if (typeof window.Chart !== 'function') return;
+
+        const cvd = data?.cvd || {};
+        const cvdState = cvd.state || {};
+        const cvdMeta = data?.metadata?.sources?.cvd || {};
+        const isHourly = state.ui.cvdGranularity === 'hourly';
+
+        const aggStartUtc = cvdState.agg_window_start_utc || '--';
+        document.getElementById('cvdRegimeInfo').textContent =
+          `逐笔起始: ${aggStartUtc} (${fmtUtcToBjt(aggStartUtc)}) · 最新ID: ${cvdState.last_agg_trade_id ?? '--'} · 历史估算: ${cvdMeta.historical_coverage_dates ? cvdMeta.historical_coverage_dates.join(' ~ ') : '--'}`;
+
+        const noteEl = document.getElementById('cvdNote');
+        if (isHourly && ['30', '90', '180', 'all'].includes(state.ui.cvdRange)) {
+          noteEl.textContent = '提示：CVD 小时线仅保留最近 7 天，当前已展示全部可用小时线。';
+        } else {
+          noteEl.textContent = '';
+        }
+
+        const raw = cvd[isHourly ? 'hourly' : 'daily'] || [];
+        const rows = sliceByRange(raw, state.ui.cvdRange, isHourly);
+        if (rows.length === 0) {
+          setEmpty('emptyCvd', true, `暂无${isHourly ? '小时线' : '日线'} CVD 数据`);
+          return;
+        }
+        setEmpty('emptyCvd', false);
+
+        const labels = rows.map((r) => fmtShortAxisLabel(r, isHourly));
+        const isAggOrMixed = (r) =>
+          r.source === 'binance_spot_aggtrades' || r.source === 'mixed_klines_and_aggtrades';
+
+        const klineCum = rows.map((r) =>
+          r.source === 'binance_klines_taker_buy' && isNum(r.cumulative_cvd_btc)
+            ? r.cumulative_cvd_btc
+            : null
+        );
+        const aggCum = rows.map((r) =>
+          isAggOrMixed(r) && isNum(r.cumulative_cvd_btc) ? r.cumulative_cvd_btc : null
+        );
+        const buyVols = rows.map((r) => (isNum(r.buy_volume_btc) ? r.buy_volume_btc : null));
+        const sellVolsNeg = rows.map((r) => (isNum(r.sell_volume_btc) ? -r.sell_volume_btc : null));
+
+        const transitionIdx = rows.findIndex((r) => isAggOrMixed(r));
+        const aggPointCount = aggCum.filter((v) => v !== null).length;
+
+        const axes = {
+          x: baseAxisOptions().x,
+          yCvd: {
+            position: 'left',
+            ticks: {
+              color: '#cbd5e1',
+              font: { size: 11 },
+              callback: (v) => Number(v).toLocaleString('en-US') + ' BTC',
+            },
+            grid: { color: 'rgba(31, 41, 55, 0.5)' },
+          },
+          yVol: {
+            position: 'right',
+            ticks: {
+              color: '#64748b',
+              font: { size: 10.5 },
+              callback: (v) => (v > 0 ? '+' : '') + Number(v).toLocaleString('en-US'),
+            },
+            grid: { drawOnChartArea: false },
+          },
+        };
+
+        const ctx = document.getElementById('chartCvd').getContext('2d');
+        state.charts.cvd = new Chart(ctx, {
+          data: {
+            labels,
+            datasets: [
+              {
+                type: 'line',
+                label: '累计 CVD [K线历史估算]',
+                data: klineCum,
+                yAxisID: 'yCvd',
+                borderColor: '#60a5fa',
+                borderDash: [6, 4],
+                borderWidth: 2,
+                pointRadius: 0,
+                pointHoverRadius: 4,
+                tension: 0.15,
+                spanGaps: false,
+                order: 1,
+              },
+              {
+                type: 'line',
+                label: '累计 CVD [aggTrades 逐笔/混合]',
+                data: aggCum,
+                yAxisID: 'yCvd',
+                borderColor: '#c084fc',
+                backgroundColor: '#c084fc',
+                borderWidth: 2.6,
+                pointRadius: aggPointCount <= 4 ? 5 : 2.5,
+                pointHoverRadius: 6,
+                tension: 0.15,
+                spanGaps: false,
+                order: 0,
+              },
+              {
+                type: 'bar',
+                label: '主动买入量 (BTC)',
+                data: buyVols,
+                yAxisID: 'yVol',
+                backgroundColor: 'rgba(16, 185, 129, 0.42)',
+                order: 3,
+              },
+              {
+                type: 'bar',
+                label: '主动卖出量 (-BTC)',
+                data: sellVolsNeg,
+                yAxisID: 'yVol',
+                backgroundColor: 'rgba(239, 68, 68, 0.42)',
+                order: 3,
+              },
+            ],
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } },
+              },
+              cvdTransition: {
+                transitionIndex: transitionIdx,
+                label: isHourly
+                  ? `逐笔起始 ${aggStartUtc.slice(11, 16)}Z`
+                  : `衔接日 ${rows[transitionIdx]?.date || ''}`,
+              },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  afterBody(items) {
+                    const r = rows[items[0]?.dataIndex];
+                    if (!r) return [];
+                    return [
+                      `数据口径: ${cvdSourceLabel(r.source)}`,
+                      `累计 CVD: ${fmtBtc(r.cumulative_cvd_btc, 2, true)}`,
+                      `净主动成交: ${fmtBtc(r.net_volume_btc, 2, true)}`,
+                      `主动买: ${fmtBtc(r.buy_volume_btc, 2, false)} | 主动卖: ${fmtBtc(r.sell_volume_btc, 2, false)}`,
+                    ];
+                  },
+                },
+              },
+            },
+            scales: axes,
+          },
+          plugins: [cvdTransitionPlugin],
+        });
+      }
+
+      function renderEtfChart(data) {
+        destroyChart('etf');
+        if (typeof window.Chart !== 'function') return;
+
+        const etf = data?.etf_flows || {};
+        const allDaily = etf.daily || [];
+        const tickers = Array.isArray(etf.etf_tickers) ? etf.etf_tickers : [];
+
+        const subtitleEl = document.getElementById('etfSubtitle');
+        subtitleEl.textContent =
+          `数据截至: ${etf.updated_through || '--'} · 来源: ${etf.source || 'TFTC'} · 单位: ${etf.units || 'USD'}`;
+
+        // Populate ETF ticker dropdown
+        const selectEl = document.getElementById('etfTickerSelect');
+        const hasBreakdown = tickers.length > 0 && allDaily.some((r) => r.per_etf_usd && Object.keys(r.per_etf_usd).length > 0);
+        document.querySelectorAll('#etfMode button').forEach((btn) => {
+          if (btn.dataset.val !== 'total') {
+            btn.disabled = !hasBreakdown;
+          }
+        });
+
+        if (hasBreakdown) {
+          if (selectEl.options.length !== tickers.length) {
+            selectEl.innerHTML = '';
+            tickers.forEach((t) => {
+              const opt = document.createElement('option');
+              opt.value = t;
+              opt.textContent = t;
+              selectEl.appendChild(opt);
+            });
+          }
+          if (!tickers.includes(state.ui.etfTicker)) {
+            state.ui.etfTicker = tickers.includes('IBIT') ? 'IBIT' : tickers[0];
+          }
+          selectEl.value = state.ui.etfTicker;
+          selectEl.style.display = state.ui.etfMode === 'ticker' ? 'inline-block' : 'none';
+        } else {
+          state.ui.etfMode = 'total';
+          selectEl.style.display = 'none';
+        }
+
+        const rows = sliceByRange(allDaily, state.ui.etfRange, false);
+        const noteEl = document.getElementById('etfNote');
+        if (rows.length === 0) {
+          setEmpty('emptyEtf', true, '暂无 ETF 净流入数据');
+          noteEl.textContent = '';
+          return;
+        }
+        setEmpty('emptyEtf', false);
+        noteEl.textContent = !hasBreakdown
+          ? '当前数据源未提供各 ETF 分项字段，仅展示总净流入。'
+          : `仅包含美股交易日（最近 ${rows.length} 个交易日，最新日期 ${rows[rows.length - 1].date}）`;
+
+        const labels = rows.map((r) => r.date);
+        const axes = baseAxisOptions();
+        axes.y.ticks.callback = (v) => (v > 0 ? '+' : '') + Number(v).toFixed(0) + 'M';
+
+        let datasets = [];
+        let stacked = false;
+
+        if (state.ui.etfMode === 'total') {
+          const valsM = rows.map((r) =>
+            isNum(r.total_net_flow_usd) ? r.total_net_flow_usd / 1e6 : null
+          );
+          datasets = [
+            {
+              label: 'ETF 每日总净流入 ($M)',
+              data: valsM,
+              backgroundColor: valsM.map((v) =>
+                v === null ? 'transparent' : v >= 0 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)'
+              ),
+              borderRadius: 2,
+            },
+          ];
+        } else if (state.ui.etfMode === 'ticker') {
+          const tk = state.ui.etfTicker;
+          const valsM = rows.map((r) => {
+            const raw = r.per_etf_usd?.[tk];
+            return isNum(raw) ? raw / 1e6 : null;
+          });
+          datasets = [
+            {
+              label: `${tk} 每日净流入 ($M)`,
+              data: valsM,
+              backgroundColor: valsM.map((v) =>
+                v === null ? 'transparent' : v >= 0 ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)'
+              ),
+              borderRadius: 2,
+            },
+          ];
+        } else {
+          // Top 5 ETFs by absolute volume in current range + Others
+          stacked = true;
+          const absSum = {};
+          tickers.forEach((t) => { absSum[t] = 0; });
+          rows.forEach((r) => {
+            tickers.forEach((t) => {
+              const v = r.per_etf_usd?.[t];
+              if (isNum(v)) absSum[t] += Math.abs(v);
+            });
+          });
+          const sortedTickers = [...tickers].sort((a, b) => absSum[b] - absSum[a]);
+          const top5 = sortedTickers.slice(0, 5);
+          const others = sortedTickers.slice(5);
+
+          datasets = top5.map((t, idx) => ({
+            label: t,
+            data: rows.map((r) => (isNum(r.per_etf_usd?.[t]) ? r.per_etf_usd[t] / 1e6 : null)),
+            backgroundColor: ETF_STACK_COLORS[idx],
+          }));
+
+          if (others.length > 0) {
+            datasets.push({
+              label: '其他 ETF',
+              data: rows.map((r) => {
+                let sum = 0;
+                let hasAny = false;
+                others.forEach((t) => {
+                  const v = r.per_etf_usd?.[t];
+                  if (isNum(v)) {
+                    sum += v;
+                    hasAny = true;
+                  }
+                });
+                return hasAny ? sum / 1e6 : null;
+              }),
+              backgroundColor: ETF_STACK_COLORS[5],
+            });
+          }
+          axes.x.stacked = true;
+          axes.y.stacked = true;
+        }
+
+        const ctx = document.getElementById('chartEtf').getContext('2d');
+        state.charts.etf = new Chart(ctx, {
+          type: 'bar',
+          data: { labels, datasets },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: {
+                display: stacked || true,
+                labels: { color: '#cbd5e1', boxWidth: 11, font: { size: 11 } },
+              },
+              zeroRefLine: { yScaleId: 'y', label: '$0M' },
+              tooltip: {
+                backgroundColor: '#0f172a',
+                borderColor: '#334155',
+                borderWidth: 1,
+                callbacks: {
+                  label(ctxItem) {
+                    const val = ctxItem.parsed.y;
+                    return `${ctxItem.dataset.label}: ${isNum(val) ? (val > 0 ? '+' : '') + val.toFixed(2) + 'M USD' : 'null'}`;
+                  },
+                  afterBody(items) {
+                    const r = rows[items[0]?.dataIndex];
+                    if (!r) return [];
+                    return [
+                      `当日全市场总净流入: ${fmtCompactUsd(r.total_net_flow_usd)}`,
+                      `总净资产: ${isNum(r.total_net_assets_usd) ? fmtCompactUsd(r.total_net_assets_usd) : 'null'}`,
+                    ];
+                  },
+                },
+              },
+            },
+            scales: axes,
+          },
+          plugins: [zeroRefLinePlugin],
+        });
+      }
+
+      // ---------- Divergence Monitor (Bottom Independent Panel) ----------
+      function evaluateSignals(data, winDays) {
+        const bnDaily = data?.btc_price?.binance?.daily || [];
+        const cvdDaily = data?.cvd?.daily || [];
+        const premDaily = data?.coinbase_premium?.daily || [];
+        const etfDaily = data?.etf_flows?.daily || [];
+
+        const minReqPrice = winDays === 7 ? 5 : 10;
+        const minReqEtf = 3;
+
+        const bnMap = new Map(bnDaily.map((r) => [r.date, r]));
+        const cvdMap = new Map(cvdDaily.map((r) => [r.date, r]));
+        const premMap = new Map(premDaily.map((r) => [r.date, r]));
+
+        // Signal 1: Price down, Spot CVD up
+        function evalPriceDownCvdUp() {
+          const aligned = bnDaily
+            .slice(-winDays)
+            .map((b) => ({
+              date: b.date,
+              close: b.close,
+              cumCvd: cvdMap.get(b.date)?.cumulative_cvd_btc,
+              cvdSource: cvdMap.get(b.date)?.source,
+            }))
+            .filter((r) => isNum(r.close) && isNum(r.cumCvd));
+
+          if (aligned.length < minReqPrice) {
+            return {
+              name: '1. BTC 价格下降，但现货 CVD 上升',
+              status: '数据不足',
+              triggerDate: '数据不足',
+              triggered: false,
+              insufficient: true,
+              summary: `可用有效对齐样本仅 ${aligned.length} 天（需至少 ${minReqPrice} 天）。`,
+              integrity: `窗口 ${winDays} 天内 Binance 日线与 CVD 日线有效样本不足。`,
+            };
+          }
+
+          const first = aligned[0];
+          const last = aligned[aligned.length - 1];
+          const priceChgPct = ((last.close - first.close) / first.close) * 100;
+          const cvdDelta = last.cumCvd - first.cumCvd;
+          const triggered = priceChgPct < 0 && cvdDelta > 0;
+          const hasKline = aligned.some((x) => x.cvdSource === 'binance_klines_taker_buy');
+
+          return {
+            name: '1. BTC 价格下降，但现货 CVD 上升',
+            status: triggered ? '已触发' : '未触发',
+            triggerDate: triggered ? `${first.date} → ${last.date}` : '无',
+            triggered,
+            insufficient: false,
+            summary: `价格 ${fmtUsd(first.close, 0)} → ${fmtUsd(last.close, 0)} (${fmtPct(priceChgPct, 2)})；累计 CVD 净变化 ${fmtBtc(cvdDelta, 2, true)}。`,
+            integrity: `有效样本 ${aligned.length}/${winDays} 天（无缺失）；${hasKline ? '含 K线估算历史段与逐笔衔接日。' : '全部为 aggTrades 逐笔口径。'}`,
+          };
+        }
+
+        // Signal 2: Price down, Coinbase premium up
+        function evalPriceDownPremUp() {
+          const aligned = bnDaily
+            .slice(-winDays)
+            .map((b) => ({
+              date: b.date,
+              close: b.close,
+              premPct: premMap.get(b.date)?.premium_pct,
+            }))
+            .filter((r) => isNum(r.close) && isNum(r.premPct));
+
+          if (aligned.length < minReqPrice) {
+            return {
+              name: '2. BTC 价格下降，但 Coinbase 溢价上升',
+              status: '数据不足',
+              triggerDate: '数据不足',
+              triggered: false,
+              insufficient: true,
+              summary: `可用对齐样本仅 ${aligned.length} 天（需至少 ${minReqPrice} 天）。`,
+              integrity: `窗口 ${winDays} 天内 Binance 价格或 Coinbase 溢价存在缺失值。`,
+            };
+          }
+
+          const first = aligned[0];
+          const last = aligned[aligned.length - 1];
+          const priceChgPct = ((last.close - first.close) / first.close) * 100;
+          const premDelta = last.premPct - first.premPct;
+          const triggered = priceChgPct < 0 && premDelta > 0;
+
+          return {
+            name: '2. BTC 价格下降，但 Coinbase 溢价上升',
+            status: triggered ? '已触发' : '未触发',
+            triggerDate: triggered ? `${first.date} → ${last.date}` : '无',
+            triggered,
+            insufficient: false,
+            summary: `价格 ${fmtUsd(first.close, 0)} → ${fmtUsd(last.close, 0)} (${fmtPct(priceChgPct, 2)})；近似溢价 ${fmtPct(first.premPct, 4)} → ${fmtPct(last.premPct, 4)} (变化 ${fmtPct(premDelta, 4)})。`,
+            integrity: `有效样本 ${aligned.length}/${winDays} 天；注：采用近似 USD/USDT 溢价口径。`,
+          };
+        }
+
+        // Signal 3: ETF consecutive net inflow
+        function evalEtfStreak() {
+          const cutoffDate = bnDaily.length >= winDays
+            ? bnDaily[bnDaily.length - winDays].date
+            : bnDaily[0]?.date;
+          const validEtf = etfDaily.filter(
+            (r) => isNum(r.total_net_flow_usd) && (!cutoffDate || r.date >= cutoffDate)
+          );
+
+          if (validEtf.length < minReqEtf) {
+            return {
+              name: '3. ETF 连续净流入',
+              status: '数据不足',
+              triggerDate: '数据不足',
+              triggered: false,
+              insufficient: true,
+              summary: `近 ${winDays} 日历天内有效 ETF 交易日仅 ${validEtf.length} 天（需至少 ${minReqEtf} 天）。`,
+              integrity: `ETF 数据截至 ${data?.etf_flows?.updated_through || '--'}（仅美股交易日）。`,
+            };
+          }
+
+          let streak = 0;
+          let streakFlow = 0;
+          const streakDates = [];
+          for (let i = validEtf.length - 1; i >= 0; i--) {
+            if (validEtf[i].total_net_flow_usd > 0) {
+              streak++;
+              streakFlow += validEtf[i].total_net_flow_usd;
+              streakDates.unshift(validEtf[i].date);
+            } else {
+              break;
+            }
+          }
+          const triggered = streak >= 2;
+          const latest = validEtf[validEtf.length - 1];
+          return {
+            name: '3. ETF 连续净流入',
+            status: triggered ? '已触发' : '未触发',
+            triggerDate: triggered ? `${streakDates[0]} ~ ${streakDates[streakDates.length - 1]}（连买 ${streak} 日）` : '无',
+            triggered,
+            insufficient: false,
+            summary: triggered
+              ? `截至最新交易日 ${latest.date} 已连续 ${streak} 个交易日净流入，累计 ${fmtCompactUsd(streakFlow)}。`
+              : `最新交易日 ${latest.date} 净流入 ${fmtCompactUsd(latest.total_net_flow_usd)}，当前连续净流入天数 ${streak} 天（阈值 ≥ 2 天）。`,
+            integrity: `近 ${winDays} 天窗口内含 ${validEtf.length} 个美股交易日；数据截至 ${data?.etf_flows?.updated_through || '--'}。`,
+          };
+        }
+
+        // Signal 4: Price new low without CVD new low
+        function evalPriceLowCvdDivergence() {
+          const aligned = bnDaily
+            .slice(-winDays)
+            .map((b) => ({
+              date: b.date,
+              low: b.low,
+              cumCvd: cvdMap.get(b.date)?.cumulative_cvd_btc,
+              cvdSource: cvdMap.get(b.date)?.source,
+            }))
+            .filter((r) => isNum(r.low) && isNum(r.cumCvd));
+
+          if (aligned.length < minReqPrice) {
+            return {
+              name: '4. 价格创新低，但 CVD 没有同步创新低',
+              status: '数据不足',
+              triggerDate: '数据不足',
+              triggered: false,
+              insufficient: true,
+              summary: `可用有效对齐样本仅 ${aligned.length} 天（需至少 ${minReqPrice} 天）。`,
+              integrity: `窗口 ${winDays} 天内价格低点或 CVD 存在缺失值。`,
+            };
+          }
+
+          const recentLen = winDays === 7 ? 3 : 5;
+          const prior = aligned.slice(0, aligned.length - recentLen);
+          const recent = aligned.slice(-recentLen);
+
+          const priorMinPriceRow = prior.reduce((a, b) => (b.low < a.low ? b : a), prior[0]);
+          const recentMinPriceRow = recent.reduce((a, b) => (b.low < a.low ? b : a), recent[0]);
+          const priorMinCvdRow = prior.reduce((a, b) => (b.cumCvd < a.cumCvd ? b : a), prior[0]);
+          const recentMinCvdRow = recent.reduce((a, b) => (b.cumCvd < a.cumCvd ? b : a), recent[0]);
+
+          const priceMadeNewLow = recentMinPriceRow.low < priorMinPriceRow.low;
+          const cvdDidNotMakeNewLow = recentMinCvdRow.cumCvd > priorMinCvdRow.cumCvd;
+          const triggered = priceMadeNewLow && cvdDidNotMakeNewLow;
+          const hasKline = aligned.some((x) => x.cvdSource === 'binance_klines_taker_buy');
+
+          return {
+            name: '4. 价格创新低，但 CVD 没有同步创新低',
+            status: triggered ? '已触发' : '未触发',
+            triggerDate: triggered ? `${recentMinPriceRow.date}（价格新低日）` : '无',
+            triggered,
+            insufficient: false,
+            summary: `前段最低价 ${fmtUsd(priorMinPriceRow.low, 0)} (${priorMinPriceRow.date}) vs 近段最低价 ${fmtUsd(recentMinPriceRow.low, 0)} (${recentMinPriceRow.date})；前段最低 CVD ${fmtBtc(priorMinCvdRow.cumCvd, 0, true)} vs 近段最低 CVD ${fmtBtc(recentMinCvdRow.cumCvd, 0, true)}。`,
+            integrity: `有效样本 ${aligned.length}/${winDays} 天（前 ${prior.length} 天对比近 ${recent.length} 天）；${hasKline ? '含 K线估算历史段。' : '全部为 aggTrades 口径。'}`,
+          };
+        }
+
+        return [
+          evalPriceDownCvdUp(),
+          evalPriceDownPremUp(),
+          evalEtfStreak(),
+          evalPriceLowCvdDivergence(),
+        ];
+      }
+
+      function renderDivergencePanel(data) {
+        const grid = document.getElementById('signalsGrid');
+        const activeWin = state.ui.divWindow;
+        const listActive = evaluateSignals(data, activeWin);
+        const list7 = activeWin === 7 ? listActive : evaluateSignals(data, 7);
+        const list14 = activeWin === 14 ? listActive : evaluateSignals(data, 14);
+
+        grid.innerHTML = '';
+        listActive.forEach((sig, i) => {
+          const s7 = list7[i];
+          const s14 = list14[i];
+          const statusClass = sig.insufficient ? 'warn' : sig.triggered ? 'ok' : '';
+          const cardClass = 'signal-card' + (sig.insufficient ? ' insufficient' : sig.triggered ? ' triggered' : '');
+
+          const card = document.createElement('article');
+          card.className = cardClass;
+          card.innerHTML = `
+            <div class="signal-top">
+              <div class="signal-name">${sig.name}</div>
+              <div class="signal-badges">
+                <span class="mini-badge ${s7.triggered ? 'on' : ''}">7D: ${s7.status}</span>
+                <span class="mini-badge ${s14.triggered ? 'on' : ''}">14D: ${s14.status}</span>
+                <span class="pill ${statusClass}"><span class="dot"></span><span>${sig.status}</span></span>
+              </div>
+            </div>
+            <div class="signal-rows">
+              <div class="signal-row">
+                <span class="signal-label">当前窗口</span>
+                <span class="signal-val num">最近 ${activeWin} 天</span>
+              </div>
+              <div class="signal-row">
+                <span class="signal-label">触发日期</span>
+                <span class="signal-val num">${sig.triggerDate}</span>
+              </div>
+              <div class="signal-row">
+                <span class="signal-label">数据摘要</span>
+                <span class="signal-val num">${sig.summary}</span>
+              </div>
+              <div class="signal-row">
+                <span class="signal-label">完整性说明</span>
+                <span class="signal-val muted">${sig.integrity}</span>
+              </div>
+            </div>
+          `;
+          grid.appendChild(card);
+        });
+      }
+
+      // ---------- Render All ----------
+      function renderAll() {
+        if (!state.raw) return;
+        renderHeaderAndFreshness(state.raw);
+        renderKpis(state.raw);
+        renderPriceChart(state.raw);
+        renderPremiumChart(state.raw);
+        renderCvdChart(state.raw);
+        renderEtfChart(state.raw);
+        renderDivergencePanel(state.raw);
+      }
+
+      async function loadData(manual = false) {
+        const btn = document.getElementById('refreshBtn');
+        btn.disabled = true;
+        btn.textContent = '刷新中...';
+        try {
+          if (typeof window.Chart !== 'function') {
+            showAlert('Chart.js CDN 脚本未能加载，图表无法渲染，请检查网络或切换网络后刷新。');
+          }
+          const resp = await fetch(`./data/data.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status} ${resp.statusText}`);
+          }
+          const json = await resp.json();
+          if (!json || typeof json !== 'object') {
+            throw new Error('data/data.json 返回格式无效');
+          }
+          state.raw = json;
+          state.countdownSec = REFRESH_INTERVAL_SEC;
+          renderAll();
+        } catch (err) {
+          const isFileProto = window.location.protocol === 'file:';
+          showAlert(
+            `读取 data/data.json 失败：${err.message}` +
+            (isFileProto ? '（检测到当前通过 file:// 打开，请使用本地 HTTP 服务器或 GitHub Pages 访问）' : '')
+          );
+          if (manual && state.raw) {
+            renderAll();
+          }
+        } finally {
+          btn.disabled = false;
+          btn.textContent = '立即刷新';
+        }
+      }
+
+      // ---------- Control Bindings ----------
+      function bindSegmented(containerId, uiKey, rerenderFn, parseNum = false) {
+        const box = document.getElementById(containerId);
+        if (!box) return;
+        box.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-val]');
+          if (!btn || btn.disabled) return;
+          box.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          state.ui[uiKey] = parseNum ? Number(btn.dataset.val) : btn.dataset.val;
+          if (state.raw) rerenderFn(state.raw);
+        });
+      }
+
+      bindSegmented('priceGranularity', 'priceGranularity', renderPriceChart);
+      bindSegmented('priceRange', 'priceRange', renderPriceChart);
+      bindSegmented('premGranularity', 'premGranularity', renderPremiumChart);
+      bindSegmented('premRange', 'premRange', renderPremiumChart);
+      bindSegmented('cvdGranularity', 'cvdGranularity', renderCvdChart);
+      bindSegmented('cvdRange', 'cvdRange', renderCvdChart);
+      bindSegmented('etfMode', 'etfMode', renderEtfChart);
+      bindSegmented('etfRange', 'etfRange', renderEtfChart);
+      bindSegmented('divWindow', 'divWindow', renderDivergencePanel, true);
+
+      document.getElementById('etfTickerSelect').addEventListener('change', (e) => {
+        state.ui.etfTicker = e.target.value;
+        if (state.raw) renderEtfChart(state.raw);
+      });
+
+      document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
+
+      // 1-second countdown + 5-minute auto-refresh
+      setInterval(() => {
+        state.countdownSec--;
+        if (state.countdownSec <= 0) {
+          state.countdownSec = REFRESH_INTERVAL_SEC;
+          loadData(false);
+        }
+        const mm = String(Math.floor(state.countdownSec / 60)).padStart(2, '0');
+        const ss = String(state.countdownSec % 60).padStart(2, '0');
+        document.getElementById('countdownPill').textContent = `自动刷新: ${mm}:${ss}`;
+      }, 1000);
+
+      loadData(false);
+    })();
+  </script>
+</body>
+</html>
