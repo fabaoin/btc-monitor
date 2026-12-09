@@ -1,0 +1,47 @@
+name: Update BTC Monitor Data
+
+on:
+  schedule:
+    # Beijing Time 08:00 (UTC 00:00)
+    - cron: '0 0 * * *'
+    # Beijing Time 10:00 (UTC 02:00)
+    - cron: '0 2 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: btc-monitor-data-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch market data
+        run: python scripts/fetch_data.py
+
+      - name: Commit and push updated data.json
+        run: |
+          if [ -n "$(git status --porcelain data/data.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/data.json
+            git commit -m "chore(data): update BTC monitor data ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git push origin HEAD:main
+          else
+            echo "No changes to data/data.json"
+          fi
