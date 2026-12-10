@@ -1,0 +1,52 @@
+name: Update BTC Orderbook Heatmap
+
+on:
+  schedule:
+    # Every 4 hours (aligned with Blockmetric 4h sampling, staggered from update.yml)
+    - cron: '29 */4 * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/fetch_orderbook_heatmap.py'
+      - '.github/workflows/update_heatmap.yml'
+
+concurrency:
+  group: btc-monitor-heatmap-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-heatmap:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch Blockmetric orderbook heatmap
+        env:
+          BLOCKMETRIC_API_KEY: ${{ secrets.BLOCKMETRIC_API_KEY }}
+        run: python scripts/fetch_orderbook_heatmap.py
+
+      - name: Commit and push updated orderbook_heatmap.json
+        run: |
+          if [ -n "$(git status --porcelain data/orderbook_heatmap.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/orderbook_heatmap.json
+            git commit -m "chore(heatmap): update orderbook heatmap ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to data/orderbook_heatmap.json"
+          fi
