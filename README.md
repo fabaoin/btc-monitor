@@ -59,7 +59,7 @@
 ## 自动化调度与本地运行
 
 - **GitHub Actions**（[`.github/workflows/update.yml`](.github/workflows/update.yml)）：
-  - 每天北京时间 `08:00`（UTC `00:00`）与 `10:00`（UTC `02:00`）自动运行，支持手动 `workflow_dispatch` 触发；
+  - 每 4 小时错峰自动运行一次（`cron: '17 */4 * * *'`，对应北京时间 `00:17 / 04:17 / 08:17 / 12:17 / 16:17 / 20:17`），支持手动 `workflow_dispatch` 触发；
   - 配置 `concurrency` 并发保护（`cancel-in-progress: false`），仅在 `data/data.json` 发生变更时自动提交并推送到 `main`。
 - **本地运行**：
   ```bash
