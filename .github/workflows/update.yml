@@ -2,10 +2,8 @@ name: Update BTC Monitor Data
 
 on:
   schedule:
-    # Beijing Time 08:00 (UTC 00:00)
-    - cron: '0 0 * * *'
-    # Beijing Time 10:00 (UTC 02:00)
-    - cron: '0 2 * * *'
+    # Every 4 hours off-peak (UTC 00:17, 04:17, 08:17, 12:17, 16:17, 20:17 / Beijing 08:17, 12:17, 16:17, 20:17, 00:17, 04:17)
+    - cron: '17 */4 * * *'
   workflow_dispatch:
 
 concurrency:
