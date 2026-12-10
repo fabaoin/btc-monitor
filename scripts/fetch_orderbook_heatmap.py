@@ -55,6 +55,24 @@ def sanitize_error_text(msg: str, api_key: str | None = None) -> str:
     return clean[:500]
 
 
+def classify_error_type(err_msg: str) -> str:
+    """Classify failure into deterministic category for metadata diagnostics."""
+    if "BLOCKMETRIC_API_KEY is missing or empty" in err_msg:
+        return "missing_secret"
+    if "HTTP 401" in err_msg:
+        return "http_401"
+    if "HTTP 403" in err_msg:
+        return "http_403"
+    if "HTTP 429" in err_msg:
+        return "http_429"
+    if "HTTP 503" in err_msg:
+        return "http_503"
+    lower = err_msg.lower()
+    if any(k in lower for k in ("timeout", "ssl", "connection", "request", "http ")):
+        return "request_error"
+    return "validation_error"
+
+
 def percentile(sorted_vals: list[float], pct: float) -> float | None:
     """Compute linear-interpolated percentile from a pre-sorted list."""
     if not sorted_vals:
@@ -292,14 +310,23 @@ def fetch_blockmetric_json(
         auth_name, headers = auth_modes[auth_idx]
         try:
             resp = session.get(API_URL, params=params, headers=headers, timeout=REQUEST_TIMEOUT_SEC)
-            if resp.status_code == 401 and auth_idx == 0:
-                auth_idx = 1
-                resp.close()
-                continue
-            if resp.status_code in (401, 403):
+            if resp.status_code == 401:
                 body_preview = sanitize_error_text(resp.text, api_key)
                 resp.close()
-                raise RuntimeError(f"HTTP {resp.status_code} ({auth_name}): {body_preview}")
+                if auth_idx == 0:
+                    print(
+                        f"[Orderbook-Heatmap] HTTP 401 Unauthorized using {auth_name}; trying fallback header x-api-key",
+                        flush=True,
+                    )
+                    auth_idx = 1
+                    continue
+                print(f"[Orderbook-Heatmap] HTTP 401 Unauthorized using {auth_name}", flush=True)
+                raise RuntimeError(f"HTTP 401 Unauthorized ({auth_name}): {body_preview}")
+            if resp.status_code == 403:
+                body_preview = sanitize_error_text(resp.text, api_key)
+                resp.close()
+                print(f"[Orderbook-Heatmap] HTTP 403 Forbidden using {auth_name}", flush=True)
+                raise RuntimeError(f"HTTP 403 Forbidden ({auth_name}): {body_preview}")
             if resp.status_code in (429, 503) or 500 <= resp.status_code < 600:
                 retry_after = resp.headers.get("Retry-After")
                 if retry_after and retry_after.isdigit():
@@ -309,10 +336,20 @@ def fetch_blockmetric_json(
                 body_preview = sanitize_error_text(resp.text, api_key)
                 status_code = resp.status_code
                 resp.close()
+                if status_code == 429:
+                    status_label = "HTTP 429 Too Many Requests"
+                elif status_code == 503:
+                    status_label = "HTTP 503 Service Busy"
+                else:
+                    status_label = f"HTTP {status_code} Server Error"
+                print(
+                    f"[Orderbook-Heatmap] {status_label} (attempt {attempt + 1}/{max_retries}, delay={delay:.1f}s)",
+                    flush=True,
+                )
                 if attempt < max_retries - 1:
                     time.sleep(delay)
                     continue
-                raise RuntimeError(f"HTTP {status_code}: {body_preview}")
+                raise RuntimeError(f"{status_label}: {body_preview}")
             resp.raise_for_status()
             if not resp.text or not resp.text.strip():
                 raise ValueError("Empty response body from Blockmetric API")
@@ -320,6 +357,11 @@ def fetch_blockmetric_json(
             return payload, auth_name
         except requests.RequestException as exc:
             last_error = exc
+            print(
+                f"[Orderbook-Heatmap] Request exception (attempt {attempt + 1}/{max_retries}): "
+                f"{sanitize_error_text(str(exc), api_key)}",
+                flush=True,
+            )
             if attempt < max_retries - 1:
                 time.sleep(min(2.5 * (2**attempt), 30.0))
                 continue
@@ -370,12 +412,20 @@ def run_heatmap_pipeline(
         (existing["heatmap"] or {}).get("times")
     )
 
-    resolved_key = (api_key if api_key is not None else os.getenv("BLOCKMETRIC_API_KEY", "")).strip()
+    resolved_key = (
+        api_key if api_key is not None else os.environ.get("BLOCKMETRIC_API_KEY", "")
+    ).strip()
+    key_present = bool(resolved_key)
+    key_length = len(resolved_key)
+    print(
+        f"[Orderbook-Heatmap] BLOCKMETRIC_API_KEY present={key_present} length={key_length}",
+        flush=True,
+    )
     session = requests.Session()
 
     try:
-        if not resolved_key:
-            raise RuntimeError("Missing BLOCKMETRIC_API_KEY environment variable")
+        if not key_present:
+            raise RuntimeError("BLOCKMETRIC_API_KEY is missing or empty")
 
         fn_fetch = fetcher or (
             lambda venue=None, retries=MAX_RETRIES: fetch_blockmetric_json(
@@ -434,7 +484,10 @@ def run_heatmap_pipeline(
                 "module": "orderbook_heatmap",
                 "endpoint": f"{API_URL}?hours={hours}",
                 "auth_header": auth_used,
+                "key_present": key_present,
+                "key_length": key_length,
                 "status": "ok",
+                "error_type": None,
                 "last_success_utc": attempt_utc,
                 "last_attempt_utc": attempt_utc,
                 "last_error": None,
@@ -462,6 +515,7 @@ def run_heatmap_pipeline(
 
     except Exception as exc:
         err_msg = sanitize_error_text(str(exc), resolved_key)
+        err_type = classify_error_type(err_msg)
         prev_meta = existing.get("metadata") if isinstance(existing.get("metadata"), dict) else {}
         preserved = {
             "metadata": {
@@ -469,7 +523,10 @@ def run_heatmap_pipeline(
                 "project": "btc-monitor",
                 "module": "orderbook_heatmap",
                 "endpoint": f"{API_URL}?hours={hours}",
+                "key_present": key_present,
+                "key_length": key_length,
                 "status": "error",
+                "error_type": err_type,
                 "last_success_utc": prev_meta.get("last_success_utc"),
                 "last_attempt_utc": attempt_utc,
                 "last_error": err_msg,
