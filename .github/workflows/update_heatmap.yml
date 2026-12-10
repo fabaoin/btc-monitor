@@ -36,7 +36,7 @@ jobs:
       - name: Fetch Blockmetric orderbook heatmap
         env:
           BLOCKMETRIC_API_KEY: ${{ secrets.BLOCKMETRIC_API_KEY }}
-        run: python scripts/fetch_orderbook_heatmap.py
+        run: python -u scripts/fetch_orderbook_heatmap.py
 
       - name: Commit and push updated orderbook_heatmap.json
         run: |
