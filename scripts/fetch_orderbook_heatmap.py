@@ -1,0 +1,509 @@
+"""Independent Blockmetric multi-exchange BTC order book heatmap collector.
+
+Fetches 30-day (hours=720) order book heatmap snapshots from:
+  GET https://api.blockmetric.io/v1/orderbook/BTC
+
+Reads API key strictly from environment variable BLOCKMETRIC_API_KEY.
+Never logs, prints, or stores the API key in output files.
+Preserves prior valid heatmap data on any failure.
+"""
+
+from __future__ import annotations
+
+from datetime import datetime, timezone
+import json
+import math
+import os
+from pathlib import Path
+import statistics
+import sys
+import time
+from typing import Any, Callable
+
+import requests
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+OUTPUT_PATH = ROOT_DIR / "data" / "orderbook_heatmap.json"
+API_URL = "https://api.blockmetric.io/v1/orderbook/BTC"
+DEFAULT_HOURS = int(os.getenv("BLOCKMETRIC_HOURS", "720"))
+REQUEST_TIMEOUT_SEC = float(os.getenv("BLOCKMETRIC_TIMEOUT_SEC", "45"))
+MAX_RETRIES = int(os.getenv("BLOCKMETRIC_MAX_RETRIES", "5"))
+PER_VENUE_MAX_RETRIES = 2
+PER_VENUE_SLEEP_SEC = 1.5
+
+UNIT_KEYS = ("unit", "units", "currency", "quote", "denomination", "meta")
+
+
+def utc_now_iso() -> str:
+    """Return current UTC ISO-8601 timestamp."""
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def parse_iso_seconds(ts: str) -> float | None:
+    """Parse ISO-8601 timestamp string to epoch seconds."""
+    try:
+        return datetime.fromisoformat(str(ts).replace("Z", "+00:00")).timestamp()
+    except Exception:
+        return None
+
+
+def sanitize_error_text(msg: str, api_key: str | None = None) -> str:
+    """Strip any accidental secret fragments from error text."""
+    clean = str(msg)
+    if api_key:
+        clean = clean.replace(api_key, "[REDACTED]")
+    return clean[:500]
+
+
+def percentile(sorted_vals: list[float], pct: float) -> float | None:
+    """Compute linear-interpolated percentile from a pre-sorted list."""
+    if not sorted_vals:
+        return None
+    if len(sorted_vals) == 1:
+        return sorted_vals[0]
+    idx = (len(sorted_vals) - 1) * (pct / 100.0)
+    lo = int(math.floor(idx))
+    hi = int(math.ceil(idx))
+    if lo == hi:
+        return sorted_vals[lo]
+    frac = idx - lo
+    return sorted_vals[lo] * (1.0 - frac) + sorted_vals[hi] * frac
+
+
+def sanitize_matrix(
+    raw_matrix: Any,
+    name: str,
+) -> tuple[list[list[float | None]], int, list[float], int]:
+    """Validate 2D matrix shape and convert cells to finite floats or None."""
+    if not isinstance(raw_matrix, list) or not raw_matrix:
+        raise ValueError(f"{name} matrix is empty or not a list")
+
+    first_len = len(raw_matrix[0]) if isinstance(raw_matrix[0], list) else -1
+    if first_len <= 0:
+        raise ValueError(f"{name} first row is empty or invalid")
+
+    cleaned: list[list[float | None]] = []
+    nonzero_vals: list[float] = []
+    null_or_invalid = 0
+
+    for row_idx, row in enumerate(raw_matrix):
+        if not isinstance(row, list):
+            raise ValueError(f"{name} row {row_idx} is not a list")
+        if len(row) != first_len:
+            raise ValueError(
+                f"{name} inconsistent row length at row {row_idx}: {len(row)} != {first_len}"
+            )
+        clean_row: list[float | None] = []
+        for cell in row:
+            if cell is None or isinstance(cell, bool):
+                clean_row.append(None)
+                null_or_invalid += 1
+                continue
+            try:
+                val = float(cell)
+            except (TypeError, ValueError):
+                clean_row.append(None)
+                null_or_invalid += 1
+                continue
+            if not math.isfinite(val):
+                clean_row.append(None)
+                null_or_invalid += 1
+                continue
+            val = round(val, 6)
+            clean_row.append(val)
+            if val != 0.0:
+                nonzero_vals.append(val)
+        cleaned.append(clean_row)
+
+    return cleaned, first_len, nonzero_vals, null_or_invalid
+
+
+def detect_unit_info(
+    payload: dict[str, Any],
+    data_obj: dict[str, Any],
+    hm_obj: dict[str, Any],
+) -> tuple[bool, str, dict[str, Any]]:
+    """Inspect API response for explicit unit/currency metadata."""
+    found: dict[str, Any] = {}
+    for scope_name, scope in (("top", payload), ("data", data_obj), ("heatmap", hm_obj)):
+        for k in UNIT_KEYS:
+            if k in scope and scope[k] is not None:
+                found[f"{scope_name}.{k}"] = scope[k]
+
+    for val in found.values():
+        if isinstance(val, str) and val.strip():
+            return True, val.strip(), found
+        if isinstance(val, dict):
+            for subk in ("unit", "units", "currency", "quote"):
+                subv = val.get(subk)
+                if isinstance(subv, str) and subv.strip():
+                    return True, subv.strip(), found
+
+    return False, "API 原始聚合值（单位待确认）", found
+
+
+def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
+    """Validate Blockmetric /v1/orderbook/BTC response and compute matrix diagnostics."""
+    if not isinstance(payload, dict):
+        raise ValueError("API response root is not a JSON object")
+
+    data_obj = payload.get("data")
+    if not isinstance(data_obj, dict):
+        raise ValueError("Missing 'data' object in API response")
+
+    hm = data_obj.get("heatmap")
+    if not isinstance(hm, dict):
+        raise ValueError("Missing 'data.heatmap' object in API response")
+
+    times = hm.get("times")
+    prices = hm.get("prices")
+    raw_bid = hm.get("bid")
+    raw_ask = hm.get("ask")
+
+    if not isinstance(times, list) or not times:
+        raise ValueError("heatmap.times is empty or missing")
+    if not isinstance(prices, list) or not prices:
+        raise ValueError("heatmap.prices is empty or missing")
+
+    clean_prices: list[float] = []
+    for p in prices:
+        pf = float(p)
+        if not math.isfinite(pf):
+            raise ValueError(f"Non-finite price value: {p}")
+        clean_prices.append(pf)
+
+    clean_times = [str(t) for t in times]
+
+    bid_clean, bid_col_len, bid_nz, bid_nulls = sanitize_matrix(raw_bid, "bid")
+    ask_clean, ask_col_len, ask_nz, ask_nulls = sanitize_matrix(raw_ask, "ask")
+
+    bid_len = len(bid_clean)
+    ask_len = len(ask_clean)
+    if bid_len != ask_len or bid_col_len != ask_col_len:
+        raise ValueError(
+            f"bid/ask shape mismatch: bid=({bid_len}, {bid_col_len}) vs ask=({ask_len}, {ask_col_len})"
+        )
+
+    t_len = len(clean_times)
+    p_len = len(clean_prices)
+
+    if bid_len == t_len and bid_col_len == p_len:
+        matrix_order = "time_price"
+    elif bid_len == p_len and bid_col_len == t_len:
+        matrix_order = "price_time"
+    else:
+        raise ValueError(
+            f"Matrix dimensions ({bid_len}x{bid_col_len}) do not match "
+            f"times({t_len}) and prices({p_len})"
+        )
+
+    # Time step & price step diagnostics
+    ts_secs = [s for s in (parse_iso_seconds(t) for t in clean_times) if s is not None]
+    time_diffs_h = [
+        round((ts_secs[i] - ts_secs[i - 1]) / 3600.0, 4)
+        for i in range(1, len(ts_secs))
+        if ts_secs[i] > ts_secs[i - 1]
+    ]
+    price_diffs = [
+        round(abs(clean_prices[i] - clean_prices[i - 1]), 6)
+        for i in range(1, len(clean_prices))
+        if clean_prices[i] != clean_prices[i - 1]
+    ]
+
+    bid_sorted = sorted(bid_nz)
+    ask_sorted = sorted(ask_nz)
+
+    unit_confirmed, unit_label, unit_fields = detect_unit_info(payload, data_obj, hm)
+    venues_raw = hm.get("venues")
+    venues_list = [str(v) for v in venues_raw] if isinstance(venues_raw, list) else []
+
+    diagnostics = {
+        "times_length": t_len,
+        "prices_length": p_len,
+        "bid_length": bid_len,
+        "ask_length": ask_len,
+        "bid_first_row_length": len(bid_clean[0]),
+        "bid_last_row_length": len(bid_clean[-1]),
+        "ask_first_row_length": len(ask_clean[0]),
+        "ask_last_row_length": len(ask_clean[-1]),
+        "matrix_order": matrix_order,
+        "bid_nonzero_count": len(bid_nz),
+        "bid_min_nonzero": bid_sorted[0] if bid_sorted else None,
+        "bid_max": bid_sorted[-1] if bid_sorted else None,
+        "bid_p95": round(percentile(bid_sorted, 95), 4) if bid_sorted else None,
+        "bid_p99": round(percentile(bid_sorted, 99), 4) if bid_sorted else None,
+        "bid_sum": round(sum(bid_nz), 4),
+        "bid_sample_nonzero": bid_nz[:8],
+        "ask_nonzero_count": len(ask_nz),
+        "ask_min_nonzero": ask_sorted[0] if ask_sorted else None,
+        "ask_max": ask_sorted[-1] if ask_sorted else None,
+        "ask_p95": round(percentile(ask_sorted, 95), 4) if ask_sorted else None,
+        "ask_p99": round(percentile(ask_sorted, 99), 4) if ask_sorted else None,
+        "ask_sum": round(sum(ask_nz), 4),
+        "ask_sample_nonzero": ask_nz[:8],
+        "null_or_invalid_cells": bid_nulls + ask_nulls,
+        "time_range": [clean_times[0], clean_times[-1]],
+        "median_time_step_hours": statistics.median(time_diffs_h) if time_diffs_h else None,
+        "price_range": [min(clean_prices), max(clean_prices)],
+        "median_price_step": statistics.median(price_diffs) if price_diffs else None,
+        "raw_top_keys": sorted(payload.keys()),
+        "raw_data_keys": sorted(data_obj.keys()),
+        "raw_heatmap_keys": sorted(hm.keys()),
+        "venues_returned": venues_list,
+        "unit_fields_found": unit_fields,
+    }
+
+    return {
+        "coin": str(hm.get("coin") or "BTC"),
+        "venues": venues_list,
+        "times": clean_times,
+        "prices": clean_prices,
+        "bid": bid_clean,
+        "ask": ask_clean,
+        "matrix_order": matrix_order,
+        "unit_confirmed": unit_confirmed,
+        "unit_label": unit_label,
+        "diagnostics": diagnostics,
+    }
+
+
+def fetch_blockmetric_json(
+    session: requests.Session,
+    api_key: str,
+    *,
+    hours: int = DEFAULT_HOURS,
+    venue: str | None = None,
+    max_retries: int = MAX_RETRIES,
+) -> tuple[dict[str, Any], str]:
+    """Fetch orderbook heatmap JSON from Blockmetric with auth fallback & backoff."""
+    params: dict[str, Any] = {"hours": hours}
+    if venue:
+        params["venue"] = venue
+
+    auth_modes = [
+        ("Authorization: Bearer", {"Authorization": f"Bearer {api_key}", "Accept": "application/json"}),
+        ("x-api-key", {"x-api-key": api_key, "Accept": "application/json"}),
+    ]
+
+    auth_idx = 0
+    last_error: Exception | None = None
+
+    for attempt in range(max_retries):
+        auth_name, headers = auth_modes[auth_idx]
+        try:
+            resp = session.get(API_URL, params=params, headers=headers, timeout=REQUEST_TIMEOUT_SEC)
+            if resp.status_code == 401 and auth_idx == 0:
+                auth_idx = 1
+                resp.close()
+                continue
+            if resp.status_code in (401, 403):
+                body_preview = sanitize_error_text(resp.text, api_key)
+                resp.close()
+                raise RuntimeError(f"HTTP {resp.status_code} ({auth_name}): {body_preview}")
+            if resp.status_code in (429, 503) or 500 <= resp.status_code < 600:
+                retry_after = resp.headers.get("Retry-After")
+                if retry_after and retry_after.isdigit():
+                    delay = min(max(float(retry_after), 3.0), 60.0)
+                else:
+                    delay = min(3.0 * (2**attempt), 45.0)
+                body_preview = sanitize_error_text(resp.text, api_key)
+                status_code = resp.status_code
+                resp.close()
+                if attempt < max_retries - 1:
+                    time.sleep(delay)
+                    continue
+                raise RuntimeError(f"HTTP {status_code}: {body_preview}")
+            resp.raise_for_status()
+            if not resp.text or not resp.text.strip():
+                raise ValueError("Empty response body from Blockmetric API")
+            payload = resp.json()
+            return payload, auth_name
+        except requests.RequestException as exc:
+            last_error = exc
+            if attempt < max_retries - 1:
+                time.sleep(min(2.5 * (2**attempt), 30.0))
+                continue
+            raise RuntimeError(sanitize_error_text(str(exc), api_key)) from exc
+
+    raise RuntimeError(sanitize_error_text(str(last_error or "Unknown Blockmetric error"), api_key))
+
+
+def load_existing_heatmap(path: Path) -> dict[str, Any]:
+    """Load existing orderbook_heatmap.json if present and valid."""
+    if not path.exists():
+        return {}
+    try:
+        with path.open("r", encoding="utf-8") as fh:
+            data = json.load(fh)
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def save_json_atomic(path: Path, data: dict[str, Any]) -> int:
+    """Atomically write compact JSON (strictly forbidding NaN/Infinity)."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(".json.tmp")
+    with tmp_path.open("w", encoding="utf-8", newline="\n") as fh:
+        json.dump(data, fh, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+        fh.write("\n")
+    os.replace(tmp_path, path)
+    return path.stat().st_size
+
+
+def run_heatmap_pipeline(
+    output_path: Path = OUTPUT_PATH,
+    *,
+    api_key: str | None = None,
+    hours: int = DEFAULT_HOURS,
+    fetcher: Callable[..., tuple[dict[str, Any], str]] | None = None,
+    probe_venues: bool = True,
+) -> tuple[dict[str, Any], bool]:
+    """Execute heatmap collection, preserving prior valid data on error.
+
+    Returns:
+        (output_dict, succeeded_boolean)
+    """
+    attempt_utc = utc_now_iso()
+    existing = load_existing_heatmap(output_path)
+    has_prior_valid = isinstance(existing.get("heatmap"), dict) and bool(
+        (existing["heatmap"] or {}).get("times")
+    )
+
+    resolved_key = (api_key if api_key is not None else os.getenv("BLOCKMETRIC_API_KEY", "")).strip()
+    session = requests.Session()
+
+    try:
+        if not resolved_key:
+            raise RuntimeError("Missing BLOCKMETRIC_API_KEY environment variable")
+
+        fn_fetch = fetcher or (
+            lambda venue=None, retries=MAX_RETRIES: fetch_blockmetric_json(
+                session, resolved_key, hours=hours, venue=venue, max_retries=retries
+            )
+        )
+
+        raw_all, auth_used = fn_fetch(venue=None, retries=MAX_RETRIES)
+        parsed_all = parse_and_validate_heatmap(raw_all)
+        diag_all = parsed_all["diagnostics"]
+
+        venues_data: dict[str, Any] = {}
+        available_venues = ["all"]
+        per_venue_notes: list[str] = []
+
+        if probe_venues and parsed_all["venues"]:
+            for v in parsed_all["venues"]:
+                if v.lower() == "all":
+                    continue
+                if fetcher is None:
+                    time.sleep(PER_VENUE_SLEEP_SEC)
+                try:
+                    raw_v, _ = fn_fetch(venue=v, retries=PER_VENUE_MAX_RETRIES)
+                    parsed_v = parse_and_validate_heatmap(raw_v)
+                    dv = parsed_v["diagnostics"]
+                    is_single_venue_label = [x.lower() for x in parsed_v["venues"]] == [v.lower()]
+                    is_distinct_totals = (
+                        abs(dv["bid_sum"] - diag_all["bid_sum"]) > 1e-3
+                        or abs(dv["ask_sum"] - diag_all["ask_sum"]) > 1e-3
+                    )
+                    if is_single_venue_label or is_distinct_totals:
+                        venues_data[v] = {
+                            "coin": parsed_v["coin"],
+                            "venues": parsed_v["venues"],
+                            "times": parsed_v["times"],
+                            "prices": parsed_v["prices"],
+                            "bid": parsed_v["bid"],
+                            "ask": parsed_v["ask"],
+                            "matrix_order": parsed_v["matrix_order"],
+                            "diagnostics": dv,
+                        }
+                        available_venues.append(v)
+                    else:
+                        per_venue_notes.append(
+                            f"{v}: API returned identical aggregate totals (venue filter ignored)"
+                        )
+                except Exception as v_exc:
+                    per_venue_notes.append(
+                        f"{v}: probe failed ({sanitize_error_text(str(v_exc), resolved_key)})"
+                    )
+
+        per_venue_supported = len(venues_data) > 0
+        output = {
+            "metadata": {
+                "project": "btc-monitor",
+                "module": "orderbook_heatmap",
+                "endpoint": f"{API_URL}?hours={hours}",
+                "auth_header": auth_used,
+                "status": "ok",
+                "last_success_utc": attempt_utc,
+                "last_attempt_utc": attempt_utc,
+                "last_error": None,
+                "unit_confirmed": parsed_all["unit_confirmed"],
+                "unit_label": parsed_all["unit_label"],
+                "per_venue_supported": per_venue_supported,
+                "available_venues": available_venues,
+                "per_venue_probe_notes": per_venue_notes,
+                "diagnostics": diag_all,
+            },
+            "heatmap": {
+                "coin": parsed_all["coin"],
+                "venues": parsed_all["venues"],
+                "times": parsed_all["times"],
+                "prices": parsed_all["prices"],
+                "bid": parsed_all["bid"],
+                "ask": parsed_all["ask"],
+                "matrix_order": parsed_all["matrix_order"],
+            },
+            "venues_data": venues_data,
+        }
+        byte_size = save_json_atomic(output_path, output)
+        output["metadata"]["output_bytes"] = byte_size
+        return output, True
+
+    except Exception as exc:
+        err_msg = sanitize_error_text(str(exc), resolved_key)
+        prev_meta = existing.get("metadata") if isinstance(existing.get("metadata"), dict) else {}
+        preserved = {
+            "metadata": {
+                **prev_meta,
+                "project": "btc-monitor",
+                "module": "orderbook_heatmap",
+                "endpoint": f"{API_URL}?hours={hours}",
+                "status": "error",
+                "last_success_utc": prev_meta.get("last_success_utc"),
+                "last_attempt_utc": attempt_utc,
+                "last_error": err_msg,
+                "preserved_previous_data": has_prior_valid,
+            },
+            "heatmap": existing.get("heatmap") if has_prior_valid else None,
+            "venues_data": existing.get("venues_data") if has_prior_valid else {},
+        }
+        save_json_atomic(output_path, preserved)
+        return preserved, False
+
+
+def main() -> None:
+    """CLI entry point."""
+    result, ok = run_heatmap_pipeline(OUTPUT_PATH)
+    meta = result["metadata"]
+    print(
+        f"[Orderbook-Heatmap] status={meta.get('status')} "
+        f"last_success_utc={meta.get('last_success_utc')} "
+        f"last_error={meta.get('last_error')}"
+    )
+    if ok:
+        diag = meta.get("diagnostics") or {}
+        print(
+            f"[Orderbook-Heatmap] size={meta.get('output_bytes', 0) / 1024:.1f} KB "
+            f"order={diag.get('matrix_order')} "
+            f"times={diag.get('times_length')} prices={diag.get('prices_length')} "
+            f"bid_nz={diag.get('bid_nonzero_count')} ask_nz={diag.get('ask_nonzero_count')} "
+            f"venues={meta.get('available_venues')} unit_confirmed={meta.get('unit_confirmed')}"
+        )
+    else:
+        if not meta.get("preserved_previous_data"):
+            sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
