@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BTC Monitor · 市场微观结构与资金流终端</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <style>
     :root {
       --bg-base: #090d16;
@@ -1001,6 +1002,207 @@
         grid-template-columns: 1fr;
       }
     }
+
+    /* Derivatives OI & Volume Module (Standalone Module 6, CoinAnk Style) */
+    .deriv-section {
+      margin-bottom: 20px;
+      overflow-x: hidden;
+    }
+
+    #derivativesSection .panel-title-group {
+      min-width: 0;
+      max-width: 100%;
+    }
+
+    #derivativesSection .panel-title-group h2 {
+      flex-wrap: wrap;
+    }
+
+    #derivExchangeBadge {
+      white-space: normal;
+      word-break: break-word;
+      max-width: 100%;
+    }
+
+    .deriv-legend-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 8px 10px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      margin-bottom: 10px;
+    }
+
+    .deriv-legend-items {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .deriv-leg-btn {
+      appearance: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      border: 1px solid var(--border-strong);
+      background: rgba(22, 31, 50, 0.9);
+      color: var(--text-primary);
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s, border-color 0.15s, background 0.15s, transform 0.12s;
+      user-select: none;
+    }
+
+    .deriv-leg-btn:hover {
+      border-color: #475569;
+      background: var(--bg-hover);
+    }
+
+    .deriv-leg-btn.inactive {
+      opacity: 0.42;
+      color: var(--text-muted);
+      background: rgba(9, 13, 22, 0.7);
+      text-decoration: line-through;
+    }
+
+    .deriv-leg-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+
+    .deriv-leg-swatch.area-orange {
+      background: linear-gradient(180deg, #f59e0b 0%, rgba(245, 158, 11, 0.3) 100%);
+      border-top: 2px solid #fbbf24;
+    }
+
+    .deriv-leg-swatch.area-green {
+      background: linear-gradient(180deg, #10b981 0%, rgba(16, 185, 129, 0.3) 100%);
+      border-top: 2px solid #34d399;
+    }
+
+    .deriv-leg-swatch.bar-blue {
+      background: #3b82f6;
+    }
+
+    .deriv-leg-swatch.bar-red {
+      background: #ef4444;
+    }
+
+    .deriv-leg-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: normal;
+      line-height: 1.4;
+    }
+
+    .deriv-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+
+    .deriv-kpi-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .deriv-kpi-label {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .deriv-kpi-val {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+    }
+
+    .deriv-kpi-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .deriv-chart-wrap {
+      position: relative;
+      width: 100%;
+      height: 490px;
+      background: #070b14;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #derivChart {
+      width: 100%;
+      height: 100%;
+    }
+
+    .deriv-empty-overlay {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      color: var(--text-secondary);
+      font-size: 13px;
+      background: rgba(7, 11, 20, 0.86);
+      z-index: 6;
+    }
+
+    .deriv-empty-overlay.hidden {
+      display: none;
+    }
+
+    .deriv-footnote {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-top: 8px;
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    @media (max-width: 1100px) {
+      .deriv-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 780px) {
+      .deriv-chart-wrap {
+        height: 390px;
+      }
+      .deriv-kpi-strip {
+        grid-template-columns: 1fr;
+      }
+    }
   </style>
 </head>
 <body>
@@ -1345,6 +1547,93 @@
       </div>
     </section>
 
+    <!-- Chart F: Total Futures OI & Volume + Long Liquidations (Standalone Module 6, CoinAnk Style) -->
+    <section class="panel deriv-section" id="derivativesSection">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <h2>
+            图表 F · 全市场 BTC 合约总持仓 & 成交量
+            <span id="derivStatusPill" class="pill"><span class="dot"></span><span>加载中...</span></span>
+            <span id="derivExchangeBadge" class="kpi-tag">覆盖交易所: --</span>
+          </h2>
+          <div class="panel-subtitle" id="derivSubtitle">CoinAnk 风格多指标联动视图 · BTC 价格 + 全市场合约 OI + 合约成交量 + 多头爆仓（支持独立Y轴显隐与实时周期聚合）</div>
+        </div>
+        <div class="controls">
+          <div class="seg" id="derivUnit" aria-label="计价口径">
+            <button type="button" data-val="usd" class="active">USD</button>
+            <button type="button" data-val="btc">BTC</button>
+          </div>
+          <div class="seg" id="derivPeriod" aria-label="K线周期聚合">
+            <button type="button" data-val="1h" class="active">1小时</button>
+            <button type="button" data-val="4h">4小时</button>
+            <button type="button" data-val="1d">1天</button>
+          </div>
+          <div class="seg" id="derivRange" aria-label="时间范围">
+            <button type="button" data-val="24">24小时</button>
+            <button type="button" data-val="72">3天</button>
+            <button type="button" data-val="168">7天</button>
+            <button type="button" data-val="336">14天</button>
+            <button type="button" data-val="720" class="active">30天</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="deriv-kpi-strip">
+        <div class="deriv-kpi-card">
+          <div class="deriv-kpi-label"><span>BTC 合约最新价格</span><span class="kpi-tag">USD</span></div>
+          <div class="deriv-kpi-val num" id="derivKpiPrice">--</div>
+          <div class="deriv-kpi-sub num" id="derivKpiPriceSub">等待数据...</div>
+        </div>
+        <div class="deriv-kpi-card">
+          <div class="deriv-kpi-label"><span>合约未平仓总持仓 (OI)</span><span class="kpi-tag" id="derivKpiOiTag">USD</span></div>
+          <div class="deriv-kpi-val num" id="derivKpiOi">--</div>
+          <div class="deriv-kpi-sub num" id="derivKpiOiSub">等待数据...</div>
+        </div>
+        <div class="deriv-kpi-card">
+          <div class="deriv-kpi-label"><span>当期合约成交量 (仅衍生品)</span><span class="kpi-tag" id="derivKpiVolTag">USD</span></div>
+          <div class="deriv-kpi-val num" id="derivKpiVol">--</div>
+          <div class="deriv-kpi-sub num" id="derivKpiVolSub">等待数据...</div>
+        </div>
+        <div class="deriv-kpi-card">
+          <div class="deriv-kpi-label"><span>多头爆仓 Long Liquidations</span><span class="kpi-tag">USD 固定</span></div>
+          <div class="deriv-kpi-val num" id="derivKpiLiq">--</div>
+          <div class="deriv-kpi-sub num" id="derivKpiLiqSub">等待数据...</div>
+        </div>
+      </div>
+
+      <div class="deriv-legend-bar">
+        <div class="deriv-legend-items" id="derivLegendBar">
+          <button type="button" class="deriv-leg-btn active" data-series="price">
+            <span class="deriv-leg-swatch area-orange"></span>
+            <span>BTC Price</span>
+          </button>
+          <button type="button" class="deriv-leg-btn active" data-series="oi">
+            <span class="deriv-leg-swatch area-green"></span>
+            <span>Open Interest</span>
+          </button>
+          <button type="button" class="deriv-leg-btn active" data-series="volume">
+            <span class="deriv-leg-swatch bar-blue"></span>
+            <span>Volume</span>
+          </button>
+          <button type="button" class="deriv-leg-btn active" data-series="liq">
+            <span class="deriv-leg-swatch bar-red"></span>
+            <span>Long Liquidations</span>
+          </button>
+        </div>
+        <div class="deriv-leg-hint">点击图例可独立开关曲线并同步隐藏对应 Y 轴 · 滚轮/拖动缩放区域</div>
+      </div>
+
+      <div class="deriv-chart-wrap" id="derivChartWrap">
+        <div id="derivChart"></div>
+        <div class="deriv-empty-overlay" id="derivEmptyOverlay">正在加载全市场合约总持仓 & 成交量数据...</div>
+      </div>
+
+      <div class="deriv-footnote num" id="derivFootnote">
+        <span>数据源: data/derivatives.json（按 UTC 整点对齐去重）</span>
+        <span id="derivLiqCoverageNote">爆仓数据口径: --</span>
+      </div>
+    </section>
+
     <!-- Bottom Divergence Monitor -->
     <section class="divergence-section">
       <div class="div-header">
@@ -1361,7 +1650,7 @@
     </section>
 
     <footer class="footer">
-      BTC Monitor · 纯前端静态终端（GitHub Pages Ready） · 主指标来自 <code>data/data.json</code>，订单簿热力图独立来自 <code>data/orderbook_heatmap.json</code>（Data by Blockmetric），缺失值保持 <code>null</code>
+      BTC Monitor · 纯前端静态终端（GitHub Pages Ready） · 主指标来自 <code>data/data.json</code>，订单簿热力图独立来自 <code>data/orderbook_heatmap.json</code>（Data by Blockmetric），合约总持仓与成交量独立来自 <code>data/derivatives.json</code>，缺失值保持 <code>null</code>
     </footer>
   </div>
 
@@ -2761,192 +3050,195 @@
           if (r && r[keyField]) map.set(String(r[keyField]), r);
         });
         let keys = Array.from(map.keys()).sort();
-        if (minKey) {
-          keys = keys.filter((k) => k >= minKey);
-        }
+        if (minKey) keys = keys.filter((k) => k >= minKey);
         return keys.map((k) => map.get(k));
       }
 
       function recomputeCoinbasePremium(bnDaily, cbDaily, bnHourly, cbHourly) {
-        const calcSeries = (bnArr, cbArr, keyField, isHourly) => {
-          const cbMap = new Map(cbArr.map((r) => [r[keyField], r]));
-          const rows = [];
-          for (const b of bnArr) {
-            const k = b[keyField];
-            const c = cbMap.get(k);
-            let premUsd = null;
-            let premPct = null;
-            if (c && isNum(b.close) && isNum(c.close) && b.close !== 0) {
-              premUsd = Number((c.close - b.close).toFixed(4));
-              premPct = Number((((c.close - b.close) / b.close) * 100).toFixed(6));
-            }
-            const item = {
-              date: b.date,
-              binance_close: isNum(b.close) ? b.close : null,
-              coinbase_close: c && isNum(c.close) ? c.close : null,
-              premium_usd: premUsd,
-              premium_pct: premPct,
-            };
-            if (isHourly) {
-              item.timestamp = b.timestamp;
-              item.timestamp_ms = b.timestamp_ms;
-            } else {
-              item.intraday_high_premium_pct = null;
-              item.intraday_low_premium_pct = null;
-            }
-            rows.push(item);
-          }
-          return rows;
-        };
+        const bnH = new Map(bnHourly.map((r) => [r.timestamp, r]));
+        const cbH = new Map(cbHourly.map((r) => [r.timestamp, r]));
+        const allHTs = Array.from(new Set([...bnH.keys(), ...cbH.keys()])).sort();
+        const hourly = [];
+        const pctsByDate = new Map();
 
-        const hourly = calcSeries(bnHourly, cbHourly, 'timestamp', true);
-        const daily = calcSeries(bnDaily, cbDaily, 'date', false);
+        for (const ts of allHTs) {
+          const b = bnH.get(ts);
+          const c = cbH.get(ts);
+          const bnClose = isNum(b?.close) ? b.close : null;
+          const cbClose = isNum(c?.close) ? c.close : null;
+          const dateStr = (b || c).date;
+          let premUsd = null;
+          let premPct = null;
+          if (bnClose !== null && cbClose !== null && bnClose !== 0) {
+            premUsd = Number((cbClose - bnClose).toFixed(4));
+            premPct = Number((((cbClose - bnClose) / bnClose) * 100).toFixed(6));
+            if (!pctsByDate.has(dateStr)) pctsByDate.set(dateStr, []);
+            pctsByDate.get(dateStr).push(premPct);
+          }
+          hourly.push({
+            timestamp: ts,
+            date: dateStr,
+            binance_close: bnClose,
+            coinbase_close: cbClose,
+            premium_usd: premUsd,
+            premium_pct: premPct,
+          });
+        }
 
-        const byDate = new Map();
-        hourly.forEach((h) => {
-          if (isNum(h.premium_pct)) {
-            if (!byDate.has(h.date)) byDate.set(h.date, []);
-            byDate.get(h.date).push(h.premium_pct);
+        const bnD = new Map(bnDaily.map((r) => [r.date, r]));
+        const cbD = new Map(cbDaily.map((r) => [r.date, r]));
+        const allDates = Array.from(new Set([...bnD.keys(), ...cbD.keys()])).sort();
+        const daily = allDates.map((d) => {
+          const b = bnD.get(d);
+          const c = cbD.get(d);
+          const bnClose = isNum(b?.close) ? b.close : null;
+          const cbClose = isNum(c?.close) ? c.close : null;
+          let premUsd = null;
+          let premPct = null;
+          if (bnClose !== null && cbClose !== null && bnClose !== 0) {
+            premUsd = Number((cbClose - bnClose).toFixed(4));
+            premPct = Number((((cbClose - bnClose) / bnClose) * 100).toFixed(6));
           }
-        });
-        daily.forEach((d) => {
-          const vals = byDate.get(d.date);
-          if (vals && vals.length > 0) {
-            d.intraday_high_premium_pct = Number(Math.max(...vals).toFixed(6));
-            d.intraday_low_premium_pct = Number(Math.min(...vals).toFixed(6));
-          }
+          const hs = pctsByDate.get(d) || [];
+          return {
+            date: d,
+            binance_close: bnClose,
+            coinbase_close: cbClose,
+            premium_usd: premUsd,
+            premium_pct: premPct,
+            intraday_high_premium_pct: hs.length ? Math.max(...hs) : null,
+            intraday_low_premium_pct: hs.length ? Math.min(...hs) : null,
+          };
         });
 
         return {
-          formula: '(Coinbase_BTC_USD - Binance_BTC_USDT) / Binance_BTC_USDT * 100%',
+          formula: '(Coinbase BTC-USD - Binance BTC-USDT) / Binance BTC-USDT * 100%',
           is_approximate_usd_usdt_premium: true,
-          note: '近似 USD/USDT 溢价：直接对比 Coinbase BTC-USD 与 Binance BTCUSDT，未额外做 USDT/USD 汇率折算。',
+          note: 'Approximate USD/USDT premium: (Coinbase BTC-USD - Binance BTC-USDT) / Binance BTC-USDT * 100% (without USDT/USD FX adjustment).',
           daily,
           hourly,
         };
       }
 
-      async function fetchBinanceLive() {
-        const endpoints = ['https://data-api.binance.vision', 'https://api.binance.com'];
-        let lastErr = null;
-        for (const base of endpoints) {
-          try {
-            const [tk, k1h, k1d] = await Promise.all([
-              fetchJsonWithTimeout(`${base}/api/v3/ticker/24hr?symbol=BTCUSDT`, 8000),
-              fetchJsonWithTimeout(`${base}/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=175`, 8000),
-              fetchJsonWithTimeout(`${base}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=30`, 8000),
-            ]);
-            const parsed1h = parseBinanceKlines(k1h);
-            const parsed1d = parseBinanceKlines(k1d);
-            return {
-              price: Number(tk.lastPrice),
-              pct24h: Number(tk.priceChangePercent),
-              usd24h: Number(tk.priceChange),
-              high24h: Number(tk.highPrice),
-              low24h: Number(tk.lowPrice),
-              timeUtc: tk.closeTime ? new Date(Number(tk.closeTime)).toISOString().replace('.000Z', 'Z') : new Date().toISOString(),
-              daily: parsed1d.candles,
-              hourly: parsed1h.candles,
-              hourlyTakerByTs: parsed1h.takerByTs,
-            };
-          } catch (e) {
-            lastErr = e;
-          }
-        }
-        throw lastErr || new Error('Binance CORS request failed');
-      }
-
-      async function fetchCoinbaseLive() {
-        const [tk, c1h, c1d] = await Promise.all([
-          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker', 8000),
-          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600', 8000),
-          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400', 8000),
-        ]);
-        return {
-          price: Number(tk.price),
-          timeUtc: tk.time || new Date().toISOString(),
-          hourly: parseCoinbaseCandles(c1h, 175),
-          daily: parseCoinbaseCandles(c1d, 30),
-        };
-      }
-
-      async function fetchTftcLive() {
-        const raw = await fetchJsonWithTimeout(`https://www.tftc.io/bitcoin-etf-flows/data.json?t=${Date.now()}`, 9000);
-        const dailyRaw = raw?.bitcoin_etf_flows?.daily;
-        if (!Array.isArray(dailyRaw)) throw new Error('TFTC format unexpected');
-        const tickerSet = new Set();
-        const daily = dailyRaw.map((item) => {
-          const etfs = item?.etfs || {};
-          const perEtf = {};
-          Object.entries(etfs).forEach(([sym, obj]) => {
-            tickerSet.add(sym);
-            const v = obj?.net_flow_usd;
-            perEtf[sym] = typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(2)) : null;
-          });
-          const tf = item?.total_net_flow_usd;
-          const tna = item?.total_net_assets_usd;
-          return {
-            date: item.date,
-            total_net_flow_usd: typeof tf === 'number' && Number.isFinite(tf) ? Number(tf.toFixed(2)) : null,
-            vendor_net_flow_usd: item.net_flow_usd ?? null,
-            total_net_assets_usd: typeof tna === 'number' && Number.isFinite(tna) ? Number(tna.toFixed(2)) : null,
-            per_etf_usd: perEtf,
-          };
-        }).filter((r) => r.date).sort((a, b) => a.date.localeCompare(b.date));
-        return {
-          daily,
-          tickers: Array.from(tickerSet).sort(),
-          updated_through: raw?.updated_through || (daily.length ? daily[daily.length - 1].date : null),
-          source_date_modified: raw?.date_modified || null,
-        };
-      }
-
       async function fetchLiveOverlay() {
-        const settled = await Promise.allSettled([
-          fetchBinanceLive(),
-          fetchCoinbaseLive(),
-          fetchTftcLive(),
+        const fetchedAtUtc = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
+        const errors = [];
+        const status = { binance: 'error', coinbase: 'error', etf: 'error' };
+
+        const [bnRes, cbRes, etfRes] = await Promise.allSettled([
+          Promise.all([
+            fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT'),
+            fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=72'),
+            fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=7'),
+          ]),
+          Promise.all([
+            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),
+            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600'),
+            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400'),
+          ]),
+          fetchJsonWithTimeout(`https://www.tftc.io/bitcoin-etf-flows/data.json?t=${Date.now()}`, 12000),
         ]);
-        const overlay = {
-          fetchedAtUtc: new Date().toISOString(),
-          status: {
-            binance: settled[0].status === 'fulfilled' ? 'ok' : 'error',
-            coinbase: settled[1].status === 'fulfilled' ? 'ok' : 'error',
-            etf: settled[2].status === 'fulfilled' ? 'ok' : 'error',
-          },
-          errors: [],
-          binance: settled[0].status === 'fulfilled' ? settled[0].value : null,
-          coinbase: settled[1].status === 'fulfilled' ? settled[1].value : null,
-          etf: settled[2].status === 'fulfilled' ? settled[2].value : null,
-        };
-        if (settled[0].status !== 'fulfilled') overlay.errors.push(`Binance(${settled[0].reason?.message || 'fail'})`);
-        if (settled[1].status !== 'fulfilled') overlay.errors.push(`Coinbase(${settled[1].reason?.message || 'fail'})`);
-        if (settled[2].status !== 'fulfilled') overlay.errors.push(`TFTC(${settled[2].reason?.message || 'fail'})`);
-        return overlay;
+
+        let binance = null;
+        if (bnRes.status === 'fulfilled') {
+          const [ticker, k1hRaw, k1dRaw] = bnRes.value;
+          const k1h = parseBinanceKlines(k1hRaw);
+          const k1d = parseBinanceKlines(k1dRaw);
+          const closeMs = Number(ticker?.closeTime);
+          binance = {
+            price: Number(ticker?.lastPrice),
+            pct24h: Number(ticker?.priceChangePercent),
+            usd24h: Number(ticker?.priceChange),
+            high24h: Number(ticker?.highPrice),
+            low24h: Number(ticker?.lowPrice),
+            timeUtc: Number.isFinite(closeMs) ? new Date(closeMs).toISOString().replace(/\.\d{3}Z$/, 'Z') : fetchedAtUtc,
+            hourly: k1h.candles,
+            hourlyTakerByTs: k1h.takerByTs,
+            daily: k1d.candles,
+          };
+          status.binance = 'ok';
+        } else {
+          errors.push(`Binance(${bnRes.reason?.message || 'failed'})`);
+        }
+
+        let coinbase = null;
+        if (cbRes.status === 'fulfilled') {
+          const [ticker, c1hRaw, c1dRaw] = cbRes.value;
+          coinbase = {
+            price: Number(ticker?.price),
+            timeUtc: ticker?.time || fetchedAtUtc,
+            hourly: parseCoinbaseCandles(c1hRaw, 72),
+            daily: parseCoinbaseCandles(c1dRaw, 7),
+          };
+          status.coinbase = 'ok';
+        } else {
+          errors.push(`Coinbase(${cbRes.reason?.message || 'failed'})`);
+        }
+
+        let etf = null;
+        if (etfRes.status === 'fulfilled' && Array.isArray(etfRes.value?.days)) {
+          const payload = etfRes.value;
+          const tickers = new Set();
+          const daily = [];
+          for (const item of payload.days) {
+            if (!item?.date) continue;
+            const per = {};
+            if (item.perEtfUsd && typeof item.perEtfUsd === 'object') {
+              for (const [k, v] of Object.entries(item.perEtfUsd)) {
+                tickers.add(k);
+                per[k] = isNum(v) ? v : null;
+              }
+            }
+            daily.push({
+              date: String(item.date),
+              total_net_flow_usd: isNum(item.netFlowUsd) ? item.netFlowUsd : null,
+              vendor_net_flow_usd: isNum(item.vendorNetFlowUsd) ? item.vendorNetFlowUsd : null,
+              total_net_assets_usd: isNum(item.totalNetAssetsUsd) ? item.totalNetAssetsUsd : null,
+              btc_close_usd: isNum(item.btcCloseUsd) ? item.btcCloseUsd : null,
+              per_etf_usd: per,
+            });
+          }
+          etf = {
+            updated_through: payload.updatedThrough || null,
+            source_date_modified: payload.dateModified || null,
+            tickers: Array.from(tickers).sort(),
+            daily,
+          };
+          status.etf = 'ok';
+        } else {
+          errors.push(`ETF(${etfRes.status === 'rejected' ? (etfRes.reason?.message || 'failed') : 'invalid'})`);
+        }
+
+        return { fetchedAtUtc, status, errors, binance, coinbase, etf };
       }
 
       function mergeLiveIntoDataset(base, live) {
         const merged = JSON.parse(JSON.stringify(base));
         if (!live) return merged;
 
-        const nowMs = Date.now();
-        const hourlyCutoffIso = new Date(nowMs - 7 * 86_400_000).toISOString().replace('.000Z', 'Z');
-        const firstBaseDailyDate = merged?.btc_price?.binance?.daily?.[0]?.date || null;
+        // 1. Determine active 7-day hourly floor from latest available candle
+        const baseBnH = merged?.btc_price?.binance?.hourly || [];
+        const liveBnH = live.binance?.hourly || [];
+        const latestHourlyAnchor = liveBnH.at(-1) || baseBnH.at(-1);
+        let hourlyCutoffIso = null;
+        if (latestHourlyAnchor?.timestamp) {
+          const d = new Date(latestHourlyAnchor.timestamp);
+          const dayFloorMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+          hourlyCutoffIso = new Date(dayFloorMs - 7 * 86_400_000).toISOString().replace('.000Z', 'Z');
+        }
 
-        // 1. Merge Binance 1d & 1h prices
-        if (live.binance && merged.btc_price?.binance) {
+        // 2. Merge Binance & Coinbase Prices
+        if (live.binance) {
           merged.btc_price.binance.daily = mergeRecordsByKey(
-            merged.btc_price.binance.daily, live.binance.daily, 'date', firstBaseDailyDate
+            merged.btc_price.binance.daily, live.binance.daily, 'date'
           );
           merged.btc_price.binance.hourly = mergeRecordsByKey(
             merged.btc_price.binance.hourly, live.binance.hourly, 'timestamp', hourlyCutoffIso
           );
         }
-
-        // 2. Merge Coinbase 1d & 1h prices
-        if (live.coinbase && merged.btc_price?.coinbase) {
+        if (live.coinbase) {
           merged.btc_price.coinbase.daily = mergeRecordsByKey(
-            merged.btc_price.coinbase.daily, live.coinbase.daily, 'date', firstBaseDailyDate
+            merged.btc_price.coinbase.daily, live.coinbase.daily, 'date'
           );
           merged.btc_price.coinbase.hourly = mergeRecordsByKey(
             merged.btc_price.coinbase.hourly, live.coinbase.hourly, 'timestamp', hourlyCutoffIso
@@ -4911,6 +5203,651 @@
       setInterval(() => loadHeatmapData(), REFRESH_INTERVAL_SEC * 1000);
 
       loadHeatmapData();
+    })();
+  </script>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const REFRESH_INTERVAL_SEC = 300;
+      const chartEl = document.getElementById('derivChart');
+      const wrapEl = document.getElementById('derivChartWrap');
+      const emptyEl = document.getElementById('derivEmptyOverlay');
+      if (!chartEl || !wrapEl) return;
+
+      const dState = {
+        raw: null,
+        unit: 'usd',      // 'usd' | 'btc'
+        period: '1h',     // '1h' | '4h' | '1d'
+        rangeHours: 720,  // 24 | 72 | 168 | 336 | 720
+        visible: {
+          price: true,
+          oi: true,
+          volume: true,
+          liq: true,
+        },
+        chart: null,
+        buckets: [],
+      };
+
+      function isNum(v) {
+        return typeof v === 'number' && Number.isFinite(v);
+      }
+
+      function setText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      }
+
+      function fmtCompactUsd(v, digits = 2) {
+        if (!isNum(v)) return '--';
+        const abs = Math.abs(v);
+        if (abs >= 1e9) return `$${(v / 1e9).toFixed(digits)}B`;
+        if (abs >= 1e6) return `$${(v / 1e6).toFixed(digits)}M`;
+        if (abs >= 1e3) return `$${(v / 1e3).toFixed(digits)}K`;
+        return `$${v.toFixed(digits === 2 ? 0 : digits)}`;
+      }
+
+      function fmtFullUsd(v) {
+        if (!isNum(v)) return '--';
+        return '$' + Math.round(v).toLocaleString('en-US');
+      }
+
+      function fmtPrice(v) {
+        if (!isNum(v)) return '--';
+        return '$' + v.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function fmtBtc(v) {
+        if (!isNum(v)) return '--';
+        const abs = Math.abs(v);
+        if (abs >= 1e6) return `${(v / 1e6).toFixed(2)}M BTC`;
+        if (abs >= 1e3) return `${(v / 1e3).toFixed(2)}K BTC`;
+        return `${v.toLocaleString('en-US', { maximumFractionDigits: 2 })} BTC`;
+      }
+
+      function fmtTimeShort(tsSec, period) {
+        const d = new Date(tsSec * 1000);
+        const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const dd = String(d.getUTCDate()).padStart(2, '0');
+        const hh = String(d.getUTCHours()).padStart(2, '0');
+        if (period === '1d') return `${mm}-${dd}`;
+        return `${mm}-${dd} ${hh}:00`;
+      }
+
+      function fmtUtcAndBj(tsSec) {
+        const d = new Date(tsSec * 1000);
+        const pad = (n) => String(n).padStart(2, '0');
+        const utc = `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())} ${pad(d.getUTCHours())}:00 UTC`;
+        const bjDate = new Date(tsSec * 1000 + 8 * 3600 * 1000);
+        const bj = `${pad(bjDate.getUTCMonth() + 1)}-${pad(bjDate.getUTCDate())} ${pad(bjDate.getUTCHours())}:00 北京`;
+        return `${utc} (${bj})`;
+      }
+
+      function aggregateBuckets() {
+        const rawSeries = Array.isArray(dState.raw?.series) ? dState.raw.series : [];
+        if (!rawSeries.length) return [];
+
+        const maxTs = rawSeries[rawSeries.length - 1].ts;
+        const minTs = maxTs - dState.rangeHours * 3600;
+        const sliced = rawSeries.filter((row) => isNum(row.ts) && row.ts >= minTs);
+        if (!sliced.length) return [];
+
+        const stepSec = dState.period === '1d' ? 86400 : dState.period === '4h' ? 14400 : 3600;
+        const map = new Map();
+
+        for (const row of sliced) {
+          const bTs = Math.floor(row.ts / stepSec) * stepSec;
+          let b = map.get(bTs);
+          if (!b) {
+            b = {
+              ts: bTs,
+              btc_price: null,
+              oi_usd: null,
+              oi_btc: null,
+              volume_usd: null,
+              volume_btc: null,
+              long_liq_usd: null,
+              exVol: {},
+              exOi: {},
+              exLiq: {},
+            };
+            map.set(bTs, b);
+          }
+
+          // Snapshot metrics take latest non-null value inside the bucket
+          if (isNum(row.btc_price)) b.btc_price = row.btc_price;
+          if (isNum(row.oi_usd)) b.oi_usd = row.oi_usd;
+          if (isNum(row.oi_btc)) b.oi_btc = row.oi_btc;
+
+          // Flow metrics sum across hours in the bucket
+          if (isNum(row.volume_usd)) {
+            b.volume_usd = (b.volume_usd === null ? 0 : b.volume_usd) + row.volume_usd;
+          }
+          if (isNum(row.volume_btc)) {
+            b.volume_btc = (b.volume_btc === null ? 0 : b.volume_btc) + row.volume_btc;
+          }
+          if (isNum(row.long_liq_usd)) {
+            b.long_liq_usd = (b.long_liq_usd === null ? 0 : b.long_liq_usd) + row.long_liq_usd;
+          }
+
+          const exObj = row.exchanges || {};
+          for (const [exName, vals] of Object.entries(exObj)) {
+            if (!vals || typeof vals !== 'object') continue;
+            if (isNum(vals.oi_usd)) b.exOi[exName] = vals.oi_usd;
+            if (isNum(vals.volume_usd)) b.exVol[exName] = (b.exVol[exName] || 0) + vals.volume_usd;
+            if (isNum(vals.long_liq_usd)) b.exLiq[exName] = (b.exLiq[exName] || 0) + vals.long_liq_usd;
+          }
+        }
+
+        return Array.from(map.values()).sort((a, b) => a.ts - b.ts);
+      }
+
+      function updateMetaAndKpis(buckets) {
+        const meta = dState.raw?.metadata || {};
+        const cov = meta.covered_exchanges || {};
+        const covDays = meta.coverage_days || {};
+        const exInfo = meta.exchanges || {};
+        const snap = meta.latest_snapshot || {};
+
+        const pill = document.getElementById('derivStatusPill');
+        if (pill) {
+          const isOk = meta.status === 'ok' || meta.status === 'partial_ok';
+          pill.className = 'pill ' + (isOk ? 'ok' : 'warn');
+          pill.innerHTML = `<span class="dot"></span><span>${isOk ? '实时数据已同步' : '异常回退缓存'} · ${meta.points_count || 0}H</span>`;
+        }
+
+        const oiExList = (cov.oi_snapshot || cov.oi_continuous || []).map((s) => s.toUpperCase());
+        const volExList = (cov.volume || []).map((s) => s.toUpperCase());
+        const liqExList = (cov.long_liquidations || []).map((s) => s.toUpperCase());
+        const restricted = Object.entries(exInfo)
+          .filter(([, v]) => v && v.status === 'geo_restricted')
+          .map(([k]) => k.toUpperCase());
+
+        const badgeParts = [`OI: ${(cov.oi_continuous || []).map((s) => s.toUpperCase()).join('+')}`];
+        if (volExList.length) badgeParts.push(`Vol: ${volExList.join('+')}`);
+        if (restricted.length) badgeParts.push(`${restricted.join('/')} 地区受限已跳过`);
+        setText('derivExchangeBadge', badgeParts.join(' · '));
+
+        const latest = buckets.length ? buckets[buckets.length - 1] : null;
+        const unitLabel = dState.unit.toUpperCase();
+        setText('derivKpiOiTag', unitLabel);
+        setText('derivKpiVolTag', unitLabel);
+
+        // Price KPI
+        setText('derivKpiPrice', latest && isNum(latest.btc_price) ? fmtPrice(latest.btc_price) : '--');
+        setText(
+          'derivKpiPriceSub',
+          `最新整点: ${latest ? fmtTimeShort(latest.ts, '1h') + ' UTC' : '--'} · 历史 ${covDays.price ?? '--'} 天`
+        );
+
+        // OI KPI
+        if (latest) {
+          const oiVal = dState.unit === 'usd' ? fmtCompactUsd(latest.oi_usd) : fmtBtc(latest.oi_btc);
+          setText('derivKpiOi', oiVal);
+          const deribitNote = isNum(snap.deribit_live_oi_usd)
+            ? ` · Deribit 实时快照 +${fmtCompactUsd(snap.deribit_live_oi_usd)}`
+            : '';
+          setText('derivKpiOiSub', `连续曲线: ${(cov.oi_continuous || []).map((s) => s.toUpperCase()).join('+')}${deribitNote}`);
+        } else {
+          setText('derivKpiOi', '--');
+          setText('derivKpiOiSub', '暂无 OI 数据');
+        }
+
+        // Volume KPI
+        if (latest) {
+          const volVal = dState.unit === 'usd' ? fmtCompactUsd(latest.volume_usd) : fmtBtc(latest.volume_btc);
+          setText('derivKpiVol', volVal);
+          const periodLabel = dState.period === '1d' ? '日线' : dState.period === '4h' ? '4H' : '1H';
+          setText('derivKpiVolSub', `${periodLabel}合约成交额 · 覆盖 ${volExList.join('+') || '--'}`);
+        } else {
+          setText('derivKpiVol', '--');
+          setText('derivKpiVolSub', '暂无成交量数据');
+        }
+
+        // Long Liquidations KPI (strictly USD)
+        const rawSeries = Array.isArray(dState.raw?.series) ? dState.raw.series : [];
+        const last24h = rawSeries.slice(-24);
+        let liq24hSum = 0;
+        let liq24hCount = 0;
+        for (const r of last24h) {
+          if (isNum(r.long_liq_usd)) {
+            liq24hSum += r.long_liq_usd;
+            liq24hCount += 1;
+          }
+        }
+        if (latest && isNum(latest.long_liq_usd)) {
+          setText('derivKpiLiq', fmtCompactUsd(latest.long_liq_usd));
+          setText(
+            'derivKpiLiqSub',
+            `近24H多头爆仓: ${liq24hCount ? fmtCompactUsd(liq24hSum) : '--'} · 覆盖 ${liqExList.join('+')}`
+          );
+        } else {
+          setText('derivKpiLiq', '--');
+          setText('derivKpiLiqSub', '多头爆仓暂无样本');
+        }
+
+        const okxLiqD = covDays.long_liquidations_okx_days ?? 0;
+        const gateLiqD = covDays.long_liquidations_gate_days ?? 0;
+        setText(
+          'derivLiqCoverageNote',
+          `爆仓数据仅统计多头强平 (Gate ${gateLiqD}天 / OKX 实时接口+自部署累积 ${okxLiqD}天, 非模拟数据)`
+        );
+      }
+
+      function computeNiceAxisMax(values, multiplier) {
+        let maxVal = 0;
+        for (const v of values) {
+          if (isNum(v) && v > maxVal) maxVal = v;
+        }
+        if (maxVal <= 0) return undefined;
+        return maxVal * multiplier;
+      }
+
+      function renderChart() {
+        if (typeof window.echarts === 'undefined') {
+          emptyEl.textContent = 'Apache ECharts 脚本加载失败，请检查网络连接后刷新。';
+          emptyEl.classList.remove('hidden');
+          return;
+        }
+
+        const buckets = aggregateBuckets();
+        dState.buckets = buckets;
+        updateMetaAndKpis(buckets);
+
+        if (!buckets.length) {
+          emptyEl.textContent = '暂无符合筛选条件的合约数据。';
+          emptyEl.classList.remove('hidden');
+          if (dState.chart) dState.chart.clear();
+          return;
+        }
+        emptyEl.classList.add('hidden');
+
+        if (!dState.chart) {
+          dState.chart = window.echarts.init(chartEl, null, { renderer: 'canvas' });
+        }
+
+        const isMobile = wrapEl.clientWidth < 720;
+        const vis = dState.visible;
+        const labels = buckets.map((b) => fmtTimeShort(b.ts, dState.period));
+        const priceData = buckets.map((b) => b.btc_price);
+        const oiData = buckets.map((b) => (dState.unit === 'usd' ? b.oi_usd : b.oi_btc));
+        const volData = buckets.map((b) => (dState.unit === 'usd' ? b.volume_usd : b.volume_btc));
+        const liqData = buckets.map((b) => b.long_liq_usd);
+
+        const anyCurveVisible = vis.price || vis.oi;
+        const volMax = computeNiceAxisMax(volData, anyCurveVisible ? 3.2 : 1.15);
+        const liqMax = computeNiceAxisMax(liqData, anyCurveVisible ? 2.9 : 1.15);
+
+        // Compute dynamic offsets & grid padding so hidden Y axes free up horizontal space cleanly
+        let leftAxisCount = 0;
+        const showPriceAxis = vis.price;
+        const priceOffset = 0;
+        if (showPriceAxis) leftAxisCount += 1;
+
+        const showVolAxis = vis.volume;
+        const volOffset = showPriceAxis ? (isMobile ? 48 : 60) : 0;
+        if (showVolAxis) leftAxisCount += 1;
+
+        let rightAxisCount = 0;
+        const showOiAxis = vis.oi;
+        const oiOffset = 0;
+        if (showOiAxis) rightAxisCount += 1;
+
+        const showLiqAxis = vis.liq;
+        const liqOffset = showOiAxis ? (isMobile ? 48 : 60) : 0;
+        if (showLiqAxis) rightAxisCount += 1;
+
+        const gridLeft = Math.max(18, leftAxisCount === 2 ? (isMobile ? 104 : 128) : leftAxisCount === 1 ? (isMobile ? 54 : 68) : 18);
+        const gridRight = Math.max(18, rightAxisCount === 2 ? (isMobile ? 104 : 128) : rightAxisCount === 1 ? (isMobile ? 54 : 68) : 18);
+
+        const axisFmtUsd = (val) => {
+          if (!isNum(val)) return '';
+          if (Math.abs(val) >= 1e9) return `$${(val / 1e9).toFixed(1)}B`;
+          if (Math.abs(val) >= 1e6) return `$${(val / 1e6).toFixed(0)}M`;
+          if (Math.abs(val) >= 1e3) return `$${(val / 1e3).toFixed(0)}K`;
+          return `$${val.toFixed(0)}`;
+        };
+
+        const axisFmtBtc = (val) => {
+          if (!isNum(val)) return '';
+          if (Math.abs(val) >= 1e3) return `${(val / 1e3).toFixed(1)}K`;
+          return `${val.toFixed(0)}`;
+        };
+
+        const axisFmtPrice = (val) => {
+          if (!isNum(val)) return '';
+          return val >= 1000 ? `$${(val / 1000).toFixed(1)}k` : `$${val.toFixed(0)}`;
+        };
+
+        const option = {
+          animation: true,
+          animationDuration: 280,
+          backgroundColor: 'transparent',
+          grid: {
+            top: 26,
+            bottom: 62,
+            left: gridLeft,
+            right: gridRight,
+            containLabel: false,
+          },
+          tooltip: {
+            trigger: 'axis',
+            backgroundColor: 'rgba(13, 19, 33, 0.96)',
+            borderColor: '#334155',
+            borderWidth: 1,
+            textStyle: {
+              color: '#f1f5f9',
+              fontSize: 12,
+              fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+            },
+            axisPointer: {
+              type: 'cross',
+              lineStyle: { color: 'rgba(148, 163, 184, 0.45)', width: 1, type: 'dashed' },
+              crossStyle: { color: 'rgba(148, 163, 184, 0.45)', width: 1, type: 'dashed' },
+              label: { backgroundColor: '#1e293b', borderColor: '#334155', borderWidth: 1 },
+            },
+            formatter: (params) => {
+              if (!Array.isArray(params) || !params.length) return '';
+              const idx = params[0].dataIndex;
+              const b = buckets[idx];
+              if (!b) return '';
+              const unitStr = dState.unit === 'usd' ? 'USD' : 'BTC';
+              const lines = [
+                `<div style="font-weight:700;margin-bottom:5px;color:#f8fafc;">${fmtUtcAndBj(b.ts)}</div>`,
+              ];
+              if (vis.price) {
+                lines.push(
+                  `<div style="display:flex;justify-content:space-between;gap:14px;">` +
+                  `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#f59e0b;margin-right:6px;"></span>BTC Price</span>` +
+                  `<strong style="color:#fbbf24;">${fmtPrice(b.btc_price)}</strong></div>`
+                );
+              }
+              if (vis.oi) {
+                const oiStr = dState.unit === 'usd' ? fmtCompactUsd(b.oi_usd) : fmtBtc(b.oi_btc);
+                lines.push(
+                  `<div style="display:flex;justify-content:space-between;gap:14px;">` +
+                  `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#10b981;margin-right:6px;"></span>Open Interest (${unitStr})</span>` +
+                  `<strong style="color:#34d399;">${oiStr}</strong></div>`
+                );
+              }
+              if (vis.volume) {
+                const volStr = dState.unit === 'usd' ? fmtCompactUsd(b.volume_usd) : fmtBtc(b.volume_btc);
+                lines.push(
+                  `<div style="display:flex;justify-content:space-between;gap:14px;">` +
+                  `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#3b82f6;margin-right:6px;"></span>Futures Volume (${unitStr})</span>` +
+                  `<strong style="color:#60a5fa;">${volStr}</strong></div>`
+                );
+              }
+              if (vis.liq) {
+                lines.push(
+                  `<div style="display:flex;justify-content:space-between;gap:14px;">` +
+                  `<span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:#ef4444;margin-right:6px;"></span>Long Liquidations (USD)</span>` +
+                  `<strong style="color:#f87171;">${isNum(b.long_liq_usd) ? fmtFullUsd(b.long_liq_usd) : '--'}</strong></div>`
+                );
+              }
+              // Exchange breakdown footer
+              const exOiParts = Object.entries(b.exOi)
+                .map(([k, v]) => `${k.toUpperCase()}: ${fmtCompactUsd(v, 2)}`)
+                .join(' · ');
+              if (exOiParts) {
+                lines.push(`<div style="margin-top:6px;padding-top:5px;border-top:1px solid #1f2937;color:#94a3b8;font-size:11px;">OI 明细 · ${exOiParts}</div>`);
+              }
+              const exVolParts = Object.entries(b.exVol)
+                .map(([k, v]) => `${k.toUpperCase()}: ${fmtCompactUsd(v, 1)}`)
+                .join(' · ');
+              if (exVolParts) {
+                lines.push(`<div style="color:#94a3b8;font-size:11px;">成交量明细 · ${exVolParts}</div>`);
+              }
+              return lines.join('');
+            },
+          },
+          xAxis: {
+            type: 'category',
+            data: labels,
+            boundaryGap: true,
+            axisLine: { lineStyle: { color: '#1f2937' } },
+            axisTick: { show: false },
+            axisLabel: {
+              color: '#64748b',
+              fontSize: 10.5,
+              hideOverlap: true,
+            },
+            splitLine: {
+              show: true,
+              lineStyle: { color: 'rgba(148, 163, 184, 0.06)' },
+            },
+          },
+          yAxis: [
+            // Y0: BTC Price (Left)
+            {
+              type: 'value',
+              show: showPriceAxis,
+              position: 'left',
+              offset: priceOffset,
+              scale: true,
+              axisLine: { show: showPriceAxis, lineStyle: { color: 'rgba(245, 158, 11, 0.5)' } },
+              axisLabel: { color: '#fbbf24', fontSize: 10.5, formatter: axisFmtPrice },
+              splitLine: {
+                show: showPriceAxis,
+                lineStyle: { color: 'rgba(148, 163, 184, 0.08)', type: 'dashed' },
+              },
+            },
+            // Y1: Open Interest (Right)
+            {
+              type: 'value',
+              show: showOiAxis,
+              position: 'right',
+              offset: oiOffset,
+              scale: true,
+              axisLine: { show: showOiAxis, lineStyle: { color: 'rgba(16, 185, 129, 0.5)' } },
+              axisLabel: {
+                color: '#34d399',
+                fontSize: 10.5,
+                formatter: dState.unit === 'usd' ? axisFmtUsd : axisFmtBtc,
+              },
+              splitLine: { show: !showPriceAxis && showOiAxis, lineStyle: { color: 'rgba(148, 163, 184, 0.08)', type: 'dashed' } },
+            },
+            // Y2: Futures Volume (Left offset)
+            {
+              type: 'value',
+              show: showVolAxis,
+              position: 'left',
+              offset: volOffset,
+              min: 0,
+              max: volMax,
+              axisLine: { show: showVolAxis, lineStyle: { color: 'rgba(59, 130, 246, 0.5)' } },
+              axisLabel: {
+                color: '#60a5fa',
+                fontSize: 10.5,
+                formatter: dState.unit === 'usd' ? axisFmtUsd : axisFmtBtc,
+              },
+              splitLine: { show: !showPriceAxis && !showOiAxis && showVolAxis, lineStyle: { color: 'rgba(148, 163, 184, 0.08)', type: 'dashed' } },
+            },
+            // Y3: Long Liquidations (Right offset, fixed USD)
+            {
+              type: 'value',
+              show: showLiqAxis,
+              position: 'right',
+              offset: liqOffset,
+              min: 0,
+              max: liqMax,
+              axisLine: { show: showLiqAxis, lineStyle: { color: 'rgba(239, 68, 68, 0.5)' } },
+              axisLabel: { color: '#f87171', fontSize: 10.5, formatter: axisFmtUsd },
+              splitLine: { show: !showPriceAxis && !showOiAxis && !showVolAxis && showLiqAxis, lineStyle: { color: 'rgba(148, 163, 184, 0.08)', type: 'dashed' } },
+            },
+          ],
+          dataZoom: [
+            {
+              type: 'inside',
+              start: 0,
+              end: 100,
+              zoomOnMouseWheel: true,
+              moveOnMouseMove: true,
+            },
+            {
+              type: 'slider',
+              height: 22,
+              bottom: 12,
+              left: gridLeft,
+              right: gridRight,
+              borderColor: '#1f2937',
+              backgroundColor: 'rgba(17, 24, 39, 0.85)',
+              fillerColor: 'rgba(59, 130, 246, 0.16)',
+              handleStyle: { color: '#38bdf8', borderColor: '#38bdf8' },
+              moveHandleStyle: { color: '#64748b' },
+              dataBackground: {
+                lineStyle: { color: '#334155', width: 1 },
+                areaStyle: { color: 'rgba(51, 65, 85, 0.25)' },
+              },
+              textStyle: { color: '#94a3b8', fontSize: 10 },
+            },
+          ],
+          series: [
+            {
+              name: 'Volume',
+              type: 'bar',
+              yAxisIndex: 2,
+              z: 2,
+              barMaxWidth: 16,
+              data: vis.volume ? volData : [],
+              itemStyle: {
+                color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(59, 130, 246, 0.82)' },
+                  { offset: 1, color: 'rgba(37, 99, 235, 0.28)' },
+                ]),
+                borderRadius: [2, 2, 0, 0],
+              },
+            },
+            {
+              name: 'Long Liquidations',
+              type: 'bar',
+              yAxisIndex: 3,
+              z: 3,
+              barMaxWidth: 14,
+              data: vis.liq ? liqData : [],
+              itemStyle: {
+                color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(239, 68, 68, 0.94)' },
+                  { offset: 1, color: 'rgba(185, 28, 28, 0.40)' },
+                ]),
+                borderRadius: [2, 2, 0, 0],
+              },
+            },
+            {
+              name: 'Open Interest',
+              type: 'line',
+              yAxisIndex: 1,
+              z: 4,
+              smooth: 0.2,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 6,
+              connectNulls: false,
+              data: vis.oi ? oiData : [],
+              lineStyle: { width: 2.2, color: '#10b981' },
+              itemStyle: { color: '#10b981' },
+              areaStyle: {
+                color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(16, 185, 129, 0.36)' },
+                  { offset: 0.72, color: 'rgba(16, 185, 129, 0.08)' },
+                  { offset: 1, color: 'rgba(16, 185, 129, 0.01)' },
+                ]),
+              },
+            },
+            {
+              name: 'BTC Price',
+              type: 'line',
+              yAxisIndex: 0,
+              z: 5,
+              smooth: 0.2,
+              showSymbol: false,
+              symbol: 'circle',
+              symbolSize: 6,
+              connectNulls: false,
+              data: vis.price ? priceData : [],
+              lineStyle: { width: 2.2, color: '#f59e0b' },
+              itemStyle: { color: '#f59e0b' },
+              areaStyle: {
+                color: new window.echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                  { offset: 0, color: 'rgba(245, 158, 11, 0.34)' },
+                  { offset: 0.72, color: 'rgba(245, 158, 11, 0.08)' },
+                  { offset: 1, color: 'rgba(245, 158, 11, 0.01)' },
+                ]),
+              },
+            },
+          ],
+        };
+
+        dState.chart.setOption(option, { notMerge: true });
+      }
+
+      async function loadDerivativesData() {
+        try {
+          const resp = await fetch(`./data/derivatives.json?t=${Date.now()}`, { cache: 'no-store' });
+          if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+          const payload = await resp.json();
+          if (!payload || !Array.isArray(payload.series)) {
+            throw new Error('data/derivatives.json 格式无效');
+          }
+          dState.raw = payload;
+          renderChart();
+        } catch (err) {
+          const pill = document.getElementById('derivStatusPill');
+          if (pill) {
+            pill.className = 'pill warn';
+            pill.innerHTML = `<span class="dot"></span><span>加载异常: ${err.message}</span>`;
+          }
+          if (!dState.raw) {
+            emptyEl.textContent = `暂无合约监测数据：${err.message}`;
+            emptyEl.classList.remove('hidden');
+          }
+        }
+      }
+
+      function bindSegmented(containerId, key) {
+        const container = document.getElementById(containerId);
+        if (!container) return;
+        container.addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-val]');
+          if (!btn) return;
+          container.querySelectorAll('button').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+          const rawVal = btn.dataset.val;
+          dState[key] = key === 'rangeHours' ? Number(rawVal) : rawVal;
+          renderChart();
+        });
+      }
+
+      bindSegmented('derivUnit', 'unit');
+      bindSegmented('derivPeriod', 'period');
+      bindSegmented('derivRange', 'rangeHours');
+
+      document.getElementById('derivLegendBar')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('.deriv-leg-btn[data-series]');
+        if (!btn) return;
+        const key = btn.dataset.series;
+        if (!(key in dState.visible)) return;
+        dState.visible[key] = !dState.visible[key];
+        btn.classList.toggle('active', dState.visible[key]);
+        btn.classList.toggle('inactive', !dState.visible[key]);
+        renderChart();
+      });
+
+      if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => {
+          if (dState.chart) dState.chart.resize();
+        }).observe(wrapEl);
+      } else {
+        window.addEventListener('resize', () => {
+          if (dState.chart) dState.chart.resize();
+        });
+      }
+
+      document.getElementById('refreshBtn')?.addEventListener('click', () => loadDerivativesData());
+      setInterval(() => loadDerivativesData(), REFRESH_INTERVAL_SEC * 1000);
+      loadDerivativesData();
     })();
   </script>
 </body>
