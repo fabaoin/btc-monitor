@@ -175,6 +175,87 @@ def detect_unit_info(
     return False, "API 原始聚合值（单位待确认）", found
 
 
+def _clean_num(val: Any, digits: int = 4) -> int | float | None:
+    """Convert numeric value to rounded int/float, or None if invalid/non-finite."""
+    if val is None or isinstance(val, bool):
+        return None
+    try:
+        f = float(val)
+    except (TypeError, ValueError):
+        return None
+    if not math.isfinite(f):
+        return None
+    f = round(f, digits)
+    return int(f) if f.is_integer() else f
+
+
+def sanitize_candles(raw_candles: Any, expected_len: int) -> dict[str, list[int | float | None]] | None:
+    """Extract and sanitize OHLC candles aligned to heatmap.times length."""
+    if not isinstance(raw_candles, dict) or expected_len <= 0:
+        return None
+    out: dict[str, list[int | float | None]] = {}
+    for k in ("o", "h", "l", "c"):
+        arr = raw_candles.get(k)
+        if not isinstance(arr, list) or len(arr) != expected_len:
+            return None
+        out[k] = [_clean_num(v, 4) for v in arr]
+    return out
+
+
+def sanitize_depth(raw_depth: Any, limit: int = 10) -> list[dict[str, Any]]:
+    """Extract compact orderbook depth band summary entries."""
+    if not isinstance(raw_depth, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in raw_depth[:limit]:
+        if not isinstance(item, dict):
+            continue
+        out.append({
+            "pct": _clean_num(item.get("pct"), 6),
+            "band": _clean_num(item.get("band"), 6),
+            "bidUsd": _clean_num(item.get("bidUsd"), 2),
+            "askUsd": _clean_num(item.get("askUsd"), 2),
+            "imbalance": _clean_num(item.get("imbalance"), 6),
+        })
+    return out
+
+
+def sanitize_walls(raw_walls: Any, limit: int = 60) -> list[dict[str, Any]]:
+    """Extract and prioritize active/largest order book walls cleanly."""
+    if not isinstance(raw_walls, list):
+        return []
+    cleaned: list[dict[str, Any]] = []
+    for item in raw_walls:
+        if not isinstance(item, dict):
+            continue
+        usd = _clean_num(item.get("usd"), 2)
+        px = _clean_num(item.get("px"), 2)
+        if usd is None or px is None:
+            continue
+        cleaned.append({
+            "id": item.get("id"),
+            "venue": str(item.get("venue") or ""),
+            "side": str(item.get("side") or "").lower(),
+            "px": px,
+            "top": _clean_num(item.get("top"), 2),
+            "usd": usd,
+            "maxUsd": _clean_num(item.get("maxUsd"), 2),
+            "firstUsd": _clean_num(item.get("firstUsd"), 2),
+            "firstSeen": item.get("firstSeen"),
+            "lastSeen": item.get("lastSeen"),
+            "endedAt": item.get("endedAt"),
+        })
+    # Prioritize active walls (endedAt is None) first, then largest USD size
+    cleaned.sort(
+        key=lambda w: (
+            1 if w["endedAt"] is None else 0,
+            float(w["usd"] or 0),
+        ),
+        reverse=True,
+    )
+    return cleaned[:limit]
+
+
 def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
     """Validate Blockmetric /v1/orderbook/BTC response and compute matrix diagnostics."""
     if not isinstance(payload, dict):
@@ -253,21 +334,11 @@ def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
     raw_mid = hm.get("mid")
     clean_mid: list[int | float | None] | None = None
     if isinstance(raw_mid, list) and len(raw_mid) == t_len:
-        mid_vals: list[int | float | None] = []
-        for mv in raw_mid:
-            if mv is None or isinstance(mv, bool):
-                mid_vals.append(None)
-                continue
-            try:
-                mf = float(mv)
-                if math.isfinite(mf):
-                    mf = round(mf, 4)
-                    mid_vals.append(int(mf) if mf.is_integer() else mf)
-                else:
-                    mid_vals.append(None)
-            except (TypeError, ValueError):
-                mid_vals.append(None)
-        clean_mid = mid_vals
+        clean_mid = [_clean_num(mv, 4) for mv in raw_mid]
+
+    clean_candles = sanitize_candles(hm.get("candles"), t_len)
+    clean_depth = sanitize_depth(data_obj.get("depth"), limit=10)
+    clean_walls = sanitize_walls(data_obj.get("walls"), limit=60)
 
     col_ms = hm.get("colMs") if isinstance(hm.get("colMs"), (int, float)) and not isinstance(hm.get("colMs"), bool) else None
     row_step = hm.get("rowStep") if isinstance(hm.get("rowStep"), (int, float)) and not isinstance(hm.get("rowStep"), bool) else None
@@ -323,6 +394,9 @@ def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
         "bid": bid_clean,
         "ask": ask_clean,
         "mid": clean_mid,
+        "candles": clean_candles,
+        "depth": clean_depth,
+        "walls": clean_walls,
         "col_ms": col_ms,
         "row_step": row_step,
         "max_usd": max_usd,
@@ -518,6 +592,9 @@ def run_heatmap_pipeline(
                             "bid": parsed_v["bid"],
                             "ask": parsed_v["ask"],
                             "mid": parsed_v["mid"],
+                            "candles": parsed_v["candles"],
+                            "depth": parsed_v["depth"],
+                            "walls": (parsed_v["walls"] or [])[:30],
                             "col_ms": parsed_v["col_ms"],
                             "row_step": parsed_v["row_step"],
                             "max_usd": parsed_v["max_usd"],
@@ -567,6 +644,9 @@ def run_heatmap_pipeline(
                 "bid": parsed_all["bid"],
                 "ask": parsed_all["ask"],
                 "mid": parsed_all["mid"],
+                "candles": parsed_all["candles"],
+                "depth": parsed_all["depth"],
+                "walls": parsed_all["walls"],
                 "col_ms": parsed_all["col_ms"],
                 "row_step": parsed_all["row_step"],
                 "max_usd": parsed_all["max_usd"],
