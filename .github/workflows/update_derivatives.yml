@@ -1,0 +1,50 @@
+name: Update BTC Derivatives (OI & Volume)
+
+on:
+  schedule:
+    # Run hourly at minute 15 (staggered from update.yml and update_heatmap.yml)
+    - cron: '15 * * * *'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'scripts/fetch_derivatives.py'
+      - '.github/workflows/update_derivatives.yml'
+
+concurrency:
+  group: btc-monitor-derivatives-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-derivatives:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch BTC derivatives (OI, Volume, Long Liquidations)
+        run: python -u scripts/fetch_derivatives.py
+
+      - name: Commit and push updated derivatives.json
+        run: |
+          if [ -n "$(git status --porcelain data/derivatives.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/derivatives.json
+            git commit -m "chore(derivatives): update BTC OI & volume ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to data/derivatives.json"
+          fi
