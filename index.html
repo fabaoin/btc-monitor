@@ -5445,6 +5445,26 @@
         return maxVal * multiplier;
       }
 
+      function computePaddedBounds(values, padRatio = 0.06) {
+        let minVal = Infinity;
+        let maxVal = -Infinity;
+        for (const v of values) {
+          if (isNum(v)) {
+            if (v < minVal) minVal = v;
+            if (v > maxVal) maxVal = v;
+          }
+        }
+        if (!Number.isFinite(minVal) || !Number.isFinite(maxVal)) {
+          return { min: undefined, max: undefined };
+        }
+        const span = maxVal - minVal;
+        const pad = span > 0 ? span * padRatio : Math.max(1, Math.abs(maxVal) * padRatio);
+        return {
+          min: minVal - pad,
+          max: maxVal + pad,
+        };
+      }
+
       function renderChart() {
         if (typeof window.echarts === 'undefined') {
           emptyEl.textContent = 'Apache ECharts 脚本加载失败，请检查网络连接后刷新。';
@@ -5477,6 +5497,8 @@
         const liqData = buckets.map((b) => b.long_liq_usd);
 
         const anyCurveVisible = vis.price || vis.oi;
+        const priceBounds = computePaddedBounds(priceData, 0.06);
+        const oiBounds = computePaddedBounds(oiData, 0.06);
         const volMax = computeNiceAxisMax(volData, anyCurveVisible ? 3.2 : 1.15);
         const liqMax = computeNiceAxisMax(liqData, anyCurveVisible ? 2.9 : 1.15);
 
@@ -5626,7 +5648,8 @@
               show: showPriceAxis,
               position: 'left',
               offset: priceOffset,
-              scale: true,
+              min: priceBounds.min,
+              max: priceBounds.max,
               axisLine: { show: showPriceAxis, lineStyle: { color: 'rgba(245, 158, 11, 0.5)' } },
               axisLabel: { color: '#fbbf24', fontSize: 10.5, formatter: axisFmtPrice },
               splitLine: {
@@ -5640,7 +5663,8 @@
               show: showOiAxis,
               position: 'right',
               offset: oiOffset,
-              scale: true,
+              min: oiBounds.min,
+              max: oiBounds.max,
               axisLine: { show: showOiAxis, lineStyle: { color: 'rgba(16, 185, 129, 0.5)' } },
               axisLabel: {
                 color: '#34d399',
@@ -5681,6 +5705,7 @@
           dataZoom: [
             {
               type: 'inside',
+              filterMode: 'none',
               start: 0,
               end: 100,
               zoomOnMouseWheel: true,
@@ -5688,6 +5713,7 @@
             },
             {
               type: 'slider',
+              filterMode: 'none',
               height: 22,
               bottom: 12,
               left: gridLeft,
