@@ -30,6 +30,7 @@ REQUEST_TIMEOUT_SEC = float(os.getenv("BLOCKMETRIC_TIMEOUT_SEC", "45"))
 MAX_RETRIES = int(os.getenv("BLOCKMETRIC_MAX_RETRIES", "5"))
 PER_VENUE_MAX_RETRIES = 2
 PER_VENUE_SLEEP_SEC = 1.5
+CORE_VENUES = ("hyperliquid", "binance", "bybit", "gate", "lighter")
 
 UNIT_KEYS = ("unit", "units", "currency", "quote", "denomination", "meta")
 
@@ -91,8 +92,8 @@ def percentile(sorted_vals: list[float], pct: float) -> float | None:
 def sanitize_matrix(
     raw_matrix: Any,
     name: str,
-) -> tuple[list[list[float | None]], int, list[float], int]:
-    """Validate 2D matrix shape and convert cells to finite floats or None."""
+) -> tuple[list[list[int | float | None]], int, list[float], int]:
+    """Validate 2D matrix shape and convert cells to finite numbers or None."""
     if not isinstance(raw_matrix, list) or not raw_matrix:
         raise ValueError(f"{name} matrix is empty or not a list")
 
@@ -100,7 +101,7 @@ def sanitize_matrix(
     if first_len <= 0:
         raise ValueError(f"{name} first row is empty or invalid")
 
-    cleaned: list[list[float | None]] = []
+    cleaned: list[list[int | float | None]] = []
     nonzero_vals: list[float] = []
     null_or_invalid = 0
 
@@ -111,7 +112,7 @@ def sanitize_matrix(
             raise ValueError(
                 f"{name} inconsistent row length at row {row_idx}: {len(row)} != {first_len}"
             )
-        clean_row: list[float | None] = []
+        clean_row: list[int | float | None] = []
         for cell in row:
             if cell is None or isinstance(cell, bool):
                 clean_row.append(None)
@@ -128,7 +129,8 @@ def sanitize_matrix(
                 null_or_invalid += 1
                 continue
             val = round(val, 6)
-            clean_row.append(val)
+            out_val: int | float = int(val) if val.is_integer() else val
+            clean_row.append(out_val)
             if val != 0.0:
                 nonzero_vals.append(val)
         cleaned.append(clean_row)
@@ -147,6 +149,19 @@ def detect_unit_info(
         for k in UNIT_KEYS:
             if k in scope and scope[k] is not None:
                 found[f"{scope_name}.{k}"] = scope[k]
+
+    max_usd = hm_obj.get("maxUsd")
+    if isinstance(max_usd, (int, float)) and not isinstance(max_usd, bool) and math.isfinite(float(max_usd)) and float(max_usd) > 0:
+        found["heatmap.maxUsd"] = max_usd
+        return True, "USD", found
+
+    depth_obj = data_obj.get("depth")
+    if isinstance(depth_obj, list) and any(
+        isinstance(item, dict) and ("bidUsd" in item or "askUsd" in item)
+        for item in depth_obj
+    ):
+        found["data.depth_usd_fields"] = True
+        return True, "USD", found
 
     for val in found.values():
         if isinstance(val, str) and val.strip():
@@ -235,6 +250,35 @@ def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
     venues_raw = hm.get("venues")
     venues_list = [str(v) for v in venues_raw] if isinstance(venues_raw, list) else []
 
+    raw_mid = hm.get("mid")
+    clean_mid: list[int | float | None] | None = None
+    if isinstance(raw_mid, list) and len(raw_mid) == t_len:
+        mid_vals: list[int | float | None] = []
+        for mv in raw_mid:
+            if mv is None or isinstance(mv, bool):
+                mid_vals.append(None)
+                continue
+            try:
+                mf = float(mv)
+                if math.isfinite(mf):
+                    mf = round(mf, 4)
+                    mid_vals.append(int(mf) if mf.is_integer() else mf)
+                else:
+                    mid_vals.append(None)
+            except (TypeError, ValueError):
+                mid_vals.append(None)
+        clean_mid = mid_vals
+
+    col_ms = hm.get("colMs") if isinstance(hm.get("colMs"), (int, float)) and not isinstance(hm.get("colMs"), bool) else None
+    row_step = hm.get("rowStep") if isinstance(hm.get("rowStep"), (int, float)) and not isinstance(hm.get("rowStep"), bool) else None
+    max_usd = hm.get("maxUsd") if isinstance(hm.get("maxUsd"), (int, float)) and not isinstance(hm.get("maxUsd"), bool) else None
+    meta_obj = payload.get("meta") if isinstance(payload.get("meta"), dict) else {}
+    source_updated_at = hm.get("updatedAt") or data_obj.get("updatedAt") or meta_obj.get("updatedAt")
+    license_obj = meta_obj.get("license") if isinstance(meta_obj.get("license"), dict) else {}
+    attribution_obj = meta_obj.get("attribution") if isinstance(meta_obj.get("attribution"), dict) else {}
+    attribution = attribution_obj.get("text") or license_obj.get("attribution")
+    plan = meta_obj.get("plan")
+
     diagnostics = {
         "times_length": t_len,
         "prices_length": p_len,
@@ -278,6 +322,13 @@ def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
         "prices": clean_prices,
         "bid": bid_clean,
         "ask": ask_clean,
+        "mid": clean_mid,
+        "col_ms": col_ms,
+        "row_step": row_step,
+        "max_usd": max_usd,
+        "source_updated_at": str(source_updated_at) if source_updated_at else None,
+        "attribution": str(attribution) if attribution else None,
+        "plan": str(plan) if plan else None,
         "matrix_order": matrix_order,
         "unit_confirmed": unit_confirmed,
         "unit_label": unit_label,
@@ -442,9 +493,11 @@ def run_heatmap_pipeline(
         per_venue_notes: list[str] = []
 
         if probe_venues and parsed_all["venues"]:
-            for v in parsed_all["venues"]:
-                if v.lower() == "all":
-                    continue
+            venue_lookup = {str(v).lower(): str(v) for v in parsed_all["venues"] if str(v).lower() != "all"}
+            candidate_venues = [venue_lookup[cv] for cv in CORE_VENUES if cv in venue_lookup]
+            if not candidate_venues:
+                candidate_venues = [v for v in parsed_all["venues"] if str(v).lower() != "all"][:5]
+            for v in candidate_venues:
                 if fetcher is None:
                     time.sleep(PER_VENUE_SLEEP_SEC)
                 try:
@@ -464,6 +517,11 @@ def run_heatmap_pipeline(
                             "prices": parsed_v["prices"],
                             "bid": parsed_v["bid"],
                             "ask": parsed_v["ask"],
+                            "mid": parsed_v["mid"],
+                            "col_ms": parsed_v["col_ms"],
+                            "row_step": parsed_v["row_step"],
+                            "max_usd": parsed_v["max_usd"],
+                            "source_updated_at": parsed_v["source_updated_at"],
                             "matrix_order": parsed_v["matrix_order"],
                             "diagnostics": dv,
                         }
@@ -491,6 +549,9 @@ def run_heatmap_pipeline(
                 "last_success_utc": attempt_utc,
                 "last_attempt_utc": attempt_utc,
                 "last_error": None,
+                "source_updated_at": parsed_all["source_updated_at"],
+                "attribution": parsed_all["attribution"] or "Data by Blockmetric",
+                "plan": parsed_all["plan"],
                 "unit_confirmed": parsed_all["unit_confirmed"],
                 "unit_label": parsed_all["unit_label"],
                 "per_venue_supported": per_venue_supported,
@@ -505,6 +566,11 @@ def run_heatmap_pipeline(
                 "prices": parsed_all["prices"],
                 "bid": parsed_all["bid"],
                 "ask": parsed_all["ask"],
+                "mid": parsed_all["mid"],
+                "col_ms": parsed_all["col_ms"],
+                "row_step": parsed_all["row_step"],
+                "max_usd": parsed_all["max_usd"],
+                "source_updated_at": parsed_all["source_updated_at"],
                 "matrix_order": parsed_all["matrix_order"],
             },
             "venues_data": venues_data,
