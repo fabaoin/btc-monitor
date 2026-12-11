@@ -8,13 +8,16 @@
 .
 ├── .github/
 │   └── workflows/
-│       └── update.yml      # GitHub Actions 定时与手动更新工作流
-├── index.html              # 第二阶段：纯前端交易终端仪表盘（Chart.js）
+│       ├── update.yml          # GitHub Actions 定时与手动更新工作流（核心 4 项指标）
+│       └── update_heatmap.yml  # GitHub Actions 订单簿热力图独立采集工作流
+├── index.html                  # 纯前端交易终端仪表盘（Chart.js + Canvas 订单簿热力图）
 ├── scripts/
-│   └── fetch_data.py       # 核心数据采集、去重、增量 CVD 与容错脚本
+│   ├── fetch_data.py               # 核心 4 项指标采集、去重、增量 CVD 与容错脚本
+│   └── fetch_orderbook_heatmap.py  # Blockmetric 多交易所订单簿热力图独立采集脚本
 ├── data/
-│   └── data.json           # 采集输出的标准化市场数据（原子写入）
-├── requirements.txt        # Python 依赖
+│   ├── data.json                   # 核心 4 项指标标准化市场数据（原子写入）
+│   └── orderbook_heatmap.json      # 多交易所订单簿热力图历史快照（原子写入）
+├── requirements.txt            # Python 依赖
 └── README.md
 ```
 
@@ -80,3 +83,15 @@
   2. 在 **Build and deployment → Source** 选择 **Deploy from a branch**；
   3. **Branch** 选择 `main`，目录选择 `/ (root)`，点击 **Save**；
   4. 等待约 1~2 分钟即可通过 `https://fabaoin.github.io/btc-monitor/` 访问实时看板（本地预览请使用 `python -m http.server 8765`，避免 `file://` 跨域限制）。
+
+## 第三阶段：多交易所 BTC 订单簿热力图（独立模块）
+
+- **数据源与鉴权**：使用 Blockmetric `GET https://api.blockmetric.io/v1/orderbook/BTC?hours=720`（最近 30 天历史），通过 GitHub Actions Secret `BLOCKMETRIC_API_KEY` 在服务端以 `Authorization: Bearer <KEY>` 请求头传入，绝不暴露给浏览器或写入仓库文件。
+- **采集脚本与独立工作流**：
+  - 采集脚本 [`scripts/fetch_orderbook_heatmap.py`](scripts/fetch_orderbook_heatmap.py) 独立写入 `data/orderbook_heatmap.json`，不触碰既有 `data/data.json`。
+  - 工作流 [`.github/workflows/update_heatmap.yml`](.github/workflows/update_heatmap.yml) 每 4 小时运行一次（`cron: '29 */4 * * *'`），支持 `workflow_dispatch` 手动触发；API 异常时自动保留上一次有效历史快照，不写入空数据覆盖。
+- **实测数据结构、维度与单位**：
+  - **矩阵维度顺序**：`time_price`（即 `[time][price]`，行长度等于 `times.length`，列长度等于 `prices.length`；全市场聚合矩阵实测为 `181 × 78`，时间间隔 4 小时，价格步长 `$500`）。
+  - **数值单位**：由 API 返回的 `heatmap.maxUsd` 与 `data.depth` (`bidUsd`/`askUsd`) 明确证实为 **USD**。
+  - **交易所拆分支持**：经实测 Blockmetric 支持 `?venue=` 单交易所筛选，当前采集 **全部交易所**（10 家汇总）及 `Hyperliquid`、`Binance`、`Bybit`、`Gate`、`Lighter` 5 家独立矩阵；若某交易所早期无数据，前端以斜线空档标示。
+- **前端展示**（[`index.html`](index.html) 图表 E）：基于高分屏 Canvas 2D 离屏缓存渲染，支持 24 小时 / 3 天 / 7 天 / 14 天 / 30 天范围筛选、交易所切换、Bid / Ask / 买卖同显切换、当前 BTC 现价参考线以及悬停十字光标详情提示。
