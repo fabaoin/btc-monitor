@@ -34,6 +34,8 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Fetch BTC derivatives (OI, Volume, Long Liquidations)
+        env:
+          COINALYZE_API: ${{ secrets.COINALYZE_API }}
         run: python -u scripts/fetch_derivatives.py
 
       - name: Commit and push updated derivatives.json
