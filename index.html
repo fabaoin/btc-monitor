@@ -585,6 +585,147 @@
         gap: 2px;
       }
     }
+
+    /* Order Book Heatmap Module (Standalone Module 5) */
+    .hm-section {
+      margin-bottom: 20px;
+    }
+
+    .hm-warn-banner {
+      display: none;
+      padding: 9px 12px;
+      border-radius: 7px;
+      border: 1px solid rgba(245, 158, 11, 0.45);
+      background: rgba(245, 158, 11, 0.1);
+      color: #fde68a;
+      font-size: 12px;
+    }
+
+    .hm-warn-banner.visible {
+      display: block;
+    }
+
+    .hm-legend-strip {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 16px;
+      padding: 8px 12px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .hm-legend-left {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 16px;
+    }
+
+    .hm-grad {
+      display: inline-block;
+      width: 68px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      vertical-align: middle;
+    }
+
+    .hm-grad-bid {
+      background: linear-gradient(90deg, rgba(6, 78, 59, 0.35), #10b981, #34d399, #a7f3d0);
+    }
+
+    .hm-grad-ask {
+      background: linear-gradient(90deg, rgba(127, 29, 29, 0.35), #ef4444, #fb7185, #fde68a);
+    }
+
+    .hm-swatch-price {
+      display: inline-block;
+      width: 18px;
+      height: 0;
+      border-top: 2px dashed var(--amber);
+    }
+
+    .hm-swatch-gap {
+      display: inline-block;
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      border: 1px solid var(--border-strong);
+      background: repeating-linear-gradient(
+        -45deg,
+        #090d16,
+        #090d16 3px,
+        #182235 3px,
+        #182235 6px
+      );
+    }
+
+    .hm-canvas-wrap {
+      position: relative;
+      height: 460px;
+      width: 100%;
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+    }
+
+    #hmCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .hm-tooltip {
+      position: absolute;
+      pointer-events: none;
+      display: none;
+      min-width: 220px;
+      max-width: 280px;
+      padding: 10px 12px;
+      background: rgba(15, 23, 42, 0.96);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.45);
+      font-size: 12px;
+      color: var(--text-primary);
+      z-index: 12;
+      backdrop-filter: blur(4px);
+    }
+
+    .hm-tt-head {
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+      padding-bottom: 5px;
+      border-bottom: 1px solid var(--border);
+      font-size: 12px;
+    }
+
+    .hm-tt-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+      line-height: 1.55;
+    }
+
+    .hm-tt-lbl {
+      color: var(--text-secondary);
+    }
+
+    @media (max-width: 780px) {
+      .hm-canvas-wrap {
+        height: 360px;
+      }
+    }
   </style>
 </head>
 <body>
@@ -790,6 +931,62 @@
       </article>
     </section>
 
+    <!-- Chart E: Order Book Heatmap (Standalone Module 5) -->
+    <section class="panel hm-section" id="orderbookHeatmapSection">
+      <div class="panel-header">
+        <div class="panel-title-group">
+          <h2>
+            图表 E · 多交易所 BTC 订单簿热力图
+            <span id="hmStatusPill" class="pill"><span class="dot"></span><span>加载中...</span></span>
+            <span id="hmUnitBadge" class="kpi-tag">单位: --</span>
+          </h2>
+          <div class="panel-subtitle" id="hmSubtitle">多交易所挂单深度流动性历史热力矩阵（支持 Bid / Ask 墙与时间演变观察）</div>
+        </div>
+        <div class="controls">
+          <div class="seg" id="hmVenue" aria-label="交易所筛选"></div>
+          <div class="seg" id="hmSide" aria-label="买卖盘显示">
+            <button type="button" data-val="both" class="active">买卖盘同显</button>
+            <button type="button" data-val="bid">只看买盘 Bid</button>
+            <button type="button" data-val="ask">只看卖盘 Ask</button>
+          </div>
+          <div class="seg" id="hmRange" aria-label="时间范围">
+            <button type="button" data-val="24">24小时</button>
+            <button type="button" data-val="72">3天</button>
+            <button type="button" data-val="168">7天</button>
+            <button type="button" data-val="336">14天</button>
+            <button type="button" data-val="720" class="active">30天</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="hmWarnBanner" class="hm-warn-banner" role="status"></div>
+
+      <div class="meta-strip" id="hmMetaStrip">
+        <span>最近成功更新: <strong class="num" id="hmLastSuccess">--</strong></span>
+        <span>时间覆盖: <strong class="num" id="hmTimeSpan">--</strong></span>
+        <span>价格档位: <strong class="num" id="hmPriceSpan">--</strong></span>
+        <span>数据源交易所: <strong class="num" id="hmVenuesInfo">--</strong></span>
+      </div>
+
+      <div class="hm-legend-strip">
+        <div class="hm-legend-left">
+          <span class="legend-chip"><span class="hm-grad hm-grad-bid"></span><span>买单流动性 Bid（低 → 大额挂单墙）</span></span>
+          <span class="legend-chip"><span class="hm-grad hm-grad-ask"></span><span>卖单流动性 Ask（低 → 大额挂单墙）</span></span>
+          <span class="legend-chip"><span class="hm-swatch-price"></span><span class="num" id="hmLivePriceLegend">当前市场价格参考线: --</span></span>
+          <span class="legend-chip"><span class="hm-swatch-gap"></span><span>无挂单 / 缺失区间</span></span>
+        </div>
+        <span class="muted num" id="hmAttribution">Data by Blockmetric</span>
+      </div>
+
+      <div class="inline-note" id="hmNote"></div>
+
+      <div class="hm-canvas-wrap" id="hmCanvasWrap">
+        <canvas id="hmCanvas"></canvas>
+        <div class="hm-tooltip" id="hmTooltip"></div>
+        <div class="chart-empty" id="emptyHeatmap">正在加载订单簿热力图数据...</div>
+      </div>
+    </section>
+
     <!-- Bottom Divergence Monitor -->
     <section class="divergence-section">
       <div class="div-header">
@@ -806,7 +1003,7 @@
     </section>
 
     <footer class="footer">
-      BTC Monitor · 纯前端静态终端（GitHub Pages Ready） · 所有数据严格来自 <code>data/data.json</code>，缺失值保持 <code>null</code>
+      BTC Monitor · 纯前端静态终端（GitHub Pages Ready） · 主指标来自 <code>data/data.json</code>，订单簿热力图独立来自 <code>data/orderbook_heatmap.json</code>（Data by Blockmetric），缺失值保持 <code>null</code>
     </footer>
   </div>
 
@@ -2206,195 +2403,192 @@
           if (r && r[keyField]) map.set(String(r[keyField]), r);
         });
         let keys = Array.from(map.keys()).sort();
-        if (minKey) keys = keys.filter((k) => k >= minKey);
+        if (minKey) {
+          keys = keys.filter((k) => k >= minKey);
+        }
         return keys.map((k) => map.get(k));
       }
 
       function recomputeCoinbasePremium(bnDaily, cbDaily, bnHourly, cbHourly) {
-        const bnH = new Map(bnHourly.map((r) => [r.timestamp, r]));
-        const cbH = new Map(cbHourly.map((r) => [r.timestamp, r]));
-        const allHTs = Array.from(new Set([...bnH.keys(), ...cbH.keys()])).sort();
-        const hourly = [];
-        const pctsByDate = new Map();
-
-        for (const ts of allHTs) {
-          const b = bnH.get(ts);
-          const c = cbH.get(ts);
-          const bnClose = isNum(b?.close) ? b.close : null;
-          const cbClose = isNum(c?.close) ? c.close : null;
-          const dateStr = (b || c).date;
-          let premUsd = null;
-          let premPct = null;
-          if (bnClose !== null && cbClose !== null && bnClose !== 0) {
-            premUsd = Number((cbClose - bnClose).toFixed(4));
-            premPct = Number((((cbClose - bnClose) / bnClose) * 100).toFixed(6));
-            if (!pctsByDate.has(dateStr)) pctsByDate.set(dateStr, []);
-            pctsByDate.get(dateStr).push(premPct);
+        const calcSeries = (bnArr, cbArr, keyField, isHourly) => {
+          const cbMap = new Map(cbArr.map((r) => [r[keyField], r]));
+          const rows = [];
+          for (const b of bnArr) {
+            const k = b[keyField];
+            const c = cbMap.get(k);
+            let premUsd = null;
+            let premPct = null;
+            if (c && isNum(b.close) && isNum(c.close) && b.close !== 0) {
+              premUsd = Number((c.close - b.close).toFixed(4));
+              premPct = Number((((c.close - b.close) / b.close) * 100).toFixed(6));
+            }
+            const item = {
+              date: b.date,
+              binance_close: isNum(b.close) ? b.close : null,
+              coinbase_close: c && isNum(c.close) ? c.close : null,
+              premium_usd: premUsd,
+              premium_pct: premPct,
+            };
+            if (isHourly) {
+              item.timestamp = b.timestamp;
+              item.timestamp_ms = b.timestamp_ms;
+            } else {
+              item.intraday_high_premium_pct = null;
+              item.intraday_low_premium_pct = null;
+            }
+            rows.push(item);
           }
-          hourly.push({
-            timestamp: ts,
-            date: dateStr,
-            binance_close: bnClose,
-            coinbase_close: cbClose,
-            premium_usd: premUsd,
-            premium_pct: premPct,
-          });
-        }
+          return rows;
+        };
 
-        const bnD = new Map(bnDaily.map((r) => [r.date, r]));
-        const cbD = new Map(cbDaily.map((r) => [r.date, r]));
-        const allDates = Array.from(new Set([...bnD.keys(), ...cbD.keys()])).sort();
-        const daily = allDates.map((d) => {
-          const b = bnD.get(d);
-          const c = cbD.get(d);
-          const bnClose = isNum(b?.close) ? b.close : null;
-          const cbClose = isNum(c?.close) ? c.close : null;
-          let premUsd = null;
-          let premPct = null;
-          if (bnClose !== null && cbClose !== null && bnClose !== 0) {
-            premUsd = Number((cbClose - bnClose).toFixed(4));
-            premPct = Number((((cbClose - bnClose) / bnClose) * 100).toFixed(6));
+        const hourly = calcSeries(bnHourly, cbHourly, 'timestamp', true);
+        const daily = calcSeries(bnDaily, cbDaily, 'date', false);
+
+        const byDate = new Map();
+        hourly.forEach((h) => {
+          if (isNum(h.premium_pct)) {
+            if (!byDate.has(h.date)) byDate.set(h.date, []);
+            byDate.get(h.date).push(h.premium_pct);
           }
-          const hs = pctsByDate.get(d) || [];
-          return {
-            date: d,
-            binance_close: bnClose,
-            coinbase_close: cbClose,
-            premium_usd: premUsd,
-            premium_pct: premPct,
-            intraday_high_premium_pct: hs.length ? Math.max(...hs) : null,
-            intraday_low_premium_pct: hs.length ? Math.min(...hs) : null,
-          };
+        });
+        daily.forEach((d) => {
+          const vals = byDate.get(d.date);
+          if (vals && vals.length > 0) {
+            d.intraday_high_premium_pct = Number(Math.max(...vals).toFixed(6));
+            d.intraday_low_premium_pct = Number(Math.min(...vals).toFixed(6));
+          }
         });
 
         return {
-          formula: '(Coinbase BTC-USD - Binance BTC-USDT) / Binance BTC-USDT * 100%',
+          formula: '(Coinbase_BTC_USD - Binance_BTC_USDT) / Binance_BTC_USDT * 100%',
           is_approximate_usd_usdt_premium: true,
-          note: 'Approximate USD/USDT premium: (Coinbase BTC-USD - Binance BTC-USDT) / Binance BTC-USDT * 100% (without USDT/USD FX adjustment).',
+          note: '近似 USD/USDT 溢价：直接对比 Coinbase BTC-USD 与 Binance BTCUSDT，未额外做 USDT/USD 汇率折算。',
           daily,
           hourly,
         };
       }
 
-      async function fetchLiveOverlay() {
-        const fetchedAtUtc = new Date().toISOString().replace(/\.\d{3}Z$/, 'Z');
-        const errors = [];
-        const status = { binance: 'error', coinbase: 'error', etf: 'error' };
-
-        const [bnRes, cbRes, etfRes] = await Promise.allSettled([
-          Promise.all([
-            fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT'),
-            fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=72'),
-            fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=7'),
-          ]),
-          Promise.all([
-            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),
-            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600'),
-            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400'),
-          ]),
-          fetchJsonWithTimeout(`https://www.tftc.io/bitcoin-etf-flows/data.json?t=${Date.now()}`, 12000),
-        ]);
-
-        let binance = null;
-        if (bnRes.status === 'fulfilled') {
-          const [ticker, k1hRaw, k1dRaw] = bnRes.value;
-          const k1h = parseBinanceKlines(k1hRaw);
-          const k1d = parseBinanceKlines(k1dRaw);
-          const closeMs = Number(ticker?.closeTime);
-          binance = {
-            price: Number(ticker?.lastPrice),
-            pct24h: Number(ticker?.priceChangePercent),
-            usd24h: Number(ticker?.priceChange),
-            high24h: Number(ticker?.highPrice),
-            low24h: Number(ticker?.lowPrice),
-            timeUtc: Number.isFinite(closeMs) ? new Date(closeMs).toISOString().replace(/\.\d{3}Z$/, 'Z') : fetchedAtUtc,
-            hourly: k1h.candles,
-            hourlyTakerByTs: k1h.takerByTs,
-            daily: k1d.candles,
-          };
-          status.binance = 'ok';
-        } else {
-          errors.push(`Binance(${bnRes.reason?.message || 'failed'})`);
-        }
-
-        let coinbase = null;
-        if (cbRes.status === 'fulfilled') {
-          const [ticker, c1hRaw, c1dRaw] = cbRes.value;
-          coinbase = {
-            price: Number(ticker?.price),
-            timeUtc: ticker?.time || fetchedAtUtc,
-            hourly: parseCoinbaseCandles(c1hRaw, 72),
-            daily: parseCoinbaseCandles(c1dRaw, 7),
-          };
-          status.coinbase = 'ok';
-        } else {
-          errors.push(`Coinbase(${cbRes.reason?.message || 'failed'})`);
-        }
-
-        let etf = null;
-        if (etfRes.status === 'fulfilled' && Array.isArray(etfRes.value?.days)) {
-          const payload = etfRes.value;
-          const tickers = new Set();
-          const daily = [];
-          for (const item of payload.days) {
-            if (!item?.date) continue;
-            const per = {};
-            if (item.perEtfUsd && typeof item.perEtfUsd === 'object') {
-              for (const [k, v] of Object.entries(item.perEtfUsd)) {
-                tickers.add(k);
-                per[k] = isNum(v) ? v : null;
-              }
-            }
-            daily.push({
-              date: String(item.date),
-              total_net_flow_usd: isNum(item.netFlowUsd) ? item.netFlowUsd : null,
-              vendor_net_flow_usd: isNum(item.vendorNetFlowUsd) ? item.vendorNetFlowUsd : null,
-              total_net_assets_usd: isNum(item.totalNetAssetsUsd) ? item.totalNetAssetsUsd : null,
-              btc_close_usd: isNum(item.btcCloseUsd) ? item.btcCloseUsd : null,
-              per_etf_usd: per,
-            });
+      async function fetchBinanceLive() {
+        const endpoints = ['https://data-api.binance.vision', 'https://api.binance.com'];
+        let lastErr = null;
+        for (const base of endpoints) {
+          try {
+            const [tk, k1h, k1d] = await Promise.all([
+              fetchJsonWithTimeout(`${base}/api/v3/ticker/24hr?symbol=BTCUSDT`, 8000),
+              fetchJsonWithTimeout(`${base}/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=175`, 8000),
+              fetchJsonWithTimeout(`${base}/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=30`, 8000),
+            ]);
+            const parsed1h = parseBinanceKlines(k1h);
+            const parsed1d = parseBinanceKlines(k1d);
+            return {
+              price: Number(tk.lastPrice),
+              pct24h: Number(tk.priceChangePercent),
+              usd24h: Number(tk.priceChange),
+              high24h: Number(tk.highPrice),
+              low24h: Number(tk.lowPrice),
+              timeUtc: tk.closeTime ? new Date(Number(tk.closeTime)).toISOString().replace('.000Z', 'Z') : new Date().toISOString(),
+              daily: parsed1d.candles,
+              hourly: parsed1h.candles,
+              hourlyTakerByTs: parsed1h.takerByTs,
+            };
+          } catch (e) {
+            lastErr = e;
           }
-          etf = {
-            updated_through: payload.updatedThrough || null,
-            source_date_modified: payload.dateModified || null,
-            tickers: Array.from(tickers).sort(),
-            daily,
-          };
-          status.etf = 'ok';
-        } else {
-          errors.push(`ETF(${etfRes.status === 'rejected' ? (etfRes.reason?.message || 'failed') : 'invalid'})`);
         }
+        throw lastErr || new Error('Binance CORS request failed');
+      }
 
-        return { fetchedAtUtc, status, errors, binance, coinbase, etf };
+      async function fetchCoinbaseLive() {
+        const [tk, c1h, c1d] = await Promise.all([
+          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker', 8000),
+          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600', 8000),
+          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400', 8000),
+        ]);
+        return {
+          price: Number(tk.price),
+          timeUtc: tk.time || new Date().toISOString(),
+          hourly: parseCoinbaseCandles(c1h, 175),
+          daily: parseCoinbaseCandles(c1d, 30),
+        };
+      }
+
+      async function fetchTftcLive() {
+        const raw = await fetchJsonWithTimeout(`https://www.tftc.io/bitcoin-etf-flows/data.json?t=${Date.now()}`, 9000);
+        const dailyRaw = raw?.bitcoin_etf_flows?.daily;
+        if (!Array.isArray(dailyRaw)) throw new Error('TFTC format unexpected');
+        const tickerSet = new Set();
+        const daily = dailyRaw.map((item) => {
+          const etfs = item?.etfs || {};
+          const perEtf = {};
+          Object.entries(etfs).forEach(([sym, obj]) => {
+            tickerSet.add(sym);
+            const v = obj?.net_flow_usd;
+            perEtf[sym] = typeof v === 'number' && Number.isFinite(v) ? Number(v.toFixed(2)) : null;
+          });
+          const tf = item?.total_net_flow_usd;
+          const tna = item?.total_net_assets_usd;
+          return {
+            date: item.date,
+            total_net_flow_usd: typeof tf === 'number' && Number.isFinite(tf) ? Number(tf.toFixed(2)) : null,
+            vendor_net_flow_usd: item.net_flow_usd ?? null,
+            total_net_assets_usd: typeof tna === 'number' && Number.isFinite(tna) ? Number(tna.toFixed(2)) : null,
+            per_etf_usd: perEtf,
+          };
+        }).filter((r) => r.date).sort((a, b) => a.date.localeCompare(b.date));
+        return {
+          daily,
+          tickers: Array.from(tickerSet).sort(),
+          updated_through: raw?.updated_through || (daily.length ? daily[daily.length - 1].date : null),
+          source_date_modified: raw?.date_modified || null,
+        };
+      }
+
+      async function fetchLiveOverlay() {
+        const settled = await Promise.allSettled([
+          fetchBinanceLive(),
+          fetchCoinbaseLive(),
+          fetchTftcLive(),
+        ]);
+        const overlay = {
+          fetchedAtUtc: new Date().toISOString(),
+          status: {
+            binance: settled[0].status === 'fulfilled' ? 'ok' : 'error',
+            coinbase: settled[1].status === 'fulfilled' ? 'ok' : 'error',
+            etf: settled[2].status === 'fulfilled' ? 'ok' : 'error',
+          },
+          errors: [],
+          binance: settled[0].status === 'fulfilled' ? settled[0].value : null,
+          coinbase: settled[1].status === 'fulfilled' ? settled[1].value : null,
+          etf: settled[2].status === 'fulfilled' ? settled[2].value : null,
+        };
+        if (settled[0].status !== 'fulfilled') overlay.errors.push(`Binance(${settled[0].reason?.message || 'fail'})`);
+        if (settled[1].status !== 'fulfilled') overlay.errors.push(`Coinbase(${settled[1].reason?.message || 'fail'})`);
+        if (settled[2].status !== 'fulfilled') overlay.errors.push(`TFTC(${settled[2].reason?.message || 'fail'})`);
+        return overlay;
       }
 
       function mergeLiveIntoDataset(base, live) {
         const merged = JSON.parse(JSON.stringify(base));
         if (!live) return merged;
 
-        // 1. Determine active 7-day hourly floor from latest available candle
-        const baseBnH = merged?.btc_price?.binance?.hourly || [];
-        const liveBnH = live.binance?.hourly || [];
-        const latestHourlyAnchor = liveBnH.at(-1) || baseBnH.at(-1);
-        let hourlyCutoffIso = null;
-        if (latestHourlyAnchor?.timestamp) {
-          const d = new Date(latestHourlyAnchor.timestamp);
-          const dayFloorMs = Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
-          hourlyCutoffIso = new Date(dayFloorMs - 7 * 86_400_000).toISOString().replace('.000Z', 'Z');
-        }
+        const nowMs = Date.now();
+        const hourlyCutoffIso = new Date(nowMs - 7 * 86_400_000).toISOString().replace('.000Z', 'Z');
+        const firstBaseDailyDate = merged?.btc_price?.binance?.daily?.[0]?.date || null;
 
-        // 2. Merge Binance & Coinbase Prices
-        if (live.binance) {
+        // 1. Merge Binance 1d & 1h prices
+        if (live.binance && merged.btc_price?.binance) {
           merged.btc_price.binance.daily = mergeRecordsByKey(
-            merged.btc_price.binance.daily, live.binance.daily, 'date'
+            merged.btc_price.binance.daily, live.binance.daily, 'date', firstBaseDailyDate
           );
           merged.btc_price.binance.hourly = mergeRecordsByKey(
             merged.btc_price.binance.hourly, live.binance.hourly, 'timestamp', hourlyCutoffIso
           );
         }
-        if (live.coinbase) {
+
+        // 2. Merge Coinbase 1d & 1h prices
+        if (live.coinbase && merged.btc_price?.coinbase) {
           merged.btc_price.coinbase.daily = mergeRecordsByKey(
-            merged.btc_price.coinbase.daily, live.coinbase.daily, 'date'
+            merged.btc_price.coinbase.daily, live.coinbase.daily, 'date', firstBaseDailyDate
           );
           merged.btc_price.coinbase.hourly = mergeRecordsByKey(
             merged.btc_price.coinbase.hourly, live.coinbase.hourly, 'timestamp', hourlyCutoffIso
@@ -2634,6 +2828,938 @@
       }, 1000);
 
       loadData(false);
+    })();
+  </script>
+
+  <!-- Standalone Order Book Heatmap Module (Module 5) -->
+  <script>
+    (function () {
+      'use strict';
+
+      const REFRESH_INTERVAL_SEC = 300;
+      const VENUE_LABELS = {
+        all: '全部交易所',
+        hyperliquid: 'Hyperliquid',
+        binance: 'Binance',
+        bybit: 'Bybit',
+        gate: 'Gate',
+        lighter: 'Lighter',
+      };
+
+      const hmState = {
+        doc: null,
+        rangeHours: 720,
+        venue: 'all',
+        side: 'both',
+        livePriceUsd: null,
+        view: null,
+        offscreen: document.createElement('canvas'),
+        offscreenKey: '',
+        hover: null,
+      };
+
+      const canvas = document.getElementById('hmCanvas');
+      const wrap = document.getElementById('hmCanvasWrap');
+      const tooltip = document.getElementById('hmTooltip');
+      const emptyEl = document.getElementById('emptyHeatmap');
+      if (!canvas || !wrap) return;
+
+      function isNum(v) {
+        return typeof v === 'number' && Number.isFinite(v);
+      }
+
+      function parseTs(ts) {
+        const ms = Date.parse(ts);
+        return Number.isFinite(ms) ? ms : null;
+      }
+
+      function fmtUtcShort(ms) {
+        if (!Number.isFinite(ms)) return '--';
+        return new Date(ms).toISOString().slice(0, 16).replace('T', ' ') + 'Z';
+      }
+
+      function fmtBjtShort(ms) {
+        if (!Number.isFinite(ms)) return '--';
+        const d = new Date(ms + 8 * 3600 * 1000);
+        return d.toISOString().slice(0, 16).replace('T', ' ') + ' UTC+8';
+      }
+
+      function fmtPrice(p) {
+        if (!isNum(p)) return '--';
+        return '$' + p.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      }
+
+      function fmtLiquidity(v, unitConfirmed, unitLabel) {
+        if (!isNum(v)) return 'null';
+        if (v === 0) return unitConfirmed && unitLabel === 'USD' ? '$0' : '0';
+        const abs = Math.abs(v);
+        const sign = v < 0 ? '-' : '';
+        if (unitConfirmed && unitLabel === 'USD') {
+          if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B (${sign}$${Math.round(abs).toLocaleString('en-US')})`;
+          if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M (${sign}$${Math.round(abs).toLocaleString('en-US')})`;
+          if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(1)}K (${sign}$${Math.round(abs).toLocaleString('en-US')})`;
+          return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+        }
+        return `${v.toLocaleString('en-US', { maximumFractionDigits: 4 })} (${unitLabel || '原始聚合值'})`;
+      }
+
+      function fmtLiquidityCompact(v, unitConfirmed, unitLabel) {
+        if (!isNum(v)) return 'null';
+        if (v === 0) return unitConfirmed && unitLabel === 'USD' ? '$0' : '0';
+        const abs = Math.abs(v);
+        const sign = v < 0 ? '-' : '';
+        if (unitConfirmed && unitLabel === 'USD') {
+          if (abs >= 1e9) return `${sign}$${(abs / 1e9).toFixed(2)}B`;
+          if (abs >= 1e6) return `${sign}$${(abs / 1e6).toFixed(2)}M`;
+          if (abs >= 1e3) return `${sign}$${(abs / 1e3).toFixed(0)}K`;
+          return `${sign}$${Math.round(abs).toLocaleString('en-US')}`;
+        }
+        return v.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      }
+
+      function formatVenueName(v) {
+        const key = String(v || '').toLowerCase();
+        return VENUE_LABELS[key] || (v.charAt(0).toUpperCase() + v.slice(1));
+      }
+
+      function readLivePriceFromKpi() {
+        const el = document.getElementById('kpiPriceVal');
+        if (!el) return null;
+        const txt = (el.textContent || '').replace(/[$,\s]/g, '');
+        const n = Number(txt);
+        return Number.isFinite(n) && n > 0 ? n : null;
+      }
+
+      function syncLivePrice(shouldRedraw = true) {
+        const nextPrice = readLivePriceFromKpi();
+        const prevPrice = hmState.livePriceUsd;
+        hmState.livePriceUsd = nextPrice;
+        const leg = document.getElementById('hmLivePriceLegend');
+        if (leg) {
+          leg.textContent = isNum(nextPrice)
+            ? `当前市场价格参考线: ${fmtPrice(nextPrice)}`
+            : '当前市场价格参考线: 待主行情加载';
+        }
+        if (shouldRedraw && nextPrice !== prevPrice && hmState.view) {
+          drawFrame();
+        }
+      }
+
+      function computePercentile(sortedArr, p) {
+        if (!sortedArr.length) return 1;
+        const idx = (sortedArr.length - 1) * (p / 100);
+        const lo = Math.floor(idx);
+        const hi = Math.ceil(idx);
+        if (lo === hi) return sortedArr[lo];
+        return sortedArr[lo] * (1 - (idx - lo)) + sortedArr[hi] * (idx - lo);
+      }
+
+      function bidRgba(norm) {
+        if (norm <= 0) return null;
+        const t = Math.pow(Math.min(1, Math.max(0, norm)), 0.62);
+        let r, g, b, a;
+        if (t < 0.45) {
+          const u = t / 0.45;
+          r = Math.round(6 + u * 10);
+          g = Math.round(78 + u * 107);
+          b = Math.round(59 + u * 70);
+          a = 0.28 + u * 0.44;
+        } else if (t < 0.8) {
+          const u = (t - 0.45) / 0.35;
+          r = Math.round(16 + u * 36);
+          g = Math.round(185 + u * 26);
+          b = Math.round(129 + u * 24);
+          a = 0.72 + u * 0.22;
+        } else {
+          const u = (t - 0.8) / 0.2;
+          r = Math.round(52 + u * 115);
+          g = Math.round(211 + u * 32);
+          b = Math.round(153 + u * 55);
+          a = 0.94 + u * 0.06;
+        }
+        return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+      }
+
+      function askRgba(norm) {
+        if (norm <= 0) return null;
+        const t = Math.pow(Math.min(1, Math.max(0, norm)), 0.62);
+        let r, g, b, a;
+        if (t < 0.45) {
+          const u = t / 0.45;
+          r = Math.round(127 + u * 112);
+          g = Math.round(29 + u * 39);
+          b = Math.round(29 + u * 39);
+          a = 0.28 + u * 0.44;
+        } else if (t < 0.8) {
+          const u = (t - 0.45) / 0.35;
+          r = Math.round(239 + u * 12);
+          g = Math.round(68 + u * 45);
+          b = Math.round(68 + u * 65);
+          a = 0.72 + u * 0.22;
+        } else {
+          const u = (t - 0.8) / 0.2;
+          r = Math.round(251 + u * 2);
+          g = Math.round(113 + u * 117);
+          b = Math.round(133 + u * 5);
+          a = 0.94 + u * 0.06;
+        }
+        return `rgba(${r},${g},${b},${a.toFixed(3)})`;
+      }
+
+      function getCell(matrix, order, ti, pi) {
+        if (!Array.isArray(matrix)) return null;
+        const val = order === 'price_time' ? matrix[pi]?.[ti] : matrix[ti]?.[pi];
+        return isNum(val) ? val : null;
+      }
+
+      function setHeatmapEmpty(show, msg) {
+        if (!emptyEl) return;
+        emptyEl.classList.toggle('visible', show);
+        if (msg) emptyEl.textContent = msg;
+      }
+
+      function renderVenueButtons(meta, venuesData) {
+        const container = document.getElementById('hmVenue');
+        if (!container) return;
+        const supported = Array.isArray(meta?.available_venues) ? [...meta.available_venues] : ['all'];
+        const validVenues = supported.filter((v) => v === 'all' || (venuesData && venuesData[v]));
+        if (!validVenues.includes('all')) validVenues.unshift('all');
+        if (!validVenues.includes(hmState.venue)) {
+          hmState.venue = 'all';
+        }
+        container.innerHTML = '';
+        validVenues.forEach((v) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.val = v;
+          btn.textContent = formatVenueName(v);
+          if (v === hmState.venue) btn.classList.add('active');
+          container.appendChild(btn);
+        });
+      }
+
+      function resolveActiveDataset() {
+        const doc = hmState.doc;
+        if (!doc) return null;
+        const meta = doc.metadata || {};
+        if (hmState.venue === 'all') {
+          return { dataset: doc.heatmap, meta, venueKey: 'all' };
+        }
+        const vd = doc.venues_data?.[hmState.venue];
+        if (vd && Array.isArray(vd.times) && Array.isArray(vd.prices)) {
+          return { dataset: vd, meta, venueKey: hmState.venue };
+        }
+        return { dataset: doc.heatmap, meta, venueKey: 'all' };
+      }
+
+      function prepareView() {
+        const resolved = resolveActiveDataset();
+        const statusPill = document.getElementById('hmStatusPill');
+        const unitBadge = document.getElementById('hmUnitBadge');
+        const warnEl = document.getElementById('hmWarnBanner');
+        const noteEl = document.getElementById('hmNote');
+
+        if (!resolved || !resolved.dataset || !Array.isArray(resolved.dataset.times) || !resolved.dataset.times.length) {
+          hmState.view = null;
+          if (statusPill) {
+            statusPill.className = 'pill err';
+            statusPill.innerHTML = '<span class="dot"></span><span>暂无数据</span>';
+          }
+          const errText = resolved?.meta?.last_error ? `：${resolved.meta.last_error}` : '';
+          setHeatmapEmpty(true, `暂无可用的订单簿热力图数据${errText}`);
+          return;
+        }
+
+        const { dataset: ds, meta, venueKey } = resolved;
+        const unitConfirmed = Boolean(meta.unit_confirmed);
+        const unitLabel = meta.unit_label || 'API 原始聚合值（单位待确认）';
+
+        if (unitBadge) {
+          unitBadge.textContent = unitConfirmed ? `单位: ${unitLabel}` : `单位待确认 (${unitLabel})`;
+          unitBadge.className = unitConfirmed ? 'kpi-tag' : 'kpi-tag stale';
+        }
+
+        if (statusPill) {
+          if (meta.status === 'error') {
+            statusPill.className = 'pill warn';
+            statusPill.innerHTML = '<span class="dot"></span><span>已回退历史缓存</span>';
+          } else {
+            statusPill.className = 'pill ok';
+            statusPill.innerHTML = '<span class="dot"></span><span>正常同步</span>';
+          }
+        }
+
+        if (warnEl) {
+          if (meta.status === 'error' && meta.preserved_previous_data) {
+            warnEl.textContent = `最近一次热力图抓取失败（${meta.last_error || '未知错误'}），当前展示上次成功快照（${meta.last_success_utc || '--'}），未覆盖历史有效数据。`;
+            warnEl.classList.add('visible');
+          } else {
+            warnEl.classList.remove('visible');
+          }
+        }
+
+        document.getElementById('hmLastSuccess').textContent = meta.last_success_utc || '--';
+        document.getElementById('hmAttribution').textContent = meta.attribution || 'Data by Blockmetric';
+
+        const times = ds.times || [];
+        const prices = ds.prices || [];
+        const tsList = times.map(parseTs);
+        const validTsIndices = [];
+        for (let i = 0; i < tsList.length; i++) {
+          if (Number.isFinite(tsList[i])) validTsIndices.push(i);
+        }
+        if (!validTsIndices.length || !prices.length) {
+          hmState.view = null;
+          setHeatmapEmpty(true, '热力图时间轴或价格档位为空');
+          return;
+        }
+
+        const latestMs = tsList[validTsIndices[validTsIndices.length - 1]];
+        const earliestMs = tsList[validTsIndices[0]];
+        const cutoffMs = latestMs - hmState.rangeHours * 3600 * 1000;
+        const filteredTimeIndices = validTsIndices.filter((idx) => tsList[idx] >= cutoffMs);
+        const firstSelMs = filteredTimeIndices.length ? tsList[filteredTimeIndices[0]] : earliestMs;
+
+        // Sort price indices ascending (price[0] bottom -> price[N-1] top)
+        const priceIndicesAsc = prices
+          .map((p, idx) => ({ p, idx }))
+          .filter((x) => isNum(x.p))
+          .sort((a, b) => a.p - b.p);
+
+        const order = ds.matrix_order || 'time_price';
+        const bidMat = ds.bid;
+        const askMat = ds.ask;
+        const midArr = Array.isArray(ds.mid) ? ds.mid : null;
+
+        const nonZeroBid = [];
+        const nonZeroAsk = [];
+        const colHasData = [];
+        let populatedCols = 0;
+
+        for (let k = 0; k < filteredTimeIndices.length; k++) {
+          const ti = filteredTimeIndices[k];
+          let hasAny = false;
+          for (let j = 0; j < priceIndicesAsc.length; j++) {
+            const pi = priceIndicesAsc[j].idx;
+            const bVal = getCell(bidMat, order, ti, pi);
+            const aVal = getCell(askMat, order, ti, pi);
+            if (isNum(bVal) && bVal > 0) {
+              nonZeroBid.push(bVal);
+              hasAny = true;
+            }
+            if (isNum(aVal) && aVal > 0) {
+              nonZeroAsk.push(aVal);
+              hasAny = true;
+            }
+          }
+          colHasData.push(hasAny);
+          if (hasAny) populatedCols++;
+        }
+
+        const combinedNz =
+          hmState.side === 'bid'
+            ? nonZeroBid
+            : hmState.side === 'ask'
+              ? nonZeroAsk
+              : nonZeroBid.concat(nonZeroAsk);
+        combinedNz.sort((a, b) => a - b);
+
+        // Use p98.5 so mega outlier spikes do not wash out normal walls
+        const intensityCap = combinedNz.length ? Math.max(1e-9, computePercentile(combinedNz, 98.5)) : 1;
+
+        // Detect median time step (colMs) and price step (rowStep) from real data
+        const timeDeltas = [];
+        for (let k = 1; k < filteredTimeIndices.length; k++) {
+          const d = tsList[filteredTimeIndices[k]] - tsList[filteredTimeIndices[k - 1]];
+          if (d > 0) timeDeltas.push(d);
+        }
+        timeDeltas.sort((a, b) => a - b);
+        const colMs = isNum(ds.col_ms) && ds.col_ms > 0
+          ? ds.col_ms
+          : timeDeltas.length
+            ? timeDeltas[Math.floor(timeDeltas.length / 2)]
+            : 4 * 3600 * 1000;
+
+        const priceDeltas = [];
+        for (let j = 1; j < priceIndicesAsc.length; j++) {
+          const d = priceIndicesAsc[j].p - priceIndicesAsc[j - 1].p;
+          if (d > 0) priceDeltas.push(d);
+        }
+        priceDeltas.sort((a, b) => a - b);
+        const rowStep = isNum(ds.row_step) && ds.row_step > 0
+          ? ds.row_step
+          : priceDeltas.length
+            ? priceDeltas[Math.floor(priceDeltas.length / 2)]
+            : 500;
+
+        const minP = priceIndicesAsc[0].p;
+        const maxP = priceIndicesAsc[priceIndicesAsc.length - 1].p;
+        const actualCoveredHours = (latestMs - earliestMs) / 3600000;
+        const stepHours = colMs / 3600000;
+
+        document.getElementById('hmTimeSpan').textContent =
+          `${fmtUtcShort(firstSelMs)} → ${fmtUtcShort(latestMs)} (${filteredTimeIndices.length} 帧 / 间隔 ${stepHours}h)`;
+        document.getElementById('hmPriceSpan').textContent =
+          `${fmtPrice(minP)} ~ ${fmtPrice(maxP)} (共 ${priceIndicesAsc.length} 档 · 步长 ${fmtPrice(rowStep)})`;
+
+        const venuesArr = Array.isArray(ds.venues) ? ds.venues : [];
+        document.getElementById('hmVenuesInfo').textContent =
+          venueKey === 'all'
+            ? `全部汇总 (${venuesArr.length} 家: ${venuesArr.join(', ')})`
+            : `${formatVenueName(venueKey)} (独立数据源)`;
+
+        const notes = [];
+        if (!meta.per_venue_supported) {
+          notes.push('当前 API 仅提供聚合矩阵，暂不支持单交易所拆分。');
+        }
+        if (actualCoveredHours + 4 < hmState.rangeHours) {
+          notes.push(`真实历史覆盖共约 ${(actualCoveredHours / 24).toFixed(1)} 天，已按现有数据展示。`);
+        }
+        if (populatedCols < filteredTimeIndices.length) {
+          const emptyCount = filteredTimeIndices.length - populatedCols;
+          notes.push(`${formatVenueName(venueKey)} 在所选区间内有 ${emptyCount}/${filteredTimeIndices.length} 个时段无历史挂单数据（以斜线空档标示）。`);
+        }
+        if (noteEl) noteEl.textContent = notes.join(' · ');
+
+        hmState.view = {
+          ds,
+          meta,
+          venueKey,
+          order,
+          bidMat,
+          askMat,
+          midArr,
+          tsList,
+          filteredTimeIndices,
+          colHasData,
+          priceIndicesAsc,
+          minTs: firstSelMs,
+          maxTs: latestMs,
+          colMs,
+          minP,
+          maxP,
+          rowStep,
+          intensityCap,
+          unitConfirmed,
+          unitLabel,
+        };
+        hmState.offscreenKey = '';
+        setHeatmapEmpty(false);
+        drawFrame();
+      }
+
+      function computeLayout(width, height) {
+        const pad = { left: 16, right: 80, top: 18, bottom: 32 };
+        return {
+          width,
+          height,
+          pad,
+          plotW: Math.max(120, width - pad.left - pad.right),
+          plotH: Math.max(120, height - pad.top - pad.bottom),
+        };
+      }
+
+      function renderOffscreenBase(view, layout, dpr) {
+        const key = `${layout.width}x${layout.height}x${dpr}|${view.venueKey}|${hmState.rangeHours}|${hmState.side}|${view.intensityCap}`;
+        if (hmState.offscreenKey === key) return;
+
+        const off = hmState.offscreen;
+        off.width = Math.round(layout.width * dpr);
+        off.height = Math.round(layout.height * dpr);
+        const ctx = off.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        const { pad, plotW, plotH } = layout;
+        ctx.fillStyle = '#070b13';
+        ctx.fillRect(0, 0, layout.width, layout.height);
+
+        const domainMinTs = view.minTs - view.colMs * 0.5;
+        const domainMaxTs = view.maxTs + view.colMs * 0.5;
+        const totalTsSpan = Math.max(1, domainMaxTs - domainMinTs);
+
+        const domainMinP = view.minP - view.rowStep * 0.5;
+        const domainMaxP = view.maxP + view.rowStep * 0.5;
+        const totalPSpan = Math.max(1, domainMaxP - domainMinP);
+
+        const xOfTs = (ms) => pad.left + ((ms - domainMinTs) / totalTsSpan) * plotW;
+        const yOfPrice = (p) => pad.top + ((domainMaxP - p) / totalPSpan) * plotH;
+
+        const rawColW = (view.colMs / totalTsSpan) * plotW;
+        const cellW = Math.max(1.5, rawColW + 0.35);
+        const rawCellH = (view.rowStep / totalPSpan) * plotH;
+        const cellH = Math.max(1.5, rawCellH + 0.35);
+
+        // Draw subtle missing-interval hatching pattern
+        const hatchCanvas = document.createElement('canvas');
+        hatchCanvas.width = 8;
+        hatchCanvas.height = 8;
+        const hctx = hatchCanvas.getContext('2d');
+        hctx.fillStyle = '#090e19';
+        hctx.fillRect(0, 0, 8, 8);
+        hctx.strokeStyle = 'rgba(51, 65, 85, 0.28)';
+        hctx.lineWidth = 1;
+        hctx.beginPath();
+        hctx.moveTo(0, 8);
+        hctx.lineTo(8, 0);
+        hctx.stroke();
+        const hatchPat = ctx.createPattern(hatchCanvas, 'repeat');
+
+        // Fill plot background with hatch first for explicit missing time gap visibility
+        if (hatchPat) {
+          ctx.fillStyle = hatchPat;
+          ctx.fillRect(pad.left, pad.top, plotW, plotH);
+        }
+
+        // Paint dark clean base inside populated time columns so populated empty cells show solid background
+        for (let k = 0; k < view.filteredTimeIndices.length; k++) {
+          if (!view.colHasData[k]) continue;
+          const ms = view.tsList[view.filteredTimeIndices[k]];
+          const x = xOfTs(ms - view.colMs * 0.5);
+          ctx.fillStyle = '#090d16';
+          ctx.fillRect(x, pad.top, cellW, plotH);
+        }
+
+        // Horizontal price grid lines & right-axis labels (~7 ticks)
+        const targetTicks = 7;
+        const tickEvery = Math.max(1, Math.round(view.priceIndicesAsc.length / targetTicks));
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        for (let j = 0; j < view.priceIndicesAsc.length; j++) {
+          if (j % tickEvery !== 0 && j !== 0 && j !== view.priceIndicesAsc.length - 1) continue;
+          const p = view.priceIndicesAsc[j].p;
+          const y = yOfPrice(p);
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(pad.left + plotW, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(fmtPrice(p), pad.left + plotW + 8, y);
+        }
+
+        // Paint Bid / Ask Heatmap cells
+        const side = hmState.side;
+        const cap = view.intensityCap;
+        for (let k = 0; k < view.filteredTimeIndices.length; k++) {
+          const ti = view.filteredTimeIndices[k];
+          if (!view.colHasData[k]) continue;
+          const ms = view.tsList[ti];
+          const x = xOfTs(ms - view.colMs * 0.5);
+
+          for (let j = 0; j < view.priceIndicesAsc.length; j++) {
+            const { p, idx: pi } = view.priceIndicesAsc[j];
+            const yTop = yOfPrice(p + view.rowStep * 0.5);
+
+            const rawB = side !== 'ask' ? getCell(view.bidMat, view.order, ti, pi) : 0;
+            const rawA = side !== 'bid' ? getCell(view.askMat, view.order, ti, pi) : 0;
+            const b = isNum(rawB) && rawB > 0 ? rawB : 0;
+            const a = isNum(rawA) && rawA > 0 ? rawA : 0;
+
+            if (b === 0 && a === 0) continue;
+
+            if (side === 'bid' || (side === 'both' && b > 0 && a === 0)) {
+              const col = bidRgba(b / cap);
+              if (col) {
+                ctx.fillStyle = col;
+                ctx.fillRect(x, yTop, cellW, cellH);
+              }
+            } else if (side === 'ask' || (side === 'both' && a > 0 && b === 0)) {
+              const col = askRgba(a / cap);
+              if (col) {
+                ctx.fillStyle = col;
+                ctx.fillRect(x, yTop, cellW, cellH);
+              }
+            } else {
+              // Both Bid & Ask present at same price level inside 4h bucket
+              if (cellH >= 4) {
+                const halfH = cellH * 0.5;
+                const aCol = askRgba(a / cap);
+                const bCol = bidRgba(b / cap);
+                if (aCol) {
+                  ctx.fillStyle = aCol;
+                  ctx.fillRect(x, yTop, cellW, halfH);
+                }
+                if (bCol) {
+                  ctx.fillStyle = bCol;
+                  ctx.fillRect(x, yTop + halfH, cellW, cellH - halfH);
+                }
+              } else {
+                const col = b >= a ? bidRgba(b / cap) : askRgba(a / cap);
+                if (col) {
+                  ctx.fillStyle = col;
+                  ctx.fillRect(x, yTop, cellW, cellH);
+                }
+              }
+            }
+          }
+        }
+
+        // Optional mid-price trajectory from Blockmetric heatmap.mid (only contiguous non-null values)
+        if (view.midArr) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
+          ctx.lineWidth = 1.3;
+          ctx.beginPath();
+          let started = false;
+          for (let k = 0; k < view.filteredTimeIndices.length; k++) {
+            const ti = view.filteredTimeIndices[k];
+            const m = view.midArr[ti];
+            if (!isNum(m)) {
+              started = false;
+              continue;
+            }
+            const x = xOfTs(view.tsList[ti]);
+            const y = yOfPrice(m);
+            if (y < pad.top - 2 || y > pad.top + plotH + 2) {
+              started = false;
+              continue;
+            }
+            if (!started) {
+              ctx.moveTo(x, y);
+              started = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // X-axis vertical grid & time ticks (~6 ticks)
+        const xTicks = Math.min(6, Math.max(2, Math.floor(plotW / 120)));
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i <= xTicks; i++) {
+          const frac = i / xTicks;
+          const ms = domainMinTs + frac * totalTsSpan;
+          const x = pad.left + frac * plotW;
+          ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, pad.top);
+          ctx.lineTo(x, pad.top + plotH);
+          ctx.stroke();
+
+          if (i > 0 && i < xTicks) {
+            const d = new Date(ms);
+            const label = hmState.rangeHours <= 48
+              ? d.toISOString().slice(11, 16) + 'Z'
+              : d.toISOString().slice(5, 10) + ' ' + d.toISOString().slice(11, 13) + 'h';
+            ctx.fillText(label, x, pad.top + plotH + 8);
+          }
+        }
+
+        // Plot frame border
+        ctx.strokeStyle = '#1f2937';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(pad.left, pad.top, plotW, plotH);
+
+        hmState.offscreenKey = key;
+      }
+
+      function drawFrame() {
+        const view = hmState.view;
+        if (!view) return;
+
+        const rect = wrap.getBoundingClientRect();
+        const width = Math.max(300, Math.round(rect.width));
+        const height = Math.max(240, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
+          canvas.width = Math.round(width * dpr);
+          canvas.height = Math.round(height * dpr);
+        }
+
+        const layout = computeLayout(width, height);
+        renderOffscreenBase(view, layout, dpr);
+
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(hmState.offscreen, 0, 0);
+
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        const { pad, plotW, plotH } = layout;
+
+        const domainMinTs = view.minTs - view.colMs * 0.5;
+        const domainMaxTs = view.maxTs + view.colMs * 0.5;
+        const totalTsSpan = Math.max(1, domainMaxTs - domainMinTs);
+
+        const domainMinP = view.minP - view.rowStep * 0.5;
+        const domainMaxP = view.maxP + view.rowStep * 0.5;
+        const totalPSpan = Math.max(1, domainMaxP - domainMinP);
+        const yOfPrice = (p) => pad.top + ((domainMaxP - p) / totalPSpan) * plotH;
+
+        // Current market price reference line (from main BTC price card)
+        const liveP = hmState.livePriceUsd;
+        if (isNum(liveP)) {
+          if (liveP >= domainMinP && liveP <= domainMaxP) {
+            const py = yOfPrice(liveP);
+            ctx.save();
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.moveTo(pad.left, py);
+            ctx.lineTo(pad.left + plotW, py);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            // Right-axis price pill
+            const tagW = 74;
+            const tagH = 18;
+            const tagX = pad.left + plotW + 3;
+            const tagY = Math.min(Math.max(py - tagH / 2, pad.top), pad.top + plotH - tagH);
+            ctx.fillStyle = '#d97706';
+            ctx.fillRect(tagX, tagY, tagW, tagH);
+            ctx.fillStyle = '#090d16';
+            ctx.font = 'bold 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(fmtPrice(Math.round(liveP)), tagX + tagW / 2, tagY + tagH / 2 + 0.5);
+            ctx.restore();
+          } else {
+            ctx.save();
+            ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
+            const msg = `当前现价 ${fmtPrice(liveP)} 超出价格档位范围`;
+            ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+            const tw = ctx.measureText(msg).width + 16;
+            ctx.fillRect(pad.left + plotW - tw - 8, pad.top + 8, tw, 22);
+            ctx.strokeRect(pad.left + plotW - tw - 8, pad.top + 8, tw, 22);
+            ctx.fillStyle = '#fbbf24';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(msg, pad.left + plotW - tw / 2 - 8, pad.top + 19);
+            ctx.restore();
+          }
+        }
+
+        // Crosshair overlay on hover
+        const hv = hmState.hover;
+        if (hv && hv.x >= pad.left && hv.x <= pad.left + plotW && hv.y >= pad.top && hv.y <= pad.top + plotH) {
+          ctx.save();
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hv.snapX, pad.top);
+          ctx.lineTo(hv.snapX, pad.top + plotH);
+          ctx.moveTo(pad.left, hv.snapY);
+          ctx.lineTo(pad.left + plotW, hv.snapY);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+
+      function handlePointerMove(clientX, clientY) {
+        const view = hmState.view;
+        if (!view) return;
+        const rect = wrap.getBoundingClientRect();
+        const x = clientX - rect.left;
+        const y = clientY - rect.top;
+        const layout = computeLayout(rect.width, rect.height);
+        const { pad, plotW, plotH } = layout;
+
+        if (x < pad.left || x > pad.left + plotW || y < pad.top || y > pad.top + plotH) {
+          hideHover();
+          return;
+        }
+
+        const domainMinTs = view.minTs - view.colMs * 0.5;
+        const domainMaxTs = view.maxTs + view.colMs * 0.5;
+        const totalTsSpan = Math.max(1, domainMaxTs - domainMinTs);
+
+        const domainMinP = view.minP - view.rowStep * 0.5;
+        const domainMaxP = view.maxP + view.rowStep * 0.5;
+        const totalPSpan = Math.max(1, domainMaxP - domainMinP);
+
+        const hoverTs = domainMinTs + ((x - pad.left) / plotW) * totalTsSpan;
+        const hoverPrice = domainMaxP - ((y - pad.top) / plotH) * totalPSpan;
+
+        // Nearest real timestamp within 0.75 * colMs
+        let bestK = -1;
+        let bestTsDist = Infinity;
+        for (let k = 0; k < view.filteredTimeIndices.length; k++) {
+          const ts = view.tsList[view.filteredTimeIndices[k]];
+          const d = Math.abs(ts - hoverTs);
+          if (d < bestTsDist) {
+            bestTsDist = d;
+            bestK = k;
+          }
+        }
+
+        // Nearest price level
+        let bestJ = 0;
+        let bestPDist = Infinity;
+        for (let j = 0; j < view.priceIndicesAsc.length; j++) {
+          const d = Math.abs(view.priceIndicesAsc[j].p - hoverPrice);
+          if (d < bestPDist) {
+            bestPDist = d;
+            bestJ = j;
+          }
+        }
+
+        const pObj = view.priceIndicesAsc[bestJ];
+        const snapY = pad.top + ((domainMaxP - pObj.p) / totalPSpan) * plotH;
+
+        const isGapTime = bestK === -1 || bestTsDist > view.colMs * 0.75;
+        let snapX = x;
+        let html = '';
+
+        if (isGapTime) {
+          html = `
+            <div class="hm-tt-head num">${fmtUtcShort(hoverTs)} (缺失区间)</div>
+            <div class="hm-tt-row"><span class="hm-tt-lbl">BTC 价格档位</span><span class="num">${fmtPrice(pObj.p)}</span></div>
+            <div class="hm-tt-row"><span class="hm-tt-lbl">状态</span><span class="muted">该时段暂无历史数据</span></div>
+          `;
+        } else {
+          const ti = view.filteredTimeIndices[bestK];
+          const realMs = view.tsList[ti];
+          snapX = pad.left + ((realMs - domainMinTs) / totalTsSpan) * plotW;
+
+          const bRaw = getCell(view.bidMat, view.order, ti, pObj.idx);
+          const aRaw = getCell(view.askMat, view.order, ti, pObj.idx);
+          const hasDataCol = view.colHasData[bestK];
+          const diff = isNum(bRaw) && isNum(aRaw) ? bRaw - aRaw : null;
+          const midVal = view.midArr ? view.midArr[ti] : null;
+          const diffCls = !isNum(diff) || diff === 0 ? 'muted' : diff > 0 ? 'pos' : 'neg';
+
+          html = `
+            <div class="hm-tt-head num">${fmtUtcShort(realMs)}<br><span class="muted" style="font-weight:400;font-size:11px;">北京时间 ${fmtBjtShort(realMs)}</span></div>
+            <div class="hm-tt-row"><span class="hm-tt-lbl">BTC 价格档位</span><span class="num" style="font-weight:700;">${fmtPrice(pObj.p)}</span></div>
+            ${isNum(midVal) ? `<div class="hm-tt-row"><span class="hm-tt-lbl">该时刻 Mid 均价</span><span class="num">${fmtPrice(midVal)}</span></div>` : ''}
+            ${!hasDataCol ? `<div class="hm-tt-row"><span class="hm-tt-lbl">数据状态</span><span style="color:var(--amber);">该交易所此时段无挂单记录</span></div>` : ''}
+            <div class="hm-tt-row"><span class="hm-tt-lbl">Bid 买单流动性</span><span class="num pos">${fmtLiquidity(bRaw, view.unitConfirmed, view.unitLabel)}</span></div>
+            <div class="hm-tt-row"><span class="hm-tt-lbl">Ask 卖单流动性</span><span class="num neg">${fmtLiquidity(aRaw, view.unitConfirmed, view.unitLabel)}</span></div>
+            <div class="hm-tt-row"><span class="hm-tt-lbl">买卖盘差值 (Bid−Ask)</span><span class="num ${diffCls}">${isNum(diff) ? (diff > 0 ? '+' : '') + fmtLiquidityCompact(diff, view.unitConfirmed, view.unitLabel) : '--'}</span></div>
+          `;
+        }
+
+        hmState.hover = { x, y, snapX, snapY };
+        tooltip.innerHTML = html;
+        tooltip.style.display = 'block';
+
+        const ttW = tooltip.offsetWidth || 240;
+        const ttH = tooltip.offsetHeight || 130;
+        const left = x + 16 + ttW > rect.width ? Math.max(8, x - ttW - 14) : x + 16;
+        const top = y + 14 + ttH > rect.height ? Math.max(8, y - ttH - 12) : y + 14;
+        tooltip.style.left = `${left}px`;
+        tooltip.style.top = `${top}px`;
+
+        drawFrame();
+      }
+
+      function hideHover() {
+        hmState.hover = null;
+        if (tooltip) tooltip.style.display = 'none';
+        if (hmState.view) drawFrame();
+      }
+
+      async function loadHeatmapData() {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 15000);
+        try {
+          const resp = await fetch(`./data/orderbook_heatmap.json?t=${Date.now()}`, {
+            cache: 'no-store',
+            signal: ctrl.signal,
+          });
+          if (!resp.ok) {
+            throw new Error(`HTTP ${resp.status}`);
+          }
+          const doc = await resp.json();
+          hmState.doc = doc;
+          renderVenueButtons(doc.metadata || {}, doc.venues_data || {});
+          prepareView();
+        } catch (err) {
+          if (!hmState.doc) {
+            const statusPill = document.getElementById('hmStatusPill');
+            if (statusPill) {
+              statusPill.className = 'pill err';
+              statusPill.innerHTML = '<span class="dot"></span><span>加载失败</span>';
+            }
+            setHeatmapEmpty(true, `读取 data/orderbook_heatmap.json 失败：${err.message}`);
+          } else {
+            const warnEl = document.getElementById('hmWarnBanner');
+            if (warnEl) {
+              warnEl.textContent = `最新热力图拉取失败（${err.message}），继续展示上次有效快照。`;
+              warnEl.classList.add('visible');
+            }
+          }
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      // Bind interactive controls
+      document.getElementById('hmVenue')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-val]');
+        if (!btn) return;
+        document.querySelectorAll('#hmVenue button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        hmState.venue = btn.dataset.val;
+        prepareView();
+      });
+
+      document.getElementById('hmSide')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-val]');
+        if (!btn) return;
+        document.querySelectorAll('#hmSide button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        hmState.side = btn.dataset.val;
+        prepareView();
+      });
+
+      document.getElementById('hmRange')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-val]');
+        if (!btn) return;
+        document.querySelectorAll('#hmRange button').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        hmState.rangeHours = Number(btn.dataset.val) || 720;
+        prepareView();
+      });
+
+      canvas.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
+      canvas.addEventListener('mouseleave', hideHover);
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      if (typeof ResizeObserver === 'function') {
+        new ResizeObserver(() => {
+          if (hmState.view) drawFrame();
+        }).observe(wrap);
+      } else {
+        window.addEventListener('resize', () => {
+          if (hmState.view) drawFrame();
+        });
+      }
+
+      // Passively observe main BTC latest price card (no extra API request)
+      const kpiPriceEl = document.getElementById('kpiPriceVal');
+      if (kpiPriceEl && typeof MutationObserver === 'function') {
+        new MutationObserver(() => syncLivePrice(true)).observe(kpiPriceEl, {
+          childList: true,
+          characterData: true,
+          subtree: true,
+        });
+      }
+      syncLivePrice(false);
+
+      // Passively refresh alongside manual refresh button + independent 5-minute interval
+      document.getElementById('refreshBtn')?.addEventListener('click', () => loadHeatmapData());
+      setInterval(() => loadHeatmapData(), REFRESH_INTERVAL_SEC * 1000);
+
+      loadHeatmapData();
     })();
   </script>
 </body>
