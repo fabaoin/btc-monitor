@@ -591,6 +591,118 @@
       margin-bottom: 20px;
     }
 
+    .hm-section.hm-collapsed .hm-body {
+      display: none;
+    }
+
+    .hm-header-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hm-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 12px;
+      padding: 8px 10px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+    }
+
+    .hm-tool-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .hm-tool-label {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-right: 2px;
+      white-space: nowrap;
+    }
+
+    .btn-mini {
+      appearance: none;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-surface-2);
+      color: var(--text-secondary);
+      padding: 4px 8px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.15s, color 0.15s, border-color 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-mini:hover {
+      background: var(--bg-hover);
+      color: var(--text-primary);
+      border-color: #475569;
+    }
+
+    .btn-mini.active {
+      background: rgba(56, 189, 248, 0.16);
+      color: var(--cyan);
+      border-color: rgba(56, 189, 248, 0.45);
+    }
+
+    .hm-hint-bar {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 6px 14px;
+    }
+
+    .hm-kpi-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .hm-mini-card {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 9px 12px;
+      min-width: 0;
+    }
+
+    .hm-mini-lbl {
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .hm-mini-val {
+      font-size: 15px;
+      font-weight: 700;
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .hm-mini-sub {
+      font-size: 11px;
+      color: var(--text-muted);
+      margin-top: 1px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
     .hm-warn-banner {
       display: none;
       padding: 9px 12px;
@@ -603,6 +715,172 @@
 
     .hm-warn-banner.visible {
       display: block;
+    }
+
+    .hm-body {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hm-main-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 295px;
+      gap: 12px;
+      align-items: stretch;
+    }
+
+    .hm-main-grid.walls-hidden {
+      grid-template-columns: 1fr;
+    }
+
+    .hm-main-grid.walls-hidden .hm-walls-panel {
+      display: none;
+    }
+
+    .hm-chart-col {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .hm-canvas-wrap {
+      position: relative;
+      height: 480px;
+      min-height: 220px;
+      max-height: 820px;
+      width: 100%;
+      background: #070b13;
+      border: 1px solid var(--border);
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      overflow: hidden;
+      user-select: none;
+    }
+
+    #hmCanvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: grab;
+      touch-action: none;
+    }
+
+    .hm-resize-handle {
+      height: 14px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px;
+      cursor: ns-resize;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+      touch-action: none;
+    }
+
+    .hm-resize-handle:hover {
+      background: var(--bg-hover);
+      border-color: var(--border-strong);
+    }
+
+    .hm-resize-grip {
+      width: 44px;
+      height: 3px;
+      border-radius: 99px;
+      background: var(--border-strong);
+    }
+
+    .hm-walls-panel {
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      min-height: 320px;
+      max-height: 500px;
+    }
+
+    .hm-walls-head {
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 700;
+    }
+
+    .hm-walls-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .hm-wall-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: 74px 66px 52px 1fr;
+      align-items: center;
+      gap: 4px;
+      padding: 5px 7px;
+      border-radius: 5px;
+      font-size: 11px;
+      cursor: pointer;
+      overflow: hidden;
+      border: 1px solid transparent;
+    }
+
+    .hm-wall-row:hover {
+      border-color: var(--border-strong);
+      background: rgba(30, 41, 59, 0.55);
+    }
+
+    .hm-wall-row.focused {
+      border-color: var(--amber);
+      background: rgba(245, 158, 11, 0.12);
+    }
+
+    .hm-wall-fill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      right: 0;
+      pointer-events: none;
+      opacity: 0.16;
+    }
+
+    .hm-wall-fill.ask { background: var(--red); }
+    .hm-wall-fill.bid { background: var(--green); }
+
+    .hm-wall-divider {
+      margin: 4px 2px;
+      padding: 4px 8px;
+      border-radius: 5px;
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      color: #fbbf24;
+      font-size: 11px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .hm-bottom-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 16px;
+      padding: 7px 12px;
+      background: var(--bg-base);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      align-items: center;
     }
 
     .hm-legend-strip {
@@ -665,30 +943,12 @@
       );
     }
 
-    .hm-canvas-wrap {
-      position: relative;
-      height: 460px;
-      width: 100%;
-      background: #070b13;
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      overflow: hidden;
-    }
-
-    #hmCanvas {
-      display: block;
-      width: 100%;
-      height: 100%;
-      cursor: crosshair;
-      touch-action: none;
-    }
-
     .hm-tooltip {
       position: absolute;
       pointer-events: none;
       display: none;
-      min-width: 220px;
-      max-width: 280px;
+      min-width: 230px;
+      max-width: 295px;
       padding: 10px 12px;
       background: rgba(15, 23, 42, 0.96);
       border: 1px solid var(--border-strong);
@@ -721,9 +981,24 @@
       color: var(--text-secondary);
     }
 
+    @media (max-width: 1120px) {
+      .hm-main-grid {
+        grid-template-columns: 1fr;
+      }
+      .hm-walls-panel {
+        max-height: 290px;
+      }
+      .hm-kpi-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
     @media (max-width: 780px) {
       .hm-canvas-wrap {
         height: 360px;
+      }
+      .hm-kpi-strip {
+        grid-template-columns: 1fr;
       }
     }
   </style>
@@ -940,50 +1215,133 @@
             <span id="hmStatusPill" class="pill"><span class="dot"></span><span>加载中...</span></span>
             <span id="hmUnitBadge" class="kpi-tag">单位: --</span>
           </h2>
-          <div class="panel-subtitle" id="hmSubtitle">多交易所挂单深度流动性历史热力矩阵（支持 Bid / Ask 墙与时间演变观察）</div>
+          <div class="panel-subtitle" id="hmSubtitle">交互式订单簿深度热力终端 · K线叠层 · 活跃挂单墙追踪（支持价格轴拖拽缩放、画布平移与区域伸缩）</div>
         </div>
-        <div class="controls">
-          <div class="seg" id="hmVenue" aria-label="交易所筛选"></div>
-          <div class="seg" id="hmSide" aria-label="买卖盘显示">
-            <button type="button" data-val="both" class="active">买卖盘同显</button>
-            <button type="button" data-val="bid">只看买盘 Bid</button>
-            <button type="button" data-val="ask">只看卖盘 Ask</button>
+        <div class="hm-header-right">
+          <div class="controls">
+            <div class="seg" id="hmVenue" aria-label="交易所筛选"></div>
+            <div class="seg" id="hmSide" aria-label="买卖盘显示">
+              <button type="button" data-val="both" class="active">买卖盘同显</button>
+              <button type="button" data-val="bid">只看买盘 Bid</button>
+              <button type="button" data-val="ask">只看卖盘 Ask</button>
+            </div>
+            <div class="seg" id="hmRange" aria-label="时间范围">
+              <button type="button" data-val="24">24小时</button>
+              <button type="button" data-val="72">3天</button>
+              <button type="button" data-val="168">7天</button>
+              <button type="button" data-val="336">14天</button>
+              <button type="button" data-val="720" class="active">30天</button>
+            </div>
           </div>
-          <div class="seg" id="hmRange" aria-label="时间范围">
-            <button type="button" data-val="24">24小时</button>
-            <button type="button" data-val="72">3天</button>
-            <button type="button" data-val="168">7天</button>
-            <button type="button" data-val="336">14天</button>
-            <button type="button" data-val="720" class="active">30天</button>
+          <button type="button" class="btn-mini" id="hmCollapseBtn">收起图表</button>
+        </div>
+      </div>
+
+      <div class="hm-body" id="hmBody">
+        <div class="hm-toolbar">
+          <div class="hm-tool-group">
+            <span class="hm-tool-label">价格聚焦:</span>
+            <div class="seg" id="hmPricePreset" aria-label="价格范围聚焦">
+              <button type="button" data-val="auto" class="active">自动聚焦</button>
+              <button type="button" data-val="5">±5%</button>
+              <button type="button" data-val="10">±10%</button>
+              <button type="button" data-val="20">±20%</button>
+              <button type="button" data-val="all">全部档位</button>
+            </div>
+          </div>
+          <div class="hm-tool-group">
+            <span class="hm-tool-label">视图缩放:</span>
+            <button type="button" class="btn-mini" id="hmZoomYIn" title="拉伸价格轴 (放大)">价格 +</button>
+            <button type="button" class="btn-mini" id="hmZoomYOut" title="收缩价格轴 (缩小)">价格 −</button>
+            <button type="button" class="btn-mini" id="hmZoomXIn" title="放大时间轴">时间 +</button>
+            <button type="button" class="btn-mini" id="hmZoomXOut" title="缩小时间轴">时间 −</button>
+            <button type="button" class="btn-mini" id="hmResetView">重置视图</button>
+          </div>
+          <div class="hm-tool-group">
+            <span class="hm-tool-label">叠层/图区:</span>
+            <button type="button" class="btn-mini active" id="hmToggleCandles">K线</button>
+            <button type="button" class="btn-mini active" id="hmToggleWallsLines">挂单墙线</button>
+            <button type="button" class="btn-mini active" id="hmToggleWallsPanel">挂单墙侧栏</button>
+            <div class="seg" id="hmSizeSeg" aria-label="图区高度">
+              <button type="button" data-val="320">紧凑</button>
+              <button type="button" data-val="480" class="active">标准</button>
+              <button type="button" data-val="660">展开</button>
+            </div>
           </div>
         </div>
-      </div>
 
-      <div id="hmWarnBanner" class="hm-warn-banner" role="status"></div>
-
-      <div class="meta-strip" id="hmMetaStrip">
-        <span>最近成功更新: <strong class="num" id="hmLastSuccess">--</strong></span>
-        <span>时间覆盖: <strong class="num" id="hmTimeSpan">--</strong></span>
-        <span>价格档位: <strong class="num" id="hmPriceSpan">--</strong></span>
-        <span>数据源交易所: <strong class="num" id="hmVenuesInfo">--</strong></span>
-      </div>
-
-      <div class="hm-legend-strip">
-        <div class="hm-legend-left">
-          <span class="legend-chip"><span class="hm-grad hm-grad-bid"></span><span>买单流动性 Bid（低 → 大额挂单墙）</span></span>
-          <span class="legend-chip"><span class="hm-grad hm-grad-ask"></span><span>卖单流动性 Ask（低 → 大额挂单墙）</span></span>
-          <span class="legend-chip"><span class="hm-swatch-price"></span><span class="num" id="hmLivePriceLegend">当前市场价格参考线: --</span></span>
-          <span class="legend-chip"><span class="hm-swatch-gap"></span><span>无挂单 / 缺失区间</span></span>
+        <div class="hm-hint-bar">
+          <span>操作提示：右侧价格栏上下拖拽或滚轮可拉伸/收缩价位；底部时间轴左右拖拽或滚轮可缩放时间；画布内拖拽可平移（Ctrl/⌘+滚轮同步缩放）；双击任意坐标轴或画布可重置；底部抓手可拖拽调整图区高度。</span>
+          <span class="num" id="hmZoomBadge">视口: 自动聚焦</span>
         </div>
-        <span class="muted num" id="hmAttribution">Data by Blockmetric</span>
-      </div>
 
-      <div class="inline-note" id="hmNote"></div>
+        <div id="hmWarnBanner" class="hm-warn-banner" role="status"></div>
 
-      <div class="hm-canvas-wrap" id="hmCanvasWrap">
-        <canvas id="hmCanvas"></canvas>
-        <div class="hm-tooltip" id="hmTooltip"></div>
-        <div class="chart-empty" id="emptyHeatmap">正在加载订单簿热力图数据...</div>
+        <!-- 4 Real Data Summary Cards -->
+        <div class="hm-kpi-strip" id="hmKpiStrip">
+          <div class="hm-mini-card">
+            <div class="hm-mini-lbl"><span>最大买单墙 (Bid)</span><span class="num muted" id="hmMaxBidTag">--</span></div>
+            <div class="hm-mini-val num pos" id="hmMaxBidVal">--</div>
+            <div class="hm-mini-sub num" id="hmMaxBidSub">--</div>
+          </div>
+          <div class="hm-mini-card">
+            <div class="hm-mini-lbl"><span>最大卖单墙 (Ask)</span><span class="num muted" id="hmMaxAskTag">--</span></div>
+            <div class="hm-mini-val num neg" id="hmMaxAskVal">--</div>
+            <div class="hm-mini-sub num" id="hmMaxAskSub">--</div>
+          </div>
+          <div class="hm-mini-card">
+            <div class="hm-mini-lbl"><span>±1% / ±2% 盘口深度</span><span class="num muted" id="hmDepthTag">--</span></div>
+            <div class="hm-mini-val num" id="hmDepthVal">--</div>
+            <div class="hm-mini-sub num" id="hmDepthSub">--</div>
+          </div>
+          <div class="hm-mini-card">
+            <div class="hm-mini-lbl"><span>活跃大额挂单墙</span><span class="num muted" id="hmWallsCountTag">--</span></div>
+            <div class="hm-mini-val num" id="hmWallsCountVal">--</div>
+            <div class="hm-mini-sub num" id="hmWallsCountSub">--</div>
+          </div>
+        </div>
+
+        <div class="meta-strip" id="hmMetaStrip">
+          <span>最近成功更新: <strong class="num" id="hmLastSuccess">--</strong></span>
+          <span>时间覆盖: <strong class="num" id="hmTimeSpan">--</strong></span>
+          <span>价格档位: <strong class="num" id="hmPriceSpan">--</strong></span>
+          <span>数据源交易所: <strong class="num" id="hmVenuesInfo">--</strong></span>
+        </div>
+
+        <div class="hm-legend-strip">
+          <div class="hm-legend-left">
+            <span class="legend-chip"><span class="hm-grad hm-grad-bid"></span><span>买单流动性 Bid</span></span>
+            <span class="legend-chip"><span class="hm-grad hm-grad-ask"></span><span>卖单流动性 Ask</span></span>
+            <span class="legend-chip"><span class="hm-swatch-price"></span><span class="num" id="hmLivePriceLegend">当前市场价格参考线: --</span></span>
+            <span class="legend-chip"><span class="hm-swatch-gap"></span><span>无挂单 / 缺失区间</span></span>
+          </div>
+          <span class="muted num" id="hmAttribution">Data by Blockmetric</span>
+        </div>
+
+        <div class="inline-note" id="hmNote"></div>
+
+        <div class="hm-main-grid" id="hmMainGrid">
+          <div class="hm-chart-col">
+            <div class="hm-canvas-wrap" id="hmCanvasWrap">
+              <canvas id="hmCanvas"></canvas>
+              <div class="hm-tooltip" id="hmTooltip"></div>
+              <div class="chart-empty" id="emptyHeatmap">正在加载订单簿热力图数据...</div>
+            </div>
+            <div class="hm-resize-handle" id="hmResizeHandle" title="上下拖拽调整热力图高度"><div class="hm-resize-grip"></div></div>
+          </div>
+
+          <aside class="hm-walls-panel" id="hmWallsPanel">
+            <div class="hm-walls-head">
+              <span id="hmWallsPanelTitle">挂单墙排行 (点击定位)</span>
+              <span class="num muted" id="hmWallsPanelCount">--</span>
+            </div>
+            <div class="hm-walls-list" id="hmWallsList">
+              <div class="muted" style="padding:14px;font-size:12px;">加载挂单墙数据中...</div>
+            </div>
+          </aside>
+        </div>
+
+        <div class="hm-bottom-bar num" id="hmBottomBar">移动鼠标至热力图查看精确时间、价位、Bid/Ask、差值及 K线数据。</div>
       </div>
     </section>
 
@@ -2831,7 +3189,7 @@
     })();
   </script>
 
-  <!-- Standalone Order Book Heatmap Module (Module 5) -->
+  <!-- Standalone Order Book Heatmap Module (Module 5 - Interactive Blockmetric Style) -->
   <script>
     (function () {
       'use strict';
@@ -2851,17 +3209,37 @@
         rangeHours: 720,
         venue: 'all',
         side: 'both',
+        pricePreset: 'auto',
+        showCandles: true,
+        showWallsLines: true,
+        showWallsPanel: true,
+        collapsed: false,
+        canvasHeight: 480,
         livePriceUsd: null,
+        highlightedWallPx: null,
         view: null,
+        vp: {
+          minTs: 0,
+          maxTs: 0,
+          minP: 0,
+          maxP: 0,
+          autoY: true,
+          autoX: true,
+        },
+        drag: null,
+        resizeDrag: null,
         offscreen: document.createElement('canvas'),
         offscreenKey: '',
         hover: null,
       };
 
+      const sectionEl = document.getElementById('orderbookHeatmapSection');
       const canvas = document.getElementById('hmCanvas');
       const wrap = document.getElementById('hmCanvasWrap');
       const tooltip = document.getElementById('hmTooltip');
       const emptyEl = document.getElementById('emptyHeatmap');
+      const mainGrid = document.getElementById('hmMainGrid');
+      const wallsPanel = document.getElementById('hmWallsPanel');
       if (!canvas || !wrap) return;
 
       function isNum(v) {
@@ -2887,6 +3265,12 @@
       function fmtPrice(p) {
         if (!isNum(p)) return '--';
         return '$' + p.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      }
+
+      function fmtPctDist(p, ref) {
+        if (!isNum(p) || !isNum(ref) || ref <= 0) return '';
+        const pct = ((p - ref) / ref) * 100;
+        return (pct >= 0 ? '+' : '') + pct.toFixed(2) + '%';
       }
 
       function fmtLiquidity(v, unitConfirmed, unitLabel) {
@@ -2919,7 +3303,7 @@
 
       function formatVenueName(v) {
         const key = String(v || '').toLowerCase();
-        return VENUE_LABELS[key] || (v.charAt(0).toUpperCase() + v.slice(1));
+        return VENUE_LABELS[key] || (v ? v.charAt(0).toUpperCase() + v.slice(1) : '--');
       }
 
       function readLivePriceFromKpi() {
@@ -2941,6 +3325,8 @@
             : '当前市场价格参考线: 待主行情加载';
         }
         if (shouldRedraw && nextPrice !== prevPrice && hmState.view) {
+          if (hmState.vp.autoY) applyPricePresetBounds();
+          updateSummaryAndWalls();
           drawFrame();
         }
       }
@@ -3052,6 +3438,293 @@
         return { dataset: doc.heatmap, meta, venueKey: 'all' };
       }
 
+      function getRefPrice(view) {
+        if (isNum(hmState.livePriceUsd)) return hmState.livePriceUsd;
+        if (view?.candles) {
+          for (let k = view.filteredTimeIndices.length - 1; k >= 0; k--) {
+            const c = view.candles.c?.[view.filteredTimeIndices[k]];
+            if (isNum(c)) return c;
+          }
+        }
+        if (view?.midArr) {
+          for (let k = view.filteredTimeIndices.length - 1; k >= 0; k--) {
+            const m = view.midArr[view.filteredTimeIndices[k]];
+            if (isNum(m)) return m;
+          }
+        }
+        return (view.minP + view.maxP) * 0.5;
+      }
+
+      function syncPricePresetUi(val) {
+        hmState.pricePreset = val;
+        document.querySelectorAll('#hmPricePreset button').forEach((b) => {
+          b.classList.toggle('active', b.dataset.val === String(val));
+        });
+      }
+
+      function applyPricePresetBounds() {
+        const view = hmState.view;
+        if (!view) return;
+        const fullMinP = view.minP - view.rowStep * 0.5;
+        const fullMaxP = view.maxP + view.rowStep * 0.5;
+        const fullSpan = fullMaxP - fullMinP;
+        const preset = hmState.pricePreset;
+
+        if (preset === 'all') {
+          hmState.vp.minP = fullMinP;
+          hmState.vp.maxP = fullMaxP;
+          hmState.vp.autoY = false;
+        } else if (preset === '5' || preset === '10' || preset === '20') {
+          const pct = Number(preset) / 100;
+          const ref = getRefPrice(view);
+          let lo = ref * (1 - pct);
+          let hi = ref * (1 + pct);
+          lo = Math.max(fullMinP, lo);
+          hi = Math.min(fullMaxP, hi);
+          if (hi - lo < view.rowStep * 4) {
+            lo = Math.max(fullMinP, ref - view.rowStep * 3);
+            hi = Math.min(fullMaxP, ref + view.rowStep * 3);
+          }
+          hmState.vp.minP = lo;
+          hmState.vp.maxP = hi;
+          hmState.vp.autoY = false;
+        } else {
+          // Auto Focus: wrap visible candle/mid high & low comfortably
+          let lo = Infinity;
+          let hi = -Infinity;
+          for (let k = 0; k < view.filteredTimeIndices.length; k++) {
+            const ti = view.filteredTimeIndices[k];
+            const cL = view.candles?.l?.[ti];
+            const cH = view.candles?.h?.[ti];
+            const m = view.midArr?.[ti];
+            if (isNum(cL) && cL >= view.minP * 0.8 && cL <= view.maxP * 1.2) lo = Math.min(lo, cL);
+            if (isNum(cH) && cH >= view.minP * 0.8 && cH <= view.maxP * 1.2) hi = Math.max(hi, cH);
+            if (isNum(m) && m >= view.minP * 0.8 && m <= view.maxP * 1.2) {
+              lo = Math.min(lo, m);
+              hi = Math.max(hi, m);
+            }
+          }
+          if (isNum(hmState.livePriceUsd) && hmState.livePriceUsd >= fullMinP && hmState.livePriceUsd <= fullMaxP) {
+            lo = Math.min(lo, hmState.livePriceUsd);
+            hi = Math.max(hi, hmState.livePriceUsd);
+          }
+          if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
+            hmState.vp.minP = fullMinP;
+            hmState.vp.maxP = fullMaxP;
+          } else {
+            const mid = (lo + hi) * 0.5;
+            const span = Math.max(hi - lo, view.rowStep * 6, mid * 0.14);
+            const padP = Math.max(view.rowStep * 3, span * 0.45);
+            let y0 = Math.max(fullMinP, lo - padP);
+            let y1 = Math.min(fullMaxP, hi + padP);
+            if (y1 - y0 > fullSpan * 0.96) {
+              y0 = fullMinP;
+              y1 = fullMaxP;
+            }
+            hmState.vp.minP = y0;
+            hmState.vp.maxP = y1;
+          }
+          hmState.vp.autoY = true;
+        }
+        updateViewportBadges();
+      }
+
+      function applyDefaultTimeBounds() {
+        const view = hmState.view;
+        if (!view) return;
+        hmState.vp.minTs = view.minTs - view.colMs * 0.5;
+        hmState.vp.maxTs = view.maxTs + view.colMs * 0.5;
+        hmState.vp.autoX = true;
+        updateViewportBadges();
+      }
+
+      function resetViewport() {
+        hmState.highlightedWallPx = null;
+        syncPricePresetUi('auto');
+        applyDefaultTimeBounds();
+        applyPricePresetBounds();
+        updateSummaryAndWalls();
+        drawFrame();
+      }
+
+      function updateViewportBadges() {
+        const badge = document.getElementById('hmZoomBadge');
+        const spanEl = document.getElementById('hmPriceSpan');
+        const view = hmState.view;
+        if (!view) return;
+        const vp = hmState.vp;
+        const fullMinP = view.minP - view.rowStep * 0.5;
+        const fullMaxP = view.maxP + view.rowStep * 0.5;
+        const pPct = Math.round(((vp.maxP - vp.minP) / Math.max(1, fullMaxP - fullMinP)) * 100);
+        const fullTs = view.maxTs - view.minTs + view.colMs;
+        const tPct = Math.round(((vp.maxTs - vp.minTs) / Math.max(1, fullTs)) * 100);
+        if (badge) {
+          const yDesc = hmState.vp.autoY ? `自动聚焦(${pPct}%)` : `Y:${pPct}%`;
+          const xDesc = hmState.vp.autoX ? 'X:100%' : `X:${tPct}%`;
+          badge.textContent = `视口: ${fmtPrice(Math.round(vp.minP))}~${fmtPrice(Math.round(vp.maxP))} · ${yDesc} · ${xDesc}`;
+        }
+        if (spanEl) {
+          spanEl.textContent = `${fmtPrice(Math.round(vp.minP))} ~ ${fmtPrice(Math.round(vp.maxP))} (全量 ${fmtPrice(view.minP)}~${fmtPrice(view.maxP)} · 步长 ${fmtPrice(view.rowStep)})`;
+        }
+      }
+
+      function getTopDisplayWalls(view) {
+        const ds = view.ds;
+        const refPrice = getRefPrice(view);
+        const rawWalls = Array.isArray(ds.walls) ? ds.walls : [];
+        const activeRaw = rawWalls.filter((w) => w.endedAt === null || w.endedAt === undefined);
+        const list = activeRaw.length ? activeRaw : rawWalls;
+
+        if (list.length > 0) {
+          return {
+            sourceType: 'walls',
+            activeCount: activeRaw.length,
+            allCount: rawWalls.length,
+            asks: list.filter((w) => w.side === 'ask').sort((a, b) => b.usd - a.usd),
+            bids: list.filter((w) => w.side === 'bid').sort((a, b) => b.usd - a.usd),
+            refPrice,
+          };
+        }
+
+        // Fallback cleanly to latest populated matrix column if API provides 0 wall events (e.g. Lighter)
+        let lastPopTi = -1;
+        for (let k = view.filteredTimeIndices.length - 1; k >= 0; k--) {
+          if (view.colHasData[k]) {
+            lastPopTi = view.filteredTimeIndices[k];
+            break;
+          }
+        }
+        const bids = [];
+        const asks = [];
+        if (lastPopTi >= 0) {
+          for (let j = 0; j < view.priceIndicesAsc.length; j++) {
+            const { p, idx: pi } = view.priceIndicesAsc[j];
+            const b = getCell(view.bidMat, view.order, lastPopTi, pi);
+            const a = getCell(view.askMat, view.order, lastPopTi, pi);
+            if (isNum(b) && b > 0) bids.push({ side: 'bid', px: p, usd: b, venue: formatVenueName(view.venueKey), endedAt: null });
+            if (isNum(a) && a > 0) asks.push({ side: 'ask', px: p, usd: a, venue: formatVenueName(view.venueKey), endedAt: null });
+          }
+        }
+        bids.sort((a, b) => b.usd - a.usd);
+        asks.sort((a, b) => b.usd - a.usd);
+        return {
+          sourceType: 'matrix',
+          activeCount: 0,
+          allCount: 0,
+          asks: asks.slice(0, 12),
+          bids: bids.slice(0, 12),
+          refPrice,
+        };
+      }
+
+      function updateSummaryAndWalls() {
+        const view = hmState.view;
+        if (!view) return;
+        const uc = view.unitConfirmed;
+        const ul = view.unitLabel;
+        const refP = getRefPrice(view);
+        const wInfo = getTopDisplayWalls(view);
+
+        // Find largest bid/ask peak in latest populated matrix frame as well
+        const topBid = wInfo.bids[0] || null;
+        const topAsk = wInfo.asks[0] || null;
+
+        document.getElementById('hmMaxBidTag').textContent = topBid ? `${formatVenueName(topBid.venue)} · ${fmtPctDist(topBid.px, refP)}` : '--';
+        document.getElementById('hmMaxBidVal').textContent = topBid ? fmtLiquidityCompact(topBid.usd, uc, ul) : '--';
+        document.getElementById('hmMaxBidSub').textContent = topBid ? `挂单价 ${fmtPrice(topBid.px)} (${wInfo.sourceType === 'walls' ? '活跃墙' : '矩阵峰值'})` : '无数据';
+
+        document.getElementById('hmMaxAskTag').textContent = topAsk ? `${formatVenueName(topAsk.venue)} · ${fmtPctDist(topAsk.px, refP)}` : '--';
+        document.getElementById('hmMaxAskVal').textContent = topAsk ? fmtLiquidityCompact(topAsk.usd, uc, ul) : '--';
+        document.getElementById('hmMaxAskSub').textContent = topAsk ? `挂单价 ${fmtPrice(topAsk.px)} (${wInfo.sourceType === 'walls' ? '活跃墙' : '矩阵峰值'})` : '无数据';
+
+        // ±1% / ±2% depth from ds.depth
+        const depthArr = Array.isArray(view.ds.depth) ? view.ds.depth : [];
+        const d1 = depthArr.find((d) => Math.abs((d.pct || d.band || 0) - 0.01) < 1e-4) || depthArr[0];
+        const d2 = depthArr.find((d) => Math.abs((d.pct || d.band || 0) - 0.02) < 1e-4);
+        if (d1 && isNum(d1.bidUsd) && isNum(d1.askUsd)) {
+          const imb = isNum(d1.imbalance) ? (d1.imbalance >= 0 ? `偏买 +${(d1.imbalance * 100).toFixed(1)}%` : `偏卖 ${(d1.imbalance * 100).toFixed(1)}%`) : '--';
+          document.getElementById('hmDepthTag').textContent = `±${((d1.pct || 0.01) * 100).toFixed(0)}% ${imb}`;
+          document.getElementById('hmDepthVal').textContent = `${fmtLiquidityCompact(d1.bidUsd, uc, ul)} / ${fmtLiquidityCompact(d1.askUsd, uc, ul)}`;
+          document.getElementById('hmDepthSub').textContent = d2
+            ? `±2%: Bid ${fmtLiquidityCompact(d2.bidUsd, uc, ul)} vs Ask ${fmtLiquidityCompact(d2.askUsd, uc, ul)}`
+            : `Bid ${fmtLiquidityCompact(d1.bidUsd, uc, ul)} vs Ask ${fmtLiquidityCompact(d1.askUsd, uc, ul)}`;
+        } else {
+          document.getElementById('hmDepthTag').textContent = '无深度切片';
+          document.getElementById('hmDepthVal').textContent = '--';
+          document.getElementById('hmDepthSub').textContent = '该数据源未返回 ±1% 深度';
+        }
+
+        if (wInfo.sourceType === 'walls') {
+          const biggest = [...wInfo.asks, ...wInfo.bids].sort((a, b) => b.usd - a.usd)[0];
+          document.getElementById('hmWallsCountTag').textContent = `总记录 ${wInfo.allCount}`;
+          document.getElementById('hmWallsCountVal').textContent = `${wInfo.activeCount} 活跃墙`;
+          document.getElementById('hmWallsCountSub').textContent = biggest
+            ? `最大: ${formatVenueName(biggest.venue)} ${fmtPrice(biggest.px)} (${fmtLiquidityCompact(biggest.usd, uc, ul)})`
+            : '当前无活跃墙';
+        } else {
+          document.getElementById('hmWallsCountTag').textContent = '矩阵模式';
+          document.getElementById('hmWallsCountVal').textContent = `${wInfo.asks.length + wInfo.bids.length} 档峰值`;
+          document.getElementById('hmWallsCountSub').textContent = '当前交易所无独立墙事件，展示最新矩阵档位';
+        }
+
+        // Right-side Walls Panel list
+        const listEl = document.getElementById('hmWallsList');
+        const titleEl = document.getElementById('hmWallsPanelTitle');
+        const cntEl = document.getElementById('hmWallsPanelCount');
+        if (!listEl) return;
+
+        titleEl.textContent = wInfo.sourceType === 'walls' ? '活跃挂单墙 (点击聚焦)' : '最新矩阵档位峰值 (点击聚焦)';
+        const topAsks = wInfo.asks.slice(0, 10).sort((a, b) => b.px - a.px);
+        const topBids = wInfo.bids.slice(0, 10).sort((a, b) => b.px - a.px);
+        const maxBarUsd = Math.max(1, ...topAsks.map((w) => w.usd), ...topBids.map((w) => w.usd));
+        cntEl.textContent = `${topAsks.length} Ask / ${topBids.length} Bid`;
+
+        if (!topAsks.length && !topBids.length) {
+          listEl.innerHTML = '<div class="muted" style="padding:14px;font-size:12px;">暂无挂单墙记录</div>';
+          return;
+        }
+
+        const makeRowHtml = (w) => {
+          const barW = Math.max(4, Math.round((w.usd / maxBarUsd) * 100));
+          const sideCls = w.side === 'bid' ? 'pos' : 'neg';
+          const focusedCls = hmState.highlightedWallPx === w.px ? ' focused' : '';
+          return `
+            <div class="hm-wall-row${focusedCls}" data-px="${w.px}" data-side="${w.side}" title="点击将热力图定位至 ${fmtPrice(w.px)}">
+              <div class="hm-wall-fill ${w.side}" style="width:${barW}%"></div>
+              <span class="muted" style="position:relative;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${formatVenueName(w.venue)}</span>
+              <span class="num" style="position:relative;font-weight:700;">${fmtPrice(w.px)}</span>
+              <span class="num muted" style="position:relative;">${fmtPctDist(w.px, refP)}</span>
+              <span class="num ${sideCls}" style="position:relative;text-align:right;font-weight:700;">${fmtLiquidityCompact(w.usd, uc, ul)}</span>
+            </div>
+          `;
+        };
+
+        const divHtml = `
+          <div class="hm-wall-divider num">
+            <span>BTC 参考价 ${fmtPrice(Math.round(refP))}</span>
+            <span>▲卖 / 买▼</span>
+          </div>
+        `;
+        listEl.innerHTML = topAsks.map(makeRowHtml).join('') + divHtml + topBids.map(makeRowHtml).join('');
+
+        // Default bottom bar readout
+        updateBottomBarDefault();
+      }
+
+      function updateBottomBarDefault() {
+        const bar = document.getElementById('hmBottomBar');
+        const view = hmState.view;
+        if (!bar || !view || hmState.hover) return;
+        const lastTs = view.tsList[view.filteredTimeIndices[view.filteredTimeIndices.length - 1]];
+        const refP = getRefPrice(view);
+        bar.innerHTML = `
+          <span>最新帧: <strong>${fmtBjtShort(lastTs)}</strong></span>
+          <span>参考价: <strong>${fmtPrice(refP)}</strong></span>
+          <span>颜色阈值 P98.5: <strong>${fmtLiquidityCompact(view.intensityCap, view.unitConfirmed, view.unitLabel)}</strong></span>
+          <span>最大值: <strong>${fmtLiquidityCompact(view.maxVal, view.unitConfirmed, view.unitLabel)}</strong></span>
+        `;
+      }
+
       function prepareView() {
         const resolved = resolveActiveDataset();
         const statusPill = document.getElementById('hmStatusPill');
@@ -3120,7 +3793,6 @@
         const filteredTimeIndices = validTsIndices.filter((idx) => tsList[idx] >= cutoffMs);
         const firstSelMs = filteredTimeIndices.length ? tsList[filteredTimeIndices[0]] : earliestMs;
 
-        // Sort price indices ascending (price[0] bottom -> price[N-1] top)
         const priceIndicesAsc = prices
           .map((p, idx) => ({ p, idx }))
           .filter((x) => isNum(x.p))
@@ -3130,6 +3802,7 @@
         const bidMat = ds.bid;
         const askMat = ds.ask;
         const midArr = Array.isArray(ds.mid) ? ds.mid : null;
+        const candles = ds.candles && Array.isArray(ds.candles.o) ? ds.candles : null;
 
         const nonZeroBid = [];
         const nonZeroAsk = [];
@@ -3164,10 +3837,9 @@
               : nonZeroBid.concat(nonZeroAsk);
         combinedNz.sort((a, b) => a - b);
 
-        // Use p98.5 so mega outlier spikes do not wash out normal walls
         const intensityCap = combinedNz.length ? Math.max(1e-9, computePercentile(combinedNz, 98.5)) : 1;
+        const maxVal = combinedNz.length ? combinedNz[combinedNz.length - 1] : 0;
 
-        // Detect median time step (colMs) and price step (rowStep) from real data
         const timeDeltas = [];
         for (let k = 1; k < filteredTimeIndices.length; k++) {
           const d = tsList[filteredTimeIndices[k]] - tsList[filteredTimeIndices[k - 1]];
@@ -3199,8 +3871,6 @@
 
         document.getElementById('hmTimeSpan').textContent =
           `${fmtUtcShort(firstSelMs)} → ${fmtUtcShort(latestMs)} (${filteredTimeIndices.length} 帧 / 间隔 ${stepHours}h)`;
-        document.getElementById('hmPriceSpan').textContent =
-          `${fmtPrice(minP)} ~ ${fmtPrice(maxP)} (共 ${priceIndicesAsc.length} 档 · 步长 ${fmtPrice(rowStep)})`;
 
         const venuesArr = Array.isArray(ds.venues) ? ds.venues : [];
         document.getElementById('hmVenuesInfo').textContent =
@@ -3229,6 +3899,7 @@
           bidMat,
           askMat,
           midArr,
+          candles,
           tsList,
           filteredTimeIndices,
           colHasData,
@@ -3240,27 +3911,54 @@
           maxP,
           rowStep,
           intensityCap,
+          maxVal,
           unitConfirmed,
           unitLabel,
         };
+
+        applyDefaultTimeBounds();
+        applyPricePresetBounds();
+        updateSummaryAndWalls();
         hmState.offscreenKey = '';
         setHeatmapEmpty(false);
         drawFrame();
       }
 
       function computeLayout(width, height) {
-        const pad = { left: 16, right: 80, top: 18, bottom: 32 };
+        const pad = { left: 12, right: 84, top: 14, bottom: 32 };
         return {
           width,
           height,
           pad,
           plotW: Math.max(120, width - pad.left - pad.right),
-          plotH: Math.max(120, height - pad.top - pad.bottom),
+          plotH: Math.max(100, height - pad.top - pad.bottom),
         };
       }
 
+      function formatNicePriceTicks(minP, maxP, targetCount) {
+        const span = Math.max(1, maxP - minP);
+        const rawStep = span / Math.max(2, targetCount);
+        const mag = Math.pow(10, Math.floor(Math.log10(rawStep)));
+        const norm = rawStep / mag;
+        const niceNorm = norm <= 1.5 ? 1 : norm <= 3 ? 2 : norm <= 7 ? 5 : 10;
+        const step = Math.max(50, niceNorm * mag);
+        const first = Math.ceil(minP / step) * step;
+        const ticks = [];
+        for (let p = first; p <= maxP + step * 0.001; p += step) {
+          ticks.push(Math.round(p));
+        }
+        return ticks;
+      }
+
       function renderOffscreenBase(view, layout, dpr) {
-        const key = `${layout.width}x${layout.height}x${dpr}|${view.venueKey}|${hmState.rangeHours}|${hmState.side}|${view.intensityCap}`;
+        const vp = hmState.vp;
+        const key = [
+          layout.width, layout.height, dpr,
+          view.venueKey, hmState.rangeHours, hmState.side,
+          view.intensityCap, hmState.showCandles,
+          vp.minTs.toFixed(0), vp.maxTs.toFixed(0),
+          vp.minP.toFixed(2), vp.maxP.toFixed(2),
+        ].join('|');
         if (hmState.offscreenKey === key) return;
 
         const off = hmState.offscreen;
@@ -3273,23 +3971,24 @@
         ctx.fillStyle = '#070b13';
         ctx.fillRect(0, 0, layout.width, layout.height);
 
-        const domainMinTs = view.minTs - view.colMs * 0.5;
-        const domainMaxTs = view.maxTs + view.colMs * 0.5;
-        const totalTsSpan = Math.max(1, domainMaxTs - domainMinTs);
+        const totalTsSpan = Math.max(1, vp.maxTs - vp.minTs);
+        const totalPSpan = Math.max(1, vp.maxP - vp.minP);
 
-        const domainMinP = view.minP - view.rowStep * 0.5;
-        const domainMaxP = view.maxP + view.rowStep * 0.5;
-        const totalPSpan = Math.max(1, domainMaxP - domainMinP);
-
-        const xOfTs = (ms) => pad.left + ((ms - domainMinTs) / totalTsSpan) * plotW;
-        const yOfPrice = (p) => pad.top + ((domainMaxP - p) / totalPSpan) * plotH;
+        const xOfTs = (ms) => pad.left + ((ms - vp.minTs) / totalTsSpan) * plotW;
+        const yOfPrice = (p) => pad.top + ((vp.maxP - p) / totalPSpan) * plotH;
 
         const rawColW = (view.colMs / totalTsSpan) * plotW;
-        const cellW = Math.max(1.5, rawColW + 0.35);
+        const cellW = Math.max(1.5, rawColW + 0.4);
         const rawCellH = (view.rowStep / totalPSpan) * plotH;
-        const cellH = Math.max(1.5, rawCellH + 0.35);
+        const cellH = Math.max(1.5, rawCellH + 0.4);
 
-        // Draw subtle missing-interval hatching pattern
+        // Clip everything inside plot area
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(pad.left, pad.top, plotW, plotH);
+        ctx.clip();
+
+        // Subtle missing-interval hatching background
         const hatchCanvas = document.createElement('canvas');
         hatchCanvas.width = 8;
         hatchCanvas.height = 8;
@@ -3303,32 +4002,24 @@
         hctx.lineTo(8, 0);
         hctx.stroke();
         const hatchPat = ctx.createPattern(hatchCanvas, 'repeat');
-
-        // Fill plot background with hatch first for explicit missing time gap visibility
         if (hatchPat) {
           ctx.fillStyle = hatchPat;
           ctx.fillRect(pad.left, pad.top, plotW, plotH);
         }
 
-        // Paint dark clean base inside populated time columns so populated empty cells show solid background
+        // Solid dark background inside populated time columns
         for (let k = 0; k < view.filteredTimeIndices.length; k++) {
           if (!view.colHasData[k]) continue;
           const ms = view.tsList[view.filteredTimeIndices[k]];
+          if (ms + view.colMs * 0.5 < vp.minTs || ms - view.colMs * 0.5 > vp.maxTs) continue;
           const x = xOfTs(ms - view.colMs * 0.5);
           ctx.fillStyle = '#090d16';
           ctx.fillRect(x, pad.top, cellW, plotH);
         }
 
-        // Horizontal price grid lines & right-axis labels (~7 ticks)
-        const targetTicks = 7;
-        const tickEvery = Math.max(1, Math.round(view.priceIndicesAsc.length / targetTicks));
-        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-        ctx.textAlign = 'left';
-        ctx.textBaseline = 'middle';
-
-        for (let j = 0; j < view.priceIndicesAsc.length; j++) {
-          if (j % tickEvery !== 0 && j !== 0 && j !== view.priceIndicesAsc.length - 1) continue;
-          const p = view.priceIndicesAsc[j].p;
+        // Price grid lines (inside clipped plot)
+        const priceTicks = formatNicePriceTicks(vp.minP, vp.maxP, Math.max(4, Math.floor(plotH / 52)));
+        for (const p of priceTicks) {
           const y = yOfPrice(p);
           ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
           ctx.lineWidth = 1;
@@ -3336,29 +4027,27 @@
           ctx.moveTo(pad.left, y);
           ctx.lineTo(pad.left + plotW, y);
           ctx.stroke();
-
-          ctx.fillStyle = '#94a3b8';
-          ctx.fillText(fmtPrice(p), pad.left + plotW + 8, y);
         }
 
-        // Paint Bid / Ask Heatmap cells
+        // Paint Bid / Ask Heatmap cells within viewport
         const side = hmState.side;
         const cap = view.intensityCap;
         for (let k = 0; k < view.filteredTimeIndices.length; k++) {
           const ti = view.filteredTimeIndices[k];
           if (!view.colHasData[k]) continue;
           const ms = view.tsList[ti];
+          if (ms + view.colMs * 0.5 < vp.minTs || ms - view.colMs * 0.5 > vp.maxTs) continue;
           const x = xOfTs(ms - view.colMs * 0.5);
 
           for (let j = 0; j < view.priceIndicesAsc.length; j++) {
             const { p, idx: pi } = view.priceIndicesAsc[j];
+            if (p + view.rowStep * 0.5 < vp.minP || p - view.rowStep * 0.5 > vp.maxP) continue;
             const yTop = yOfPrice(p + view.rowStep * 0.5);
 
             const rawB = side !== 'ask' ? getCell(view.bidMat, view.order, ti, pi) : 0;
             const rawA = side !== 'bid' ? getCell(view.askMat, view.order, ti, pi) : 0;
             const b = isNum(rawB) && rawB > 0 ? rawB : 0;
             const a = isNum(rawA) && rawA > 0 ? rawA : 0;
-
             if (b === 0 && a === 0) continue;
 
             if (side === 'bid' || (side === 'both' && b > 0 && a === 0)) {
@@ -3374,7 +4063,6 @@
                 ctx.fillRect(x, yTop, cellW, cellH);
               }
             } else {
-              // Both Bid & Ask present at same price level inside 4h bucket
               if (cellH >= 4) {
                 const halfH = cellH * 0.5;
                 const aCol = askRgba(a / cap);
@@ -3398,11 +4086,36 @@
           }
         }
 
-        // Optional mid-price trajectory from Blockmetric heatmap.mid (only contiguous non-null values)
-        if (view.midArr) {
-          ctx.save();
-          ctx.strokeStyle = 'rgba(226, 232, 240, 0.55)';
-          ctx.lineWidth = 1.3;
+        // OHLC Candlesticks overlay (from real Blockmetric candles, fallback to mid line)
+        if (hmState.showCandles && view.candles) {
+          const { o, h, l, c } = view.candles;
+          const bodyW = Math.min(12, Math.max(2, rawColW * 0.62));
+          for (let k = 0; k < view.filteredTimeIndices.length; k++) {
+            const ti = view.filteredTimeIndices[k];
+            const ms = view.tsList[ti];
+            if (ms + view.colMs < vp.minTs || ms - view.colMs > vp.maxTs) continue;
+            const ov = o[ti], hv = h[ti], lv = l[ti], cv = c[ti];
+            if (!isNum(ov) || !isNum(hv) || !isNum(lv) || !isNum(cv)) continue;
+            const cx = xOfTs(ms);
+            const isUp = cv >= ov;
+            const color = isUp ? '#34d399' : '#f87171';
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(cx, yOfPrice(hv));
+            ctx.lineTo(cx, yOfPrice(lv));
+            ctx.stroke();
+
+            const yO = yOfPrice(ov);
+            const yC = yOfPrice(cv);
+            const topY = Math.min(yO, yC);
+            const bodyH = Math.max(1.5, Math.abs(yC - yO));
+            ctx.fillStyle = isUp ? 'rgba(16, 185, 129, 0.88)' : 'rgba(239, 68, 68, 0.88)';
+            ctx.fillRect(cx - bodyW / 2, topY, bodyW, bodyH);
+          }
+        } else if (view.midArr) {
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.65)';
+          ctx.lineWidth = 1.4;
           ctx.beginPath();
           let started = false;
           for (let k = 0; k < view.filteredTimeIndices.length; k++) {
@@ -3414,10 +4127,6 @@
             }
             const x = xOfTs(view.tsList[ti]);
             const y = yOfPrice(m);
-            if (y < pad.top - 2 || y > pad.top + plotH + 2) {
-              started = false;
-              continue;
-            }
             if (!started) {
               ctx.moveTo(x, y);
               started = true;
@@ -3426,35 +4135,50 @@
             }
           }
           ctx.stroke();
-          ctx.restore();
         }
 
-        // X-axis vertical grid & time ticks (~6 ticks)
+        // Vertical X-axis grid lines inside clip
         const xTicks = Math.min(6, Math.max(2, Math.floor(plotW / 120)));
-        ctx.fillStyle = '#94a3b8';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'top';
         for (let i = 0; i <= xTicks; i++) {
-          const frac = i / xTicks;
-          const ms = domainMinTs + frac * totalTsSpan;
-          const x = pad.left + frac * plotW;
+          const x = pad.left + (i / xTicks) * plotW;
           ctx.strokeStyle = 'rgba(30, 41, 59, 0.45)';
           ctx.lineWidth = 1;
           ctx.beginPath();
           ctx.moveTo(x, pad.top);
           ctx.lineTo(x, pad.top + plotH);
           ctx.stroke();
-
-          if (i > 0 && i < xTicks) {
-            const d = new Date(ms);
-            const label = hmState.rangeHours <= 48
-              ? d.toISOString().slice(11, 16) + 'Z'
-              : d.toISOString().slice(5, 10) + ' ' + d.toISOString().slice(11, 13) + 'h';
-            ctx.fillText(label, x, pad.top + plotH + 8);
-          }
         }
 
-        // Plot frame border
+        ctx.restore(); // end plot clip
+
+        // Right Y-axis labels
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+        ctx.fillStyle = '#94a3b8';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        for (const p of priceTicks) {
+          const y = yOfPrice(p);
+          if (y < pad.top + 8 || y > pad.top + plotH - 8) continue;
+          ctx.fillText(fmtPrice(p), pad.left + plotW + 8, y);
+        }
+
+        // Bottom X-axis time labels
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        const spanH = totalTsSpan / 3600000;
+        for (let i = 1; i < xTicks; i++) {
+          const frac = i / xTicks;
+          const ms = vp.minTs + frac * totalTsSpan;
+          const x = pad.left + frac * plotW;
+          const d = new Date(ms);
+          const label = spanH <= 48
+            ? d.toISOString().slice(11, 16) + 'Z'
+            : d.toISOString().slice(5, 10) + ' ' + d.toISOString().slice(11, 13) + 'h';
+          ctx.fillStyle = '#94a3b8';
+          ctx.fillText(label, x, pad.top + plotH + 8);
+        }
+
+        // Axis separator lines & plot border
         ctx.strokeStyle = '#1f2937';
         ctx.lineWidth = 1;
         ctx.strokeRect(pad.left, pad.top, plotW, plotH);
@@ -3468,7 +4192,7 @@
 
         const rect = wrap.getBoundingClientRect();
         const width = Math.max(300, Math.round(rect.width));
-        const height = Math.max(240, Math.round(rect.height));
+        const height = Math.max(200, Math.round(rect.height));
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         if (canvas.width !== Math.round(width * dpr) || canvas.height !== Math.round(height * dpr)) {
@@ -3486,20 +4210,75 @@
 
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
         const { pad, plotW, plotH } = layout;
+        const vp = hmState.vp;
+        const totalTsSpan = Math.max(1, vp.maxTs - vp.minTs);
+        const totalPSpan = Math.max(1, vp.maxP - vp.minP);
+        const xOfTs = (ms) => pad.left + ((ms - vp.minTs) / totalTsSpan) * plotW;
+        const yOfPrice = (p) => pad.top + ((vp.maxP - p) / totalPSpan) * plotH;
 
-        const domainMinTs = view.minTs - view.colMs * 0.5;
-        const domainMaxTs = view.maxTs + view.colMs * 0.5;
-        const totalTsSpan = Math.max(1, domainMaxTs - domainMinTs);
+        // Top active wall horizontal lines & inline labels (Blockmetric style)
+        if (hmState.showWallsLines) {
+          const wInfo = getTopDisplayWalls(view);
+          const inlineWalls = [
+            ...wInfo.asks.slice(0, 3).map((w) => ({ ...w, side: 'ask' })),
+            ...wInfo.bids.slice(0, 3).map((w) => ({ ...w, side: 'bid' })),
+          ];
+          const usedY = [];
+          ctx.save();
+          ctx.font = '600 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+          for (const w of inlineWalls) {
+            if (w.px < vp.minP || w.px > vp.maxP) continue;
+            const wy = yOfPrice(w.px);
+            const isHi = hmState.highlightedWallPx === w.px;
+            ctx.strokeStyle = isHi
+              ? '#fbbf24'
+              : w.side === 'bid'
+                ? 'rgba(56, 189, 248, 0.72)'
+                : 'rgba(251, 146, 60, 0.72)';
+            ctx.lineWidth = isHi ? 1.8 : 1.1;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(pad.left, wy);
+            ctx.lineTo(pad.left + plotW, wy);
+            ctx.stroke();
+            ctx.setLineDash([]);
 
-        const domainMinP = view.minP - view.rowStep * 0.5;
-        const domainMaxP = view.maxP + view.rowStep * 0.5;
-        const totalPSpan = Math.max(1, domainMaxP - domainMinP);
-        const yOfPrice = (p) => pad.top + ((domainMaxP - p) / totalPSpan) * plotH;
+            if (usedY.some((yy) => Math.abs(yy - wy) < 18)) continue;
+            usedY.push(wy);
+            const lbl = `${w.side === 'bid' ? 'Bid墙' : 'Ask墙'} ${fmtLiquidityCompact(w.usd, view.unitConfirmed, view.unitLabel)} @ ${fmtPrice(w.px)}`;
+            const tw = ctx.measureText(lbl).width + 10;
+            const lx = pad.left + 8;
+            const ly = Math.min(Math.max(wy - 9, pad.top + 3), pad.top + plotH - 21);
+            ctx.fillStyle = w.side === 'bid' ? 'rgba(6, 78, 59, 0.85)' : 'rgba(127, 29, 29, 0.85)';
+            ctx.fillRect(lx, ly, tw, 17);
+            ctx.strokeStyle = w.side === 'bid' ? 'rgba(52, 211, 153, 0.6)' : 'rgba(251, 146, 60, 0.6)';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(lx, ly, tw, 17);
+            ctx.fillStyle = '#f8fafc';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(lbl, lx + 5, ly + 8.5);
+          }
+          ctx.restore();
+        }
 
-        // Current market price reference line (from main BTC price card)
+        // Highlight clicked wall even if lines are toggled off
+        if (isNum(hmState.highlightedWallPx) && hmState.highlightedWallPx >= vp.minP && hmState.highlightedWallPx <= vp.maxP) {
+          const hy = yOfPrice(hmState.highlightedWallPx);
+          ctx.save();
+          ctx.strokeStyle = '#fbbf24';
+          ctx.lineWidth = 1.6;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, hy);
+          ctx.lineTo(pad.left + plotW, hy);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Current market price dashed line + right-axis pill
         const liveP = hmState.livePriceUsd;
         if (isNum(liveP)) {
-          if (liveP >= domainMinP && liveP <= domainMaxP) {
+          if (liveP >= vp.minP && liveP <= vp.maxP) {
             const py = yOfPrice(liveP);
             ctx.save();
             ctx.strokeStyle = '#f59e0b';
@@ -3511,8 +4290,7 @@
             ctx.stroke();
             ctx.setLineDash([]);
 
-            // Right-axis price pill
-            const tagW = 74;
+            const tagW = 78;
             const tagH = 18;
             const tagX = pad.left + plotW + 3;
             const tagY = Math.min(Math.max(py - tagH / 2, pad.top), pad.top + plotH - tagH);
@@ -3528,9 +4306,9 @@
             ctx.save();
             ctx.fillStyle = 'rgba(245, 158, 11, 0.16)';
             ctx.strokeStyle = 'rgba(245, 158, 11, 0.5)';
-            const msg = `当前现价 ${fmtPrice(liveP)} 超出价格档位范围`;
+            const msg = `现价 ${fmtPrice(liveP)} 在当前视口外 (${liveP > vp.maxP ? '上方' : '下方'})`;
             ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
-            const tw = ctx.measureText(msg).width + 16;
+            const tw = ctx.measureText(msg).width + 14;
             ctx.fillRect(pad.left + plotW - tw - 8, pad.top + 8, tw, 22);
             ctx.strokeRect(pad.left + plotW - tw - 8, pad.top + 8, tw, 22);
             ctx.fillStyle = '#fbbf24';
@@ -3541,11 +4319,11 @@
           }
         }
 
-        // Crosshair overlay on hover
+        // Crosshair + axis pills on hover
         const hv = hmState.hover;
-        if (hv && hv.x >= pad.left && hv.x <= pad.left + plotW && hv.y >= pad.top && hv.y <= pad.top + plotH) {
+        if (hv && hv.snapX >= pad.left && hv.snapX <= pad.left + plotW && hv.snapY >= pad.top && hv.snapY <= pad.top + plotH) {
           ctx.save();
-          ctx.strokeStyle = 'rgba(148, 163, 184, 0.75)';
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.78)';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
           ctx.beginPath();
@@ -3554,8 +4332,97 @@
           ctx.moveTo(pad.left, hv.snapY);
           ctx.lineTo(pad.left + plotW, hv.snapY);
           ctx.stroke();
+          ctx.setLineDash([]);
+
+          // Right Y-axis hover pill
+          const yTagW = 78;
+          const yTagH = 18;
+          const yTagX = pad.left + plotW + 3;
+          const yTagY = Math.min(Math.max(hv.snapY - yTagH / 2, pad.top), pad.top + plotH - yTagH);
+          ctx.fillStyle = '#334155';
+          ctx.fillRect(yTagX, yTagY, yTagW, yTagH);
+          ctx.fillStyle = '#f8fafc';
+          ctx.font = 'bold 10.5px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(fmtPrice(hv.priceLabel), yTagX + yTagW / 2, yTagY + yTagH / 2 + 0.5);
+
+          // Bottom X-axis hover pill
+          if (hv.timeLabel) {
+            const tw = Math.max(76, ctx.measureText(hv.timeLabel).width + 12);
+            const tx = Math.min(Math.max(hv.snapX - tw / 2, pad.left), pad.left + plotW - tw);
+            ctx.fillStyle = '#334155';
+            ctx.fillRect(tx, pad.top + plotH + 3, tw, 18);
+            ctx.fillStyle = '#f8fafc';
+            ctx.fillText(hv.timeLabel, tx + tw / 2, pad.top + plotH + 12);
+          }
           ctx.restore();
         }
+      }
+
+      function zoomYBy(factor, anchorFrac = 0.5) {
+        const view = hmState.view;
+        if (!view) return;
+        const fullMinP = view.minP - view.rowStep * 0.5;
+        const fullMaxP = view.maxP + view.rowStep * 0.5;
+        const fullSpan = fullMaxP - fullMinP;
+        const minSpan = Math.max(view.rowStep * 3, 500);
+        const vp = hmState.vp;
+        const curSpan = vp.maxP - vp.minP;
+        const nextSpan = Math.min(fullSpan * 1.1, Math.max(minSpan, curSpan * factor));
+        const anchorP = vp.maxP - anchorFrac * curSpan;
+        let nextMax = anchorP + anchorFrac * nextSpan;
+        let nextMin = nextMax - nextSpan;
+        if (nextMin < fullMinP - view.rowStep) {
+          nextMin = fullMinP;
+          nextMax = Math.min(fullMaxP, nextMin + nextSpan);
+        }
+        if (nextMax > fullMaxP + view.rowStep) {
+          nextMax = fullMaxP;
+          nextMin = Math.max(fullMinP, nextMax - nextSpan);
+        }
+        vp.minP = nextMin;
+        vp.maxP = nextMax;
+        vp.autoY = false;
+        syncPricePresetUi('custom');
+        updateViewportBadges();
+        drawFrame();
+      }
+
+      function zoomXBy(factor, anchorFrac = 0.5) {
+        const view = hmState.view;
+        if (!view) return;
+        const fullMinT = view.minTs - view.colMs * 0.5;
+        const fullMaxT = view.maxTs + view.colMs * 0.5;
+        const fullSpan = fullMaxT - fullMinT;
+        const minSpan = Math.max(view.colMs * 3, 3600 * 1000);
+        const vp = hmState.vp;
+        const curSpan = vp.maxTs - vp.minTs;
+        const nextSpan = Math.min(fullSpan, Math.max(minSpan, curSpan * factor));
+        const anchorT = vp.minTs + anchorFrac * curSpan;
+        let nextMin = anchorT - anchorFrac * nextSpan;
+        let nextMax = nextMin + nextSpan;
+        if (nextMin < fullMinT) {
+          nextMin = fullMinT;
+          nextMax = Math.min(fullMaxT, nextMin + nextSpan);
+        }
+        if (nextMax > fullMaxT) {
+          nextMax = fullMaxT;
+          nextMin = Math.max(fullMinT, nextMax - nextSpan);
+        }
+        vp.minTs = nextMin;
+        vp.maxTs = nextMax;
+        vp.autoX = Math.abs(nextSpan - fullSpan) < view.colMs * 0.1;
+        updateViewportBadges();
+        drawFrame();
+      }
+
+      function hitZone(x, y, layout) {
+        const { pad, plotW, plotH } = layout;
+        if (x > pad.left + plotW && y >= pad.top && y <= pad.top + plotH) return 'y_axis';
+        if (y > pad.top + plotH && x >= pad.left && x <= pad.left + plotW) return 'x_axis';
+        if (x >= pad.left && x <= pad.left + plotW && y >= pad.top && y <= pad.top + plotH) return 'plot';
+        return 'outside';
       }
 
       function handlePointerMove(clientX, clientY) {
@@ -3567,23 +4434,111 @@
         const layout = computeLayout(rect.width, rect.height);
         const { pad, plotW, plotH } = layout;
 
-        if (x < pad.left || x > pad.left + plotW || y < pad.top || y > pad.top + plotH) {
+        // Active dragging (Y-axis stretch, X-axis stretch, or Plot pan)
+        if (hmState.drag) {
+          const dg = hmState.drag;
+          const dx = clientX - dg.startClientX;
+          const dy = clientY - dg.startClientY;
+          const vp = hmState.vp;
+          const fullMinP = view.minP - view.rowStep * 0.5;
+          const fullMaxP = view.maxP + view.rowStep * 0.5;
+          const fullPSpan = fullMaxP - fullMinP;
+          const minPSpan = Math.max(view.rowStep * 3, 500);
+          const fullMinT = view.minTs - view.colMs * 0.5;
+          const fullMaxT = view.maxTs + view.colMs * 0.5;
+          const fullTSpan = fullMaxT - fullMinT;
+          const minTSpan = Math.max(view.colMs * 3, 3600 * 1000);
+
+          if (dg.zone === 'y_axis') {
+            if (dg.shiftKey) {
+              const dP = (dy / plotH) * dg.startPSpan;
+              let nextMin = Math.max(fullMinP - dg.startPSpan * 0.25, Math.min(fullMaxP - dg.startPSpan * 0.75, dg.startMinP + dP));
+              vp.minP = nextMin;
+              vp.maxP = nextMin + dg.startPSpan;
+            } else {
+              // Drag down compresses (wider range), drag up stretches (zooms in)
+              const scale = Math.exp(dy * 0.008);
+              const nextSpan = Math.min(fullPSpan * 1.15, Math.max(minPSpan, dg.startPSpan * scale));
+              const center = (dg.startMinP + dg.startMaxP) * 0.5;
+              vp.minP = center - nextSpan * 0.5;
+              vp.maxP = center + nextSpan * 0.5;
+            }
+            vp.autoY = false;
+            syncPricePresetUi('custom');
+            updateViewportBadges();
+            drawFrame();
+            return;
+          }
+
+          if (dg.zone === 'x_axis') {
+            // Drag right zooms in (stretches columns), drag left compresses time
+            const scale = Math.exp(-dx * 0.006);
+            const nextSpan = Math.min(fullTSpan, Math.max(minTSpan, dg.startTSpan * scale));
+            let nextMax = dg.startMaxTs;
+            let nextMin = nextMax - nextSpan;
+            if (nextMin < fullMinT) {
+              nextMin = fullMinT;
+              nextMax = Math.min(fullMaxT, nextMin + nextSpan);
+            }
+            vp.minTs = nextMin;
+            vp.maxTs = nextMax;
+            vp.autoX = Math.abs(nextSpan - fullTSpan) < view.colMs * 0.1;
+            updateViewportBadges();
+            drawFrame();
+            return;
+          }
+
+          if (dg.zone === 'plot') {
+            const dTs = -(dx / plotW) * dg.startTSpan;
+            const dP = (dy / plotH) * dg.startPSpan;
+            let nextMinT = dg.startMinTs + dTs;
+            let nextMaxT = dg.startMaxTs + dTs;
+            if (nextMinT < fullMinT) {
+              nextMinT = fullMinT;
+              nextMaxT = nextMinT + dg.startTSpan;
+            }
+            if (nextMaxT > fullMaxT) {
+              nextMaxT = fullMaxT;
+              nextMinT = nextMaxT - dg.startTSpan;
+            }
+            let nextMinP = dg.startMinP + dP;
+            let nextMaxP = dg.startMaxP + dP;
+            if (nextMinP < fullMinP - dg.startPSpan * 0.25) {
+              nextMinP = fullMinP - dg.startPSpan * 0.25;
+              nextMaxP = nextMinP + dg.startPSpan;
+            }
+            if (nextMaxP > fullMaxP + dg.startPSpan * 0.25) {
+              nextMaxP = fullMaxP + dg.startPSpan * 0.25;
+              nextMinP = nextMaxP - dg.startPSpan;
+            }
+            vp.minTs = nextMinT;
+            vp.maxTs = nextMaxT;
+            vp.minP = nextMinP;
+            vp.maxP = nextMaxP;
+            vp.autoY = false;
+            vp.autoX = false;
+            syncPricePresetUi('custom');
+            updateViewportBadges();
+            drawFrame();
+            return;
+          }
+        }
+
+        const zone = hitZone(x, y, layout);
+        canvas.style.cursor = zone === 'y_axis' ? 'ns-resize' : zone === 'x_axis' ? 'ew-resize' : zone === 'plot' ? 'grab' : 'default';
+
+        if (zone !== 'plot') {
           hideHover();
           return;
         }
 
-        const domainMinTs = view.minTs - view.colMs * 0.5;
-        const domainMaxTs = view.maxTs + view.colMs * 0.5;
-        const totalTsSpan = Math.max(1, domainMaxTs - domainMinTs);
+        const vp = hmState.vp;
+        const totalTsSpan = Math.max(1, vp.maxTs - vp.minTs);
+        const totalPSpan = Math.max(1, vp.maxP - vp.minP);
 
-        const domainMinP = view.minP - view.rowStep * 0.5;
-        const domainMaxP = view.maxP + view.rowStep * 0.5;
-        const totalPSpan = Math.max(1, domainMaxP - domainMinP);
+        const hoverTs = vp.minTs + ((x - pad.left) / plotW) * totalTsSpan;
+        const hoverPrice = vp.maxP - ((y - pad.top) / plotH) * totalPSpan;
 
-        const hoverTs = domainMinTs + ((x - pad.left) / plotW) * totalTsSpan;
-        const hoverPrice = domainMaxP - ((y - pad.top) / plotH) * totalPSpan;
-
-        // Nearest real timestamp within 0.75 * colMs
         let bestK = -1;
         let bestTsDist = Infinity;
         for (let k = 0; k < view.filteredTimeIndices.length; k++) {
@@ -3595,7 +4550,6 @@
           }
         }
 
-        // Nearest price level
         let bestJ = 0;
         let bestPDist = Infinity;
         for (let j = 0; j < view.priceIndicesAsc.length; j++) {
@@ -3607,47 +4561,68 @@
         }
 
         const pObj = view.priceIndicesAsc[bestJ];
-        const snapY = pad.top + ((domainMaxP - pObj.p) / totalPSpan) * plotH;
-
+        const snapY = Math.min(Math.max(pad.top + ((vp.maxP - pObj.p) / totalPSpan) * plotH, pad.top), pad.top + plotH);
+        const refP = getRefPrice(view);
+        const distPct = fmtPctDist(pObj.p, refP);
         const isGapTime = bestK === -1 || bestTsDist > view.colMs * 0.75;
+
         let snapX = x;
         let html = '';
+        let timePill = fmtUtcShort(hoverTs).slice(5, 16);
 
         if (isGapTime) {
           html = `
             <div class="hm-tt-head num">${fmtUtcShort(hoverTs)} (缺失区间)</div>
-            <div class="hm-tt-row"><span class="hm-tt-lbl">BTC 价格档位</span><span class="num">${fmtPrice(pObj.p)}</span></div>
+            <div class="hm-tt-row"><span class="hm-tt-lbl">BTC 价格档位</span><span class="num">${fmtPrice(pObj.p)} (${distPct})</span></div>
             <div class="hm-tt-row"><span class="hm-tt-lbl">状态</span><span class="muted">该时段暂无历史数据</span></div>
           `;
         } else {
           const ti = view.filteredTimeIndices[bestK];
           const realMs = view.tsList[ti];
-          snapX = pad.left + ((realMs - domainMinTs) / totalTsSpan) * plotW;
+          snapX = pad.left + ((realMs - vp.minTs) / totalTsSpan) * plotW;
+          timePill = new Date(realMs).toISOString().slice(5, 16).replace('T', ' ') + 'Z';
 
           const bRaw = getCell(view.bidMat, view.order, ti, pObj.idx);
           const aRaw = getCell(view.askMat, view.order, ti, pObj.idx);
           const hasDataCol = view.colHasData[bestK];
           const diff = isNum(bRaw) && isNum(aRaw) ? bRaw - aRaw : null;
           const midVal = view.midArr ? view.midArr[ti] : null;
+          const candleO = view.candles?.o?.[ti];
+          const candleC = view.candles?.c?.[ti];
           const diffCls = !isNum(diff) || diff === 0 ? 'muted' : diff > 0 ? 'pos' : 'neg';
 
           html = `
             <div class="hm-tt-head num">${fmtUtcShort(realMs)}<br><span class="muted" style="font-weight:400;font-size:11px;">北京时间 ${fmtBjtShort(realMs)}</span></div>
-            <div class="hm-tt-row"><span class="hm-tt-lbl">BTC 价格档位</span><span class="num" style="font-weight:700;">${fmtPrice(pObj.p)}</span></div>
-            ${isNum(midVal) ? `<div class="hm-tt-row"><span class="hm-tt-lbl">该时刻 Mid 均价</span><span class="num">${fmtPrice(midVal)}</span></div>` : ''}
+            <div class="hm-tt-row"><span class="hm-tt-lbl">BTC 价格档位</span><span class="num" style="font-weight:700;">${fmtPrice(pObj.p)} <span class="muted">(${distPct})</span></span></div>
+            ${isNum(candleC) ? `<div class="hm-tt-row"><span class="hm-tt-lbl">K线 O / C</span><span class="num">${fmtPrice(candleO)} → ${fmtPrice(candleC)}</span></div>` : (isNum(midVal) ? `<div class="hm-tt-row"><span class="hm-tt-lbl">Mid 均价</span><span class="num">${fmtPrice(midVal)}</span></div>` : '')}
             ${!hasDataCol ? `<div class="hm-tt-row"><span class="hm-tt-lbl">数据状态</span><span style="color:var(--amber);">该交易所此时段无挂单记录</span></div>` : ''}
             <div class="hm-tt-row"><span class="hm-tt-lbl">Bid 买单流动性</span><span class="num pos">${fmtLiquidity(bRaw, view.unitConfirmed, view.unitLabel)}</span></div>
             <div class="hm-tt-row"><span class="hm-tt-lbl">Ask 卖单流动性</span><span class="num neg">${fmtLiquidity(aRaw, view.unitConfirmed, view.unitLabel)}</span></div>
             <div class="hm-tt-row"><span class="hm-tt-lbl">买卖盘差值 (Bid−Ask)</span><span class="num ${diffCls}">${isNum(diff) ? (diff > 0 ? '+' : '') + fmtLiquidityCompact(diff, view.unitConfirmed, view.unitLabel) : '--'}</span></div>
           `;
+
+          const bar = document.getElementById('hmBottomBar');
+          if (bar) {
+            const cText = isNum(candleC)
+              ? `K线: O ${fmtPrice(candleO)} H ${fmtPrice(view.candles.h[ti])} L ${fmtPrice(view.candles.l[ti])} C ${fmtPrice(candleC)}`
+              : isNum(midVal) ? `Mid: ${fmtPrice(midVal)}` : '';
+            bar.innerHTML = `
+              <span>时间: <strong>${fmtUtcShort(realMs)}</strong></span>
+              <span>档位: <strong>${fmtPrice(pObj.p)} (${distPct})</strong></span>
+              <span class="pos">Bid: <strong>${fmtLiquidityCompact(bRaw, view.unitConfirmed, view.unitLabel)}</strong></span>
+              <span class="neg">Ask: <strong>${fmtLiquidityCompact(aRaw, view.unitConfirmed, view.unitLabel)}</strong></span>
+              <span class="${diffCls}">差值: <strong>${isNum(diff) ? (diff > 0 ? '+' : '') + fmtLiquidityCompact(diff, view.unitConfirmed, view.unitLabel) : '--'}</strong></span>
+              ${cText ? `<span class="muted">${cText}</span>` : ''}
+            `;
+          }
         }
 
-        hmState.hover = { x, y, snapX, snapY };
+        hmState.hover = { x, y, snapX, snapY, priceLabel: Math.round(pObj.p), timeLabel: timePill };
         tooltip.innerHTML = html;
         tooltip.style.display = 'block';
 
-        const ttW = tooltip.offsetWidth || 240;
-        const ttH = tooltip.offsetHeight || 130;
+        const ttW = tooltip.offsetWidth || 245;
+        const ttH = tooltip.offsetHeight || 140;
         const left = x + 16 + ttW > rect.width ? Math.max(8, x - ttW - 14) : x + 16;
         const top = y + 14 + ttH > rect.height ? Math.max(8, y - ttH - 12) : y + 14;
         tooltip.style.left = `${left}px`;
@@ -3659,6 +4634,7 @@
       function hideHover() {
         hmState.hover = null;
         if (tooltip) tooltip.style.display = 'none';
+        updateBottomBarDefault();
         if (hmState.view) drawFrame();
       }
 
@@ -3697,13 +4673,143 @@
         }
       }
 
-      // Bind interactive controls
+      // Mouse/Drag/Wheel bindings on canvas
+      canvas.addEventListener('mousedown', (e) => {
+        if (!hmState.view || e.button !== 0) return;
+        const rect = wrap.getBoundingClientRect();
+        const layout = computeLayout(rect.width, rect.height);
+        const zone = hitZone(e.clientX - rect.left, e.clientY - rect.top, layout);
+        if (zone === 'outside') return;
+        hideHover();
+        hmState.drag = {
+          zone,
+          shiftKey: e.shiftKey,
+          startClientX: e.clientX,
+          startClientY: e.clientY,
+          startMinTs: hmState.vp.minTs,
+          startMaxTs: hmState.vp.maxTs,
+          startTSpan: hmState.vp.maxTs - hmState.vp.minTs,
+          startMinP: hmState.vp.minP,
+          startMaxP: hmState.vp.maxP,
+          startPSpan: hmState.vp.maxP - hmState.vp.minP,
+        };
+        if (zone === 'plot') canvas.style.cursor = 'grabbing';
+      });
+
+      window.addEventListener('mousemove', (e) => {
+        if (hmState.drag) {
+          handlePointerMove(e.clientX, e.clientY);
+        } else if (hmState.resizeDrag) {
+          const nextH = Math.min(820, Math.max(220, hmState.resizeDrag.startH + (e.clientY - hmState.resizeDrag.startY)));
+          setCanvasHeight(nextH);
+        }
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (hmState.drag) {
+          hmState.drag = null;
+          canvas.style.cursor = 'grab';
+        }
+        if (hmState.resizeDrag) {
+          hmState.resizeDrag = null;
+        }
+      });
+
+      canvas.addEventListener('mousemove', (e) => {
+        if (!hmState.drag) handlePointerMove(e.clientX, e.clientY);
+      });
+      canvas.addEventListener('mouseleave', () => {
+        if (!hmState.drag) hideHover();
+      });
+
+      canvas.addEventListener('wheel', (e) => {
+        if (!hmState.view) return;
+        const rect = wrap.getBoundingClientRect();
+        const x = e.clientX - rect.left;
+        const y = e.clientY - rect.top;
+        const layout = computeLayout(rect.width, rect.height);
+        const zone = hitZone(x, y, layout);
+        const factor = e.deltaY > 0 ? 1.18 : 0.85;
+
+        if (zone === 'y_axis') {
+          e.preventDefault();
+          const frac = Math.min(1, Math.max(0, (y - layout.pad.top) / layout.plotH));
+          zoomYBy(factor, frac);
+        } else if (zone === 'x_axis') {
+          e.preventDefault();
+          const frac = Math.min(1, Math.max(0, (x - layout.pad.left) / layout.plotW));
+          zoomXBy(factor, frac);
+        } else if (zone === 'plot' && (e.ctrlKey || e.metaKey)) {
+          e.preventDefault();
+          const fracX = Math.min(1, Math.max(0, (x - layout.pad.left) / layout.plotW));
+          const fracY = Math.min(1, Math.max(0, (y - layout.pad.top) / layout.plotH));
+          zoomXBy(factor, fracX);
+          zoomYBy(factor, fracY);
+        }
+      }, { passive: false });
+
+      canvas.addEventListener('dblclick', (e) => {
+        if (!hmState.view) return;
+        const rect = wrap.getBoundingClientRect();
+        const layout = computeLayout(rect.width, rect.height);
+        const zone = hitZone(e.clientX - rect.left, e.clientY - rect.top, layout);
+        if (zone === 'y_axis') {
+          syncPricePresetUi('auto');
+          applyPricePresetBounds();
+          drawFrame();
+        } else if (zone === 'x_axis') {
+          applyDefaultTimeBounds();
+          drawFrame();
+        } else if (zone === 'plot') {
+          resetViewport();
+        }
+      });
+
+      canvas.addEventListener('touchstart', (e) => {
+        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+      canvas.addEventListener('touchmove', (e) => {
+        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
+      }, { passive: true });
+
+      // Bottom resize bar drag & height presets
+      function setCanvasHeight(px) {
+        hmState.canvasHeight = Math.round(px);
+        wrap.style.height = `${hmState.canvasHeight}px`;
+        if (wallsPanel) wallsPanel.style.maxHeight = `${hmState.canvasHeight + 14}px`;
+        document.querySelectorAll('#hmSizeSeg button').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.val) === hmState.canvasHeight);
+        });
+        if (hmState.view) drawFrame();
+      }
+
+      document.getElementById('hmResizeHandle')?.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        hmState.resizeDrag = { startY: e.clientY, startH: hmState.canvasHeight };
+      });
+
+      document.getElementById('hmSizeSeg')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-val]');
+        if (!btn) return;
+        setCanvasHeight(Number(btn.dataset.val) || 480);
+      });
+
+      document.getElementById('hmCollapseBtn')?.addEventListener('click', () => {
+        hmState.collapsed = !hmState.collapsed;
+        sectionEl?.classList.toggle('hm-collapsed', hmState.collapsed);
+        const btn = document.getElementById('hmCollapseBtn');
+        if (btn) btn.textContent = hmState.collapsed ? '展开图表' : '收起图表';
+        if (!hmState.collapsed && hmState.view) drawFrame();
+      });
+
+      // Top & toolbar control bindings
       document.getElementById('hmVenue')?.addEventListener('click', (e) => {
         const btn = e.target.closest('button[data-val]');
         if (!btn) return;
         document.querySelectorAll('#hmVenue button').forEach((b) => b.classList.remove('active'));
         btn.classList.add('active');
         hmState.venue = btn.dataset.val;
+        hmState.highlightedWallPx = null;
         prepareView();
       });
 
@@ -3725,22 +4831,67 @@
         prepareView();
       });
 
-      canvas.addEventListener('mousemove', (e) => handlePointerMove(e.clientX, e.clientY));
-      canvas.addEventListener('mouseleave', hideHover);
-      canvas.addEventListener('touchstart', (e) => {
-        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
-      canvas.addEventListener('touchmove', (e) => {
-        if (e.touches[0]) handlePointerMove(e.touches[0].clientX, e.touches[0].clientY);
-      }, { passive: true });
+      document.getElementById('hmPricePreset')?.addEventListener('click', (e) => {
+        const btn = e.target.closest('button[data-val]');
+        if (!btn) return;
+        syncPricePresetUi(btn.dataset.val);
+        applyPricePresetBounds();
+        drawFrame();
+      });
+
+      document.getElementById('hmZoomYIn')?.addEventListener('click', () => zoomYBy(0.72, 0.5));
+      document.getElementById('hmZoomYOut')?.addEventListener('click', () => zoomYBy(1.38, 0.5));
+      document.getElementById('hmZoomXIn')?.addEventListener('click', () => zoomXBy(0.72, 0.5));
+      document.getElementById('hmZoomXOut')?.addEventListener('click', () => zoomXBy(1.38, 0.5));
+      document.getElementById('hmResetView')?.addEventListener('click', resetViewport);
+
+      document.getElementById('hmToggleCandles')?.addEventListener('click', (e) => {
+        hmState.showCandles = !hmState.showCandles;
+        e.currentTarget.classList.toggle('active', hmState.showCandles);
+        hmState.offscreenKey = '';
+        if (hmState.view) drawFrame();
+      });
+
+      document.getElementById('hmToggleWallsLines')?.addEventListener('click', (e) => {
+        hmState.showWallsLines = !hmState.showWallsLines;
+        e.currentTarget.classList.toggle('active', hmState.showWallsLines);
+        if (hmState.view) drawFrame();
+      });
+
+      document.getElementById('hmToggleWallsPanel')?.addEventListener('click', (e) => {
+        hmState.showWallsPanel = !hmState.showWallsPanel;
+        e.currentTarget.classList.toggle('active', hmState.showWallsPanel);
+        mainGrid?.classList.toggle('walls-hidden', !hmState.showWallsPanel);
+        if (hmState.view) drawFrame();
+      });
+
+      // Click-to-focus on right-side walls panel rows
+      document.getElementById('hmWallsList')?.addEventListener('click', (e) => {
+        const row = e.target.closest('.hm-wall-row[data-px]');
+        if (!row || !hmState.view) return;
+        const px = Number(row.dataset.px);
+        if (!isNum(px)) return;
+        const view = hmState.view;
+        const fullMinP = view.minP - view.rowStep * 0.5;
+        const fullMaxP = view.maxP + view.rowStep * 0.5;
+        const halfSpan = Math.max(view.rowStep * 5, px * 0.08);
+        hmState.vp.minP = Math.max(fullMinP, px - halfSpan);
+        hmState.vp.maxP = Math.min(fullMaxP, px + halfSpan);
+        hmState.vp.autoY = false;
+        hmState.highlightedWallPx = px;
+        syncPricePresetUi('custom');
+        updateViewportBadges();
+        updateSummaryAndWalls();
+        drawFrame();
+      });
 
       if (typeof ResizeObserver === 'function') {
         new ResizeObserver(() => {
-          if (hmState.view) drawFrame();
+          if (hmState.view && !hmState.collapsed) drawFrame();
         }).observe(wrap);
       } else {
         window.addEventListener('resize', () => {
-          if (hmState.view) drawFrame();
+          if (hmState.view && !hmState.collapsed) drawFrame();
         });
       }
 
