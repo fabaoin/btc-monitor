@@ -1,13 +1,18 @@
-"""Independent multi-exchange BTC derivatives (Price, OI, Volume, Long Liquidations) collector.
+"""Coinalyze BTC derivatives (Price, Open Interest, Volume, Long Liquidations) collector.
 
-Collects 1-hour aligned BTC derivatives data across public, zero-key REST APIs:
-- OKX (USD-M & Coin-M swaps/futures combined OI & volume, swap 1h price, filled long liquidations)
-- Gate.io (BTC_USDT & BTC_USD open interest, contract volume, long liquidations)
-- Deribit (BTC futures live OI snapshot + 30d 1h volume via TradingView chart data)
-- Binance & Bybit (adaptive; fail-fast on HTTP 403/451 geo-restriction, aggregated if reachable)
+Collects 1-hour UTC-aligned BTC futures/perpetual market data via the Coinalyze API v1:
+- Discovers supported exchanges via GET /v1/exchanges
+- Discovers active BTC futures & perpetual markets via GET /v1/future-markets (excluding spot)
+- Fetches 1h Open Interest History (convert_to_usd=true)
+- Fetches 1h OHLCV History (Price + Futures Volume converted to both USD and BTC)
+- Fetches 1h Liquidation History (convert_to_usd=true, strictly `l` = Long Liquidations only)
+
+Authentication:
+- Reads COINALYZE_API from environment variables (never hardcoded, never logged)
+- Passes API key exclusively via HTTP request header (`api_key`)
 
 Writes deduplicated hourly records (retaining up to 60 days) to data/derivatives.json.
-Preserves prior valid records on upstream errors; never fabricates data or replaces missing fields with 0.
+Preserves prior valid records on missing key or upstream errors; never fabricates data.
 """
 
 from __future__ import annotations
@@ -26,32 +31,47 @@ import requests
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_PATH = ROOT_DIR / "data" / "derivatives.json"
 
-REQUEST_TIMEOUT_SEC = float(os.getenv("DERIVATIVES_TIMEOUT_SEC", "15"))
-MAX_RETRIES = int(os.getenv("DERIVATIVES_MAX_RETRIES", "3"))
+COINALYZE_BASE_URL = "https://api.coinalyze.net/v1"
+REQUEST_TIMEOUT_SEC = float(os.getenv("DERIVATIVES_TIMEOUT_SEC", "20"))
+REQUEST_DELAY_SEC = float(os.getenv("COINALYZE_REQUEST_DELAY_SEC", "1.6"))
+MAX_RETRIES = int(os.getenv("DERIVATIVES_MAX_RETRIES", "5"))
 LOOKBACK_DAYS = int(os.getenv("DERIVATIVES_LOOKBACK_DAYS", "30"))
 RETENTION_HOURS = int(os.getenv("DERIVATIVES_RETENTION_HOURS", str(60 * 24)))
-MAX_LIQ_PAGES = int(os.getenv("DERIVATIVES_MAX_LIQ_PAGES", "15"))
-MAX_DERIBIT_INSTRUMENTS = int(os.getenv("DERIVATIVES_MAX_DERIBIT_INSTRUMENTS", "4"))
+MAX_SYMBOLS = int(os.getenv("COINALYZE_MAX_SYMBOLS", "40"))
+BATCH_SIZE = 20  # Coinalyze API limit: max 20 symbols per historical request
 
-HEADERS = {
-    "User-Agent": "btc-monitor-derivatives/1.0 (+https://github.com/fabaoin/btc-monitor)",
-    "Accept": "application/json",
-}
-
-GEO_RESTRICTED_CODES = {403, 451}
+ALLOWED_QUOTES = {"USD", "USDT", "USDC", "FDUSD", "BUSD"}
+PREFERRED_EXCHANGE_ORDER = [
+    "binance",
+    "bybit",
+    "okx",
+    "deribit",
+    "gate",
+    "bitget",
+    "hyperliquid",
+    "bitmex",
+    "htx",
+    "kraken",
+    "bitfinex",
+    "coinbase",
+    "dydx",
+    "woox",
+    "phemex",
+]
 RETRYABLE_CODES = {429, 500, 502, 503, 504}
+AUTH_ERROR_CODES = {401, 403}
 
 
-class GeoRestrictedError(RuntimeError):
-    """Raised when an exchange returns HTTP 403 or 451."""
+class AuthError(RuntimeError):
+    """Raised when Coinalyze API rejects credentials (401/403) or key is missing."""
 
-    def __init__(self, status_code: int, message: str) -> None:
+    def __init__(self, status_code: int | None, message: str) -> None:
         super().__init__(message)
         self.status_code = status_code
 
 
 class UpstreamRequestError(RuntimeError):
-    """Raised when an upstream request fails after retries."""
+    """Raised when a Coinalyze request fails after retries."""
 
     def __init__(self, message: str, status_code: int | None = None) -> None:
         super().__init__(message)
@@ -86,789 +106,50 @@ def safe_float(val: Any) -> float | None:
     return num
 
 
-def round_opt(val: float | None, digits: int = 2) -> float | None:
-    """Round finite float cleanly, preserving None."""
-    if val is None or not math.isfinite(val):
-        return None
-    return round(val, digits)
+def compute_coverage_days(rows: list[dict[str, Any]], field: str) -> float:
+    """Compute span in days covered by non-null values of a series field."""
+    non_null_ts = [int(r["ts"]) for r in rows if safe_float(r.get(field)) is not None]
+    if not non_null_ts:
+        return 0.0
+    span_hours = (max(non_null_ts) - min(non_null_ts)) / 3600.0 + 1.0
+    return round(span_hours / 24.0, 2)
 
 
-def http_get_json(
-    session: requests.Session,
-    url: str,
-    params: dict[str, Any] | None = None,
-    timeout: float = REQUEST_TIMEOUT_SEC,
-    max_retries: int = MAX_RETRIES,
-) -> Any:
-    """Perform GET with timeout, exponential backoff on 429/5xx, and fail-fast on 403/451."""
-    last_exc: Exception | None = None
-    for attempt in range(max_retries):
-        try:
-            resp = session.get(url, params=params, headers=HEADERS, timeout=timeout)
-        except (requests.Timeout, requests.ConnectionError, requests.RequestException) as exc:
-            last_exc = UpstreamRequestError(f"{type(exc).__name__}: {str(exc)[:180]}")
-            if attempt + 1 < max_retries:
-                time.sleep(min(8.0, 1.0 * (2 ** attempt)))
-                continue
-            raise last_exc from exc
-
-        if resp.status_code in GEO_RESTRICTED_CODES:
-            raise GeoRestrictedError(resp.status_code, f"HTTP {resp.status_code} geo/edge blocked")
-
-        if resp.status_code in RETRYABLE_CODES:
-            last_exc = UpstreamRequestError(
-                f"HTTP {resp.status_code}: {resp.text[:160]}",
-                status_code=resp.status_code,
-            )
-            if attempt + 1 < max_retries:
-                retry_after = safe_float(resp.headers.get("Retry-After"))
-                delay = min(10.0, retry_after if retry_after and retry_after > 0 else 1.2 * (2 ** attempt))
-                time.sleep(delay)
-                continue
-            raise last_exc
-
-        if resp.status_code != 200:
-            raise UpstreamRequestError(
-                f"HTTP {resp.status_code}: {resp.text[:180]}",
-                status_code=resp.status_code,
-            )
-
-        try:
-            return resp.json()
-        except ValueError as exc:
-            raise UpstreamRequestError(f"Invalid JSON from {url}: {exc}") from exc
-
-    raise last_exc or UpstreamRequestError(f"Exhausted retries for {url}")
-
-
-# ---------------------------------------------------------------------------
-# Exchange collectors
-# ---------------------------------------------------------------------------
-
-
-def collect_okx(session: requests.Session, now_s: int) -> dict[str, Any]:
-    """Collect 30d 1h OI/Volume, 1h Swap price, and filled Long Liquidations from OKX."""
-    begin_ms = (now_s - (LOOKBACK_DAYS + 1) * 86400) * 1000
-    end_ms = now_s * 1000
-    hourly: dict[int, dict[str, Any]] = {}
-    errors: list[str] = []
-    endpoints = {
-        "oi_volume": "https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume",
-        "price": "https://www.okx.com/api/v5/market/history-candles",
-        "liquidations": "https://www.okx.com/api/v5/public/liquidation-orders",
-    }
-
-    # 1. Combined BTC contracts (futures + swaps, USDT & USD) OI and Volume (1H)
-    oiv_ok = False
-    try:
-        oiv_payload = http_get_json(
-            session,
-            endpoints["oi_volume"],
-            params={"ccy": "BTC", "period": "1H", "begin": str(begin_ms), "end": str(end_ms)},
-        )
-        if str(oiv_payload.get("code")) != "0":
-            raise UpstreamRequestError(f"OKX OI&Vol error code={oiv_payload.get('code')} msg={oiv_payload.get('msg')}")
-        for row in oiv_payload.get("data", []):
-            if not isinstance(row, list) or len(row) < 3:
-                continue
-            ts_ms = safe_float(row[0])
-            oi_usd = safe_float(row[1])
-            vol_usd = safe_float(row[2])
-            if ts_ms is None:
-                continue
-            ts = hour_floor_s(ts_ms / 1000.0)
-            entry = hourly.setdefault(ts, {})
-            if oi_usd is not None and oi_usd >= 0:
-                entry["oi_usd"] = round(oi_usd, 2)
-            if vol_usd is not None and vol_usd >= 0:
-                entry["volume_usd"] = round(vol_usd, 2)
-        oiv_ok = len(hourly) > 0
-    except Exception as exc:
-        errors.append(f"oi_volume: {exc}")
-
-    # 2. BTC-USDT-SWAP 1H close price (market/candles + history-candles up to 31 days)
-    price_ok = False
-    try:
-        target_min_ms = (now_s - (LOOKBACK_DAYS + 1) * 86400) * 1000
-        seen_ts: set[int] = set()
-
-        def consume_candles(rows: list[Any]) -> int | None:
-            min_ms: int | None = None
-            for row in rows:
-                if not isinstance(row, list) or len(row) < 5:
-                    continue
-                t_ms = safe_float(row[0])
-                close_px = safe_float(row[4])
-                if t_ms is None or close_px is None or close_px <= 0:
-                    continue
-                t_int = int(t_ms)
-                if min_ms is None or t_int < min_ms:
-                    min_ms = t_int
-                ts = hour_floor_s(t_int / 1000.0)
-                if ts not in seen_ts:
-                    seen_ts.add(ts)
-                    hourly.setdefault(ts, {})["price"] = round(close_px, 2)
-            return min_ms
-
-        cur_payload = http_get_json(
-            session,
-            "https://www.okx.com/api/v5/market/candles",
-            params={"instId": "BTC-USDT-SWAP", "bar": "1H", "limit": "100"},
-        )
-        after_ms = consume_candles(cur_payload.get("data", []))
-        for _ in range(10):
-            if after_ms is None or after_ms <= target_min_ms:
-                break
-            hist_payload = http_get_json(
-                session,
-                "https://www.okx.com/api/v5/market/history-candles",
-                params={"instId": "BTC-USDT-SWAP", "bar": "1H", "limit": "100", "after": str(after_ms)},
-            )
-            rows = hist_payload.get("data", [])
-            if not rows:
-                break
-            new_min = consume_candles(rows)
-            if new_min is None or new_min >= after_ms:
-                break
-            after_ms = new_min
-        price_ok = len(seen_ts) > 0
-    except Exception as exc:
-        errors.append(f"price: {exc}")
-
-    # 3. OKX Liquidations: STRICTLY posSide == "long" (or net mode side == "sell")
-    # Contract face values verified via /api/v5/public/instruments:
-    #   BTC-USDT-SWAP -> ctVal=0.01 BTC (linear -> sz * ctVal * bkPx = USD)
-    #   BTC-USD-SWAP  -> ctVal=100 USD  (inverse -> sz * ctVal = USD)
-    liq_ok = False
-    liq_details_count = 0
-    try:
-        ct_val_usdt = 0.01
-        ct_val_usd = 100.0
-        for fam, default_val, is_linear in [("BTC-USDT", 0.01, True), ("BTC-USD", 100.0, False)]:
-            try:
-                inst_resp = http_get_json(
-                    session,
-                    "https://www.okx.com/api/v5/public/instruments",
-                    params={"instType": "SWAP", "instFamily": fam},
-                )
-                for item in inst_resp.get("data", []):
-                    if item.get("instId") == f"{fam}-SWAP":
-                        parsed = safe_float(item.get("ctVal"))
-                        if parsed and parsed > 0:
-                            if is_linear:
-                                ct_val_usdt = parsed
-                            else:
-                                ct_val_usd = parsed
-            except Exception:
-                if is_linear:
-                    ct_val_usdt = default_val
-                else:
-                    ct_val_usd = default_val
-
-        liq_buckets: dict[int, float] = {}
-        liq_window_start_ms = (now_s - 7 * 86400) * 1000
-        seen_liq_keys: set[tuple[str, str, str, str]] = set()
-
-        for fam, is_linear, ct_val in [
-            ("BTC-USDT", True, ct_val_usdt),
-            ("BTC-USD", False, ct_val_usd),
-        ]:
-            after_arg: str | None = None
-            for _ in range(MAX_LIQ_PAGES):
-                params: dict[str, Any] = {
-                    "instType": "SWAP",
-                    "instFamily": fam,
-                    "state": "filled",
-                    "limit": "100",
-                }
-                if after_arg is not None:
-                    params["after"] = after_arg
-                liq_payload = http_get_json(session, endpoints["liquidations"], params=params)
-                if str(liq_payload.get("code")) != "0":
-                    break
-                blocks = liq_payload.get("data", [])
-                if not blocks:
-                    break
-
-                batch_min_ts: int | None = None
-                batch_details = 0
-                for blk in blocks:
-                    for det in blk.get("details", []):
-                        batch_details += 1
-                        ts_ms_f = safe_float(det.get("ts") or det.get("time"))
-                        if ts_ms_f is None:
-                            continue
-                        ts_ms = int(ts_ms_f)
-                        if batch_min_ts is None or ts_ms < batch_min_ts:
-                            batch_min_ts = ts_ms
-
-                        pos_side = str(det.get("posSide", "")).lower().strip()
-                        side = str(det.get("side", "")).lower().strip()
-                        # Strictly long liquidations:
-                        # Hedge mode marks liquidated long positions with posSide == "long" (and closing side == "sell").
-                        # Net mode uses posSide == "net" or "" with side == "sell".
-                        is_long_liq = (pos_side == "long") or (pos_side in ("", "net") and side == "sell")
-                        if not is_long_liq:
-                            continue
-
-                        dedup_key = (
-                            fam,
-                            str(ts_ms),
-                            str(det.get("sz", "")),
-                            str(det.get("bkPx", "")),
-                        )
-                        if dedup_key in seen_liq_keys:
-                            continue
-                        seen_liq_keys.add(dedup_key)
-
-                        sz = safe_float(det.get("sz"))
-                        bk_px = safe_float(det.get("bkPx"))
-                        if sz is None or sz <= 0:
-                            continue
-                        if is_linear:
-                            if bk_px is None or bk_px <= 0:
-                                continue
-                            usd = sz * ct_val * bk_px
-                        else:
-                            usd = sz * ct_val
-
-                        h_ts = hour_floor_s(ts_ms / 1000.0)
-                        liq_buckets[h_ts] = liq_buckets.get(h_ts, 0.0) + usd
-                        liq_details_count += 1
-
-                if batch_details == 0 or batch_min_ts is None or batch_min_ts < liq_window_start_ms:
-                    break
-                next_after = str(batch_min_ts - 1)
-                if next_after == after_arg:
-                    break
-                after_arg = next_after
-
-        for h_ts, liq_usd in liq_buckets.items():
-            hourly.setdefault(h_ts, {})["long_liq_usd"] = round(liq_usd, 2)
-        liq_ok = True
-    except Exception as exc:
-        errors.append(f"liquidations: {exc}")
-
-    return {
-        "exchange": "okx",
-        "status": "ok" if (oiv_ok and not errors) else ("partial" if (oiv_ok or price_ok or liq_ok) else "error"),
-        "endpoints": endpoints,
-        "hourly": hourly,
-        "continuous_oi": oiv_ok,
-        "has_volume": oiv_ok,
-        "has_price": price_ok,
-        "has_long_liq": liq_ok,
-        "liq_events_captured": liq_details_count,
-        "errors": errors,
-    }
-
-
-def collect_gate(session: requests.Session, now_s: int) -> dict[str, Any]:
-    """Collect 30d 1h OI, Volume, and Long Liquidations from Gate.io (USDT + BTC-margined)."""
-    start_s = hour_floor_s(now_s - (LOOKBACK_DAYS + 1) * 86400)
-    hourly_parts: dict[int, dict[str, float]] = {}
-    errors: list[str] = []
-    endpoints = {
-        "usdt_stats": "https://api.gateio.ws/api/v4/futures/usdt/contract_stats",
-        "btc_stats": "https://api.gateio.ws/api/v4/futures/btc/contract_stats",
-        "usdt_candles": "https://api.gateio.ws/api/v4/futures/usdt/candlesticks",
-        "btc_candles": "https://api.gateio.ws/api/v4/futures/btc/candlesticks",
-    }
-
-    def fetch_stats(url: str, contract: str, prefix: str, inverse_fallback: bool) -> int:
-        # Gate contract_stats supports `from` and `limit` (max ~200 rows per call)
-        rows_count = 0
-        cursor_from = start_s
-        for _ in range(8):
-            data = http_get_json(
-                session,
-                url,
-                params={"contract": contract, "interval": "1h", "from": cursor_from, "limit": 200},
-            )
-            if not isinstance(data, list) or not data:
-                break
-            max_t = cursor_from
-            new_rows = 0
-            for item in data:
-                t_raw = safe_float(item.get("time"))
-                if t_raw is None:
-                    continue
-                t_int = hour_floor_s(t_raw)
-                if t_int > max_t:
-                    max_t = t_int
-                bucket = hourly_parts.setdefault(t_int, {})
-                oi_usd = safe_float(item.get("open_interest_usd"))
-                if oi_usd is None and inverse_fallback:
-                    # Gate BTC_USD inverse contract has $1 face value
-                    oi_usd = safe_float(item.get("open_interest"))
-                if oi_usd is not None and oi_usd >= 0:
-                    bucket[f"{prefix}_oi"] = oi_usd
-                long_liq = safe_float(item.get("long_liq_usd"))
-                if long_liq is None:
-                    long_liq = safe_float(item.get("long_liq_usd_new"))
-                if long_liq is not None and long_liq >= 0:
-                    bucket[f"{prefix}_liq"] = long_liq
-                mark_px = safe_float(item.get("mark_price"))
-                if mark_px is not None and mark_px > 0 and prefix == "usdt":
-                    bucket["price"] = mark_px
-                new_rows += 1
-                rows_count += 1
-            if new_rows < 150 or max_t <= cursor_from or max_t >= now_s - 3600:
-                break
-            cursor_from = max_t + 3600
-        return rows_count
-
-    def fetch_candles(url: str, contract: str, prefix: str, is_usdt: bool) -> int:
-        # Gate candlesticks accepts `from` & `to` with <= 1000 points (5-day chunks = 120 points)
-        rows_count = 0
-        chunk_s = 5 * 86400
-        cursor = start_s
-        while cursor < now_s:
-            chunk_end = min(now_s, cursor + chunk_s)
-            data = http_get_json(
-                session,
-                url,
-                params={"contract": contract, "interval": "1h", "from": cursor, "to": chunk_end},
-            )
-            if isinstance(data, list):
-                for bar in data:
-                    t_raw = safe_float(bar.get("t"))
-                    if t_raw is None:
-                        continue
-                    t_int = hour_floor_s(t_raw)
-                    bucket = hourly_parts.setdefault(t_int, {})
-                    if is_usdt:
-                        # Gate futures USDT candlesticks `sum` is exact quote volume in USDT
-                        vol_usd = safe_float(bar.get("sum"))
-                        close_px = safe_float(bar.get("c"))
-                        if close_px and close_px > 0 and "price" not in bucket:
-                            bucket["price"] = close_px
-                    else:
-                        # Gate BTC_USD inverse contract: 1 contract = $1 notional
-                        vol_usd = safe_float(bar.get("v"))
-                    if vol_usd is not None and vol_usd >= 0:
-                        bucket[f"{prefix}_vol"] = vol_usd
-                        rows_count += 1
-            cursor = chunk_end + 3600
-        return rows_count
-
-    usdt_stats_n = 0
-    btc_stats_n = 0
-    usdt_vol_n = 0
-    btc_vol_n = 0
-
-    try:
-        usdt_stats_n = fetch_stats(endpoints["usdt_stats"], "BTC_USDT", "usdt", inverse_fallback=False)
-    except Exception as exc:
-        errors.append(f"usdt_stats: {exc}")
-
-    try:
-        btc_stats_n = fetch_stats(endpoints["btc_stats"], "BTC_USD", "btc", inverse_fallback=True)
-    except Exception as exc:
-        errors.append(f"btc_stats: {exc}")
-
-    try:
-        usdt_vol_n = fetch_candles(endpoints["usdt_candles"], "BTC_USDT", "usdt", is_usdt=True)
-    except Exception as exc:
-        errors.append(f"usdt_candles: {exc}")
-
-    try:
-        btc_vol_n = fetch_candles(endpoints["btc_candles"], "BTC_USD", "btc", is_usdt=False)
-    except Exception as exc:
-        errors.append(f"btc_candles: {exc}")
-
-    hourly: dict[int, dict[str, Any]] = {}
-    for ts, parts in hourly_parts.items():
-        entry: dict[str, Any] = {}
-        # OI: sum USDT + BTC-margined when available
-        oi_vals = [parts[k] for k in ("usdt_oi", "btc_oi") if k in parts]
-        if oi_vals:
-            entry["oi_usd"] = round(sum(oi_vals), 2)
-        vol_vals = [parts[k] for k in ("usdt_vol", "btc_vol") if k in parts]
-        if vol_vals:
-            entry["volume_usd"] = round(sum(vol_vals), 2)
-        liq_vals = [parts[k] for k in ("usdt_liq", "btc_liq") if k in parts]
-        if liq_vals:
-            entry["long_liq_usd"] = round(sum(liq_vals), 2)
-        if "price" in parts:
-            entry["price"] = round(parts["price"], 2)
-        if entry:
-            hourly[ts] = entry
-
-    has_oi = usdt_stats_n > 0 or btc_stats_n > 0
-    has_vol = usdt_vol_n > 0 or btc_vol_n > 0
-    return {
-        "exchange": "gate",
-        "status": "ok" if (has_oi and has_vol and not errors) else ("partial" if (has_oi or has_vol) else "error"),
-        "endpoints": endpoints,
-        "hourly": hourly,
-        "continuous_oi": has_oi,
-        "has_volume": has_vol,
-        "has_price": usdt_stats_n > 0 or usdt_vol_n > 0,
-        "has_long_liq": has_oi,
-        "errors": errors,
-    }
-
-
-def collect_deribit(session: requests.Session, now_s: int) -> dict[str, Any]:
-    """Collect 30d 1h BTC futures volume and current live BTC futures OI snapshot from Deribit."""
-    hourly: dict[int, dict[str, Any]] = {}
-    errors: list[str] = []
-    endpoints = {
-        "book_summary": "https://www.deribit.com/api/v2/public/get_book_summary_by_currency",
-        "chart_data": "https://www.deribit.com/api/v2/public/get_tradingview_chart_data",
-    }
-
-    current_hour = hour_floor_s(now_s)
-    total_oi_usd: float | None = None
-    active_instruments: list[tuple[str, float]] = []
-
-    try:
-        bs_payload = http_get_json(
-            session,
-            endpoints["book_summary"],
-            params={"currency": "BTC", "kind": "future"},
-        )
-        summaries = bs_payload.get("result", [])
-        if isinstance(summaries, list) and summaries:
-            oi_sum = 0.0
-            for item in summaries:
-                name = str(item.get("instrument_name", ""))
-                oi_val = safe_float(item.get("open_interest"))
-                vol_usd_24h = safe_float(item.get("volume_usd")) or 0.0
-                if oi_val is not None and oi_val >= 0:
-                    oi_sum += oi_val
-                if name:
-                    active_instruments.append((name, vol_usd_24h))
-            total_oi_usd = round(oi_sum, 2)
-            hourly.setdefault(current_hour, {})["oi_usd"] = total_oi_usd
-    except Exception as exc:
-        errors.append(f"book_summary: {exc}")
-
-    # Pick BTC-PERPETUAL plus top dated futures by 24h USD volume (bounded by MAX_DERIBIT_INSTRUMENTS)
-    selected_instruments = ["BTC-PERPETUAL"]
-    for name, vol_24h in sorted(active_instruments, key=lambda x: x[1], reverse=True):
-        if name != "BTC-PERPETUAL" and vol_24h > 0:
-            selected_instruments.append(name)
-        if len(selected_instruments) >= MAX_DERIBIT_INSTRUMENTS:
-            break
-
-    start_ms = (now_s - (LOOKBACK_DAYS + 1) * 86400) * 1000
-    end_ms = now_s * 1000
-    vol_hours = 0
-
-    for inst in selected_instruments:
-        try:
-            tv = http_get_json(
-                session,
-                endpoints["chart_data"],
-                params={
-                    "instrument_name": inst,
-                    "start_timestamp": str(start_ms),
-                    "end_timestamp": str(end_ms),
-                    "resolution": "60",
-                },
-            )
-            res = tv.get("result", {})
-            ticks = res.get("ticks", [])
-            closes = res.get("close", [])
-            vols = res.get("volume", [])
-            for idx, tick in enumerate(ticks):
-                t_ms = safe_float(tick)
-                close_px = safe_float(closes[idx]) if idx < len(closes) else None
-                vol_btc = safe_float(vols[idx]) if idx < len(vols) else None
-                if t_ms is None or close_px is None or close_px <= 0:
-                    continue
-                ts = hour_floor_s(t_ms / 1000.0)
-                bucket = hourly.setdefault(ts, {})
-                if inst == "BTC-PERPETUAL" and "price" not in bucket:
-                    bucket["price"] = round(close_px, 2)
-                if vol_btc is not None and vol_btc >= 0:
-                    bucket["volume_usd"] = round(bucket.get("volume_usd", 0.0) + vol_btc * close_px, 2)
-                    vol_hours += 1
-        except Exception as exc:
-            errors.append(f"chart_{inst}: {exc}")
-
-    return {
-        "exchange": "deribit",
-        "status": "ok" if (vol_hours > 0 and total_oi_usd is not None and not errors) else (
-            "partial" if (vol_hours > 0 or total_oi_usd is not None) else "error"
-        ),
-        "endpoints": endpoints,
-        "hourly": hourly,
-        # Deribit does not expose historical hourly OI on its free public endpoint;
-        # live OI accumulates cleanly from deployment forward and is stored separately.
-        "continuous_oi": False,
-        "has_volume": vol_hours > 0,
-        "has_price": vol_hours > 0,
-        "has_long_liq": False,
-        "live_oi_snapshot_usd": total_oi_usd,
-        "instruments_sampled": selected_instruments,
-        "errors": errors,
-    }
-
-
-def collect_binance(session: requests.Session, now_s: int) -> dict[str, Any]:
-    """Attempt Binance USD-M & COIN-M futures APIs; fail-fast on HTTP 451/403."""
-    endpoints = {
-        "um_oi_hist": "https://fapi.binance.com/futures/data/openInterestHist",
-        "um_klines": "https://fapi.binance.com/fapi/v1/klines",
-        "um_force_orders": "https://fapi.binance.com/fapi/v1/allForceOrders",
-        "cm_oi_hist": "https://dapi.binance.com/futures/data/openInterestHist",
-    }
-    hourly_parts: dict[int, dict[str, float]] = {}
-    errors: list[str] = []
-
-    try:
-        # Probe geo-availability with fail-fast (30d OI hist limit=500 -> up to ~21d per call, 2 calls for 30d)
-        start_ms = (now_s - (LOOKBACK_DAYS + 1) * 86400) * 1000
-        um_oi = http_get_json(
-            session,
-            endpoints["um_oi_hist"],
-            params={"symbol": "BTCUSDT", "period": "1h", "limit": 500},
-        )
-        if isinstance(um_oi, list):
-            for row in um_oi:
-                t_ms = safe_float(row.get("timestamp"))
-                val = safe_float(row.get("sumOpenInterestValue"))
-                if t_ms is not None and val is not None and val >= 0:
-                    hourly_parts.setdefault(hour_floor_s(t_ms / 1000.0), {})["um_oi"] = val
-            if um_oi:
-                earliest = safe_float(um_oi[0].get("timestamp"))
-                if earliest and earliest > start_ms:
-                    older = http_get_json(
-                        session,
-                        endpoints["um_oi_hist"],
-                        params={"symbol": "BTCUSDT", "period": "1h", "limit": 500, "endTime": int(earliest - 1)},
-                    )
-                    if isinstance(older, list):
-                        for row in older:
-                            t_ms = safe_float(row.get("timestamp"))
-                            val = safe_float(row.get("sumOpenInterestValue"))
-                            if t_ms is not None and val is not None and val >= 0:
-                                hourly_parts.setdefault(hour_floor_s(t_ms / 1000.0), {})["um_oi"] = val
-
-        # Binance USD-M Futures Klines for Volume (row[7] quote asset volume USDT) & Price (row[4])
-        um_kl = http_get_json(
-            session,
-            endpoints["um_klines"],
-            params={"symbol": "BTCUSDT", "interval": "1h", "limit": 720},
-        )
-        if isinstance(um_kl, list):
-            for bar in um_kl:
-                if len(bar) < 8:
-                    continue
-                t_ms = safe_float(bar[0])
-                close_px = safe_float(bar[4])
-                vol_usd = safe_float(bar[7])
-                if t_ms is None:
-                    continue
-                bucket = hourly_parts.setdefault(hour_floor_s(t_ms / 1000.0), {})
-                if close_px and close_px > 0:
-                    bucket["price"] = close_px
-                if vol_usd is not None and vol_usd >= 0:
-                    bucket["um_vol"] = vol_usd
-
-        # Binance COIN-M OI ($100 per BTCUSD contract -> value in BTC * price or sumOpenInterestValue)
-        try:
-            cm_oi = http_get_json(
-                session,
-                endpoints["cm_oi_hist"],
-                params={"pair": "BTCUSD", "contractType": "ALL", "period": "1h", "limit": 500},
-            )
-            if isinstance(cm_oi, list):
-                for row in cm_oi:
-                    t_ms = safe_float(row.get("timestamp"))
-                    contracts = safe_float(row.get("sumOpenInterest"))
-                    if t_ms is not None and contracts is not None and contracts >= 0:
-                        # Binance BTCUSD coin-margined futures face value is $100 per contract
-                        hourly_parts.setdefault(hour_floor_s(t_ms / 1000.0), {})["cm_oi_usd"] = contracts * 100.0
-        except Exception as exc:
-            errors.append(f"cm_oi: {exc}")
-
-        # Binance USD-M ForceOrders: side == "SELL" is Long Liquidation
-        try:
-            forces = http_get_json(
-                session,
-                endpoints["um_force_orders"],
-                params={"symbol": "BTCUSDT", "limit": 100},
-            )
-            if isinstance(forces, list):
-                for fo in forces:
-                    if str(fo.get("side", "")).upper() != "SELL":
-                        continue
-                    t_ms = safe_float(fo.get("time"))
-                    px = safe_float(fo.get("averagePrice") or fo.get("price"))
-                    qty = safe_float(fo.get("executedQty") or fo.get("origQty"))
-                    if t_ms is None or px is None or qty is None or px <= 0 or qty <= 0:
-                        continue
-                    h_ts = hour_floor_s(t_ms / 1000.0)
-                    bucket = hourly_parts.setdefault(h_ts, {})
-                    bucket["long_liq"] = bucket.get("long_liq", 0.0) + (px * qty)
-        except Exception as exc:
-            errors.append(f"force_orders: {exc}")
-    except GeoRestrictedError as exc:
-        return {
-            "exchange": "binance",
-            "status": "geo_restricted",
-            "http_status": exc.status_code,
-            "endpoints": endpoints,
-            "hourly": {},
-            "continuous_oi": False,
-            "has_volume": False,
-            "has_price": False,
-            "has_long_liq": False,
-            "errors": [str(exc)],
-        }
-    except Exception as exc:
-        return {
-            "exchange": "binance",
-            "status": "error",
-            "endpoints": endpoints,
-            "hourly": {},
-            "continuous_oi": False,
-            "has_volume": False,
-            "has_price": False,
-            "has_long_liq": False,
-            "errors": [str(exc)],
-        }
-
-    hourly: dict[int, dict[str, Any]] = {}
-    for ts, p in hourly_parts.items():
-        entry: dict[str, Any] = {}
-        oi_vals = [p[k] for k in ("um_oi", "cm_oi_usd") if k in p]
-        if oi_vals:
-            entry["oi_usd"] = round(sum(oi_vals), 2)
-        if "um_vol" in p:
-            entry["volume_usd"] = round(p["um_vol"], 2)
-        if "price" in p:
-            entry["price"] = round(p["price"], 2)
-        if "long_liq" in p:
-            entry["long_liq_usd"] = round(p["long_liq"], 2)
-        if entry:
-            hourly[ts] = entry
-
-    return {
-        "exchange": "binance",
-        "status": "ok" if hourly and not errors else ("partial" if hourly else "error"),
-        "endpoints": endpoints,
-        "hourly": hourly,
-        "continuous_oi": len(hourly) > 0,
-        "has_volume": any("volume_usd" in v for v in hourly.values()),
-        "has_price": any("price" in v for v in hourly.values()),
-        "has_long_liq": any("long_liq_usd" in v for v in hourly.values()),
-        "errors": errors,
-    }
-
-
-def collect_bybit(session: requests.Session, now_s: int) -> dict[str, Any]:
-    """Attempt Bybit V5 public linear/inverse futures APIs; fail-fast on HTTP 403/451."""
-    endpoints = {
-        "open_interest": "https://api.bybit.com/v5/market/open-interest",
-        "kline": "https://api.bybit.com/v5/market/kline",
-    }
-    hourly_parts: dict[int, dict[str, float]] = {}
-    errors: list[str] = []
-
-    try:
-        for cat, sym, oi_key, vol_key, is_linear in [
-            ("linear", "BTCUSDT", "lin_oi_btc", "lin_vol_usd", True),
-            ("inverse", "BTCUSD", "inv_oi_usd", "inv_vol_usd", False),
-        ]:
-            kl = http_get_json(
-                session,
-                endpoints["kline"],
-                params={"category": cat, "symbol": sym, "interval": "60", "limit": 720},
-            )
-            for bar in kl.get("result", {}).get("list", []):
-                if len(bar) < 7:
-                    continue
-                t_ms = safe_float(bar[0])
-                close_px = safe_float(bar[4])
-                # Bybit V5 linear kline bar[6] is turnover in quote currency (USDT); inverse bar[5] is contracts ($1)
-                vol_usd = safe_float(bar[6]) if is_linear else safe_float(bar[5])
-                if t_ms is None:
-                    continue
-                bucket = hourly_parts.setdefault(hour_floor_s(t_ms / 1000.0), {})
-                if is_linear and close_px and close_px > 0:
-                    bucket["price"] = close_px
-                if vol_usd is not None and vol_usd >= 0:
-                    bucket[vol_key] = vol_usd
-
-            oi = http_get_json(
-                session,
-                endpoints["open_interest"],
-                params={"category": cat, "symbol": sym, "intervalTime": "1h", "limit": 200},
-            )
-            for row in oi.get("result", {}).get("list", []):
-                t_ms = safe_float(row.get("timestamp"))
-                val = safe_float(row.get("openInterest"))
-                if t_ms is not None and val is not None and val >= 0:
-                    hourly_parts.setdefault(hour_floor_s(t_ms / 1000.0), {})[oi_key] = val
-    except GeoRestrictedError as exc:
-        return {
-            "exchange": "bybit",
-            "status": "geo_restricted",
-            "http_status": exc.status_code,
-            "endpoints": endpoints,
-            "hourly": {},
-            "continuous_oi": False,
-            "has_volume": False,
-            "has_price": False,
-            "has_long_liq": False,
-            "errors": [str(exc)],
-        }
-    except Exception as exc:
-        return {
-            "exchange": "bybit",
-            "status": "error",
-            "endpoints": endpoints,
-            "hourly": {},
-            "continuous_oi": False,
-            "has_volume": False,
-            "has_price": False,
-            "has_long_liq": False,
-            "errors": [str(exc)],
-        }
-
-    hourly: dict[int, dict[str, Any]] = {}
-    for ts, p in hourly_parts.items():
-        entry: dict[str, Any] = {}
-        px = p.get("price")
-        oi_usd = 0.0
-        has_oi = False
-        if "lin_oi_btc" in p and px and px > 0:
-            oi_usd += p["lin_oi_btc"] * px
-            has_oi = True
-        if "inv_oi_usd" in p:
-            oi_usd += p["inv_oi_usd"]
-            has_oi = True
-        if has_oi:
-            entry["oi_usd"] = round(oi_usd, 2)
-        vol_vals = [p[k] for k in ("lin_vol_usd", "inv_vol_usd") if k in p]
-        if vol_vals:
-            entry["volume_usd"] = round(sum(vol_vals), 2)
-        if px and px > 0:
-            entry["price"] = round(px, 2)
-        if entry:
-            hourly[ts] = entry
-
-    return {
-        "exchange": "bybit",
-        "status": "ok" if hourly and not errors else ("partial" if hourly else "error"),
-        "endpoints": endpoints,
-        "hourly": hourly,
-        "continuous_oi": any("oi_usd" in v for v in hourly.values()),
-        "has_volume": any("volume_usd" in v for v in hourly.values()),
-        "has_price": any("price" in v for v in hourly.values()),
-        "has_long_liq": False,
-        "errors": errors,
-    }
-
-
-# ---------------------------------------------------------------------------
-# Merge, Aggregation, and Safe Persistence
-# ---------------------------------------------------------------------------
+def normalize_exchange_slug(name: str, code: str) -> str:
+    """Normalize Coinalyze exchange name/code into a clean lowercase identifier."""
+    raw = (name or code or "").strip().lower()
+    if "binance" in raw:
+        return "binance"
+    if "bybit" in raw:
+        return "bybit"
+    if "okx" in raw or "okex" in raw:
+        return "okx"
+    if "deribit" in raw:
+        return "deribit"
+    if "gate" in raw:
+        return "gate"
+    if "bitget" in raw:
+        return "bitget"
+    if "hyperliquid" in raw:
+        return "hyperliquid"
+    if "bitmex" in raw:
+        return "bitmex"
+    if "huobi" in raw or "htx" in raw:
+        return "htx"
+    if "kraken" in raw:
+        return "kraken"
+    if "bitfinex" in raw:
+        return "bitfinex"
+    if "coinbase" in raw:
+        return "coinbase"
+    if "dydx" in raw:
+        return "dydx"
+    if "woox" in raw or "woo" in raw:
+        return "woox"
+    if "phemex" in raw:
+        return "phemex"
+    cleaned = "".join(ch if ch.isalnum() else "_" for ch in raw).strip("_")
+    return cleaned or (code or "unknown").lower()
 
 
 def load_existing(path: Path) -> dict[str, Any] | None:
@@ -885,100 +166,466 @@ def load_existing(path: Path) -> dict[str, Any] | None:
     return None
 
 
-def compute_coverage_days(rows: list[dict[str, Any]], field: str) -> float:
-    """Compute span in days covered by non-null values of a series field."""
-    non_null_ts = [int(r["ts"]) for r in rows if safe_float(r.get(field)) is not None]
-    if not non_null_ts:
-        return 0.0
-    span_hours = (max(non_null_ts) - min(non_null_ts)) / 3600.0 + 1.0
-    return round(span_hours / 24.0, 2)
+def preserve_prior_snapshot(
+    prior_data: dict[str, Any],
+    now_iso: str,
+    errors: list[str],
+) -> dict[str, Any]:
+    """Return prior snapshot untouched except updated diagnostic metadata."""
+    preserved = dict(prior_data)
+    meta = dict(preserved.get("metadata") or {})
+    meta["generated_at_utc"] = now_iso
+    meta["status"] = "degraded_preserved"
+    meta["errors"] = errors
+    preserved["metadata"] = meta
+    return preserved
 
 
-def build_payload(
-    collector_results: list[dict[str, Any]],
+def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
+    """Write JSON atomically via temp file replacement."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(".json.tmp")
+    with tmp_path.open("w", encoding="utf-8") as fh:
+        json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
+    tmp_path.replace(path)
+
+
+class CoinalyzeClient:
+    """Rate-limit-aware HTTP client for Coinalyze API v1."""
+
+    def __init__(
+        self,
+        api_key: str,
+        session: requests.Session | None = None,
+        base_url: str = COINALYZE_BASE_URL,
+        request_delay_sec: float = REQUEST_DELAY_SEC,
+        timeout_sec: float = REQUEST_TIMEOUT_SEC,
+        max_retries: int = MAX_RETRIES,
+    ) -> None:
+        self.base_url = base_url.rstrip("/")
+        self.session = session or requests.Session()
+        self.request_delay_sec = max(0.0, request_delay_sec)
+        self.timeout_sec = timeout_sec
+        self.max_retries = max_retries
+        self._last_request_ts = 0.0
+        self._headers = {
+            "api_key": api_key,
+            "Accept": "application/json",
+            "User-Agent": "btc-monitor-derivatives/2.0 (+https://github.com/fabaoin/btc-monitor)",
+        }
+
+    def get(self, endpoint: str, params: dict[str, Any] | None = None) -> Any:
+        """Execute GET request against Coinalyze endpoint with polite pacing and retries."""
+        url = f"{self.base_url}{endpoint}"
+        last_exc: Exception | None = None
+
+        for attempt in range(self.max_retries):
+            if self.request_delay_sec > 0 and self._last_request_ts > 0:
+                elapsed = time.monotonic() - self._last_request_ts
+                if elapsed < self.request_delay_sec:
+                    time.sleep(self.request_delay_sec - elapsed)
+
+            self._last_request_ts = time.monotonic()
+            try:
+                resp = self.session.get(
+                    url,
+                    params=params,
+                    headers=self._headers,
+                    timeout=self.timeout_sec,
+                )
+            except (requests.Timeout, requests.ConnectionError, requests.RequestException) as exc:
+                last_exc = UpstreamRequestError(f"{type(exc).__name__} on {endpoint}")
+                if attempt + 1 < self.max_retries:
+                    time.sleep(min(15.0, 1.5 * (2 ** attempt)))
+                    continue
+                raise last_exc from exc
+
+            if resp.status_code in AUTH_ERROR_CODES:
+                raise AuthError(resp.status_code, f"HTTP {resp.status_code} authentication failed on {endpoint}")
+
+            if resp.status_code in RETRYABLE_CODES:
+                snippet = (resp.text or "")[:140].replace("\n", " ")
+                last_exc = UpstreamRequestError(
+                    f"HTTP {resp.status_code} on {endpoint}: {snippet}",
+                    status_code=resp.status_code,
+                )
+                if attempt + 1 < self.max_retries:
+                    retry_after = safe_float(resp.headers.get("Retry-After"))
+                    if resp.status_code == 429:
+                        delay = min(65.0, (retry_after + 0.5) if retry_after and retry_after > 0 else min(32.0, 3.0 * (2 ** attempt)))
+                    else:
+                        delay = min(20.0, 1.5 * (2 ** attempt))
+                    print(f"  [Coinalyze] {endpoint} HTTP {resp.status_code}; retrying in {delay:.1f}s (attempt {attempt + 1}/{self.max_retries})")
+                    time.sleep(delay)
+                    continue
+                raise last_exc
+
+            if resp.status_code != 200:
+                snippet = (resp.text or "")[:160].replace("\n", " ")
+                raise UpstreamRequestError(
+                    f"HTTP {resp.status_code} on {endpoint}: {snippet}",
+                    status_code=resp.status_code,
+                )
+
+            try:
+                return resp.json()
+            except ValueError as exc:
+                raise UpstreamRequestError(f"Invalid JSON on {endpoint}: {exc}") from exc
+
+        raise last_exc or UpstreamRequestError(f"Exhausted retries on {endpoint}")
+
+
+def is_active_btc_future(mkt: dict[str, Any], now_ms: int) -> bool:
+    """Return True if market metadata describes an active BTC futures/perpetual contract."""
+    if not isinstance(mkt, dict):
+        return False
+    base = str(mkt.get("base_asset") or "").upper().strip()
+    quote = str(mkt.get("quote_asset") or "").upper().strip()
+    if base != "BTC" or quote not in ALLOWED_QUOTES:
+        return False
+    if mkt.get("has_ohlcv_data") is False:
+        return False
+    if mkt.get("is_perpetual") is True:
+        return True
+    expire_raw = safe_float(mkt.get("expire_at"))
+    if expire_raw is not None and expire_raw > 0:
+        expire_ms = int(expire_raw * 1000) if expire_raw < 1e12 else int(expire_raw)
+        return expire_ms > now_ms
+    return False
+
+
+def market_sort_key(mkt: dict[str, Any], ex_slug_map: dict[str, str]) -> tuple[int, int, int, str]:
+    """Rank perpetuals and major exchanges/quotes first when capping symbol list."""
+    ex_code = str(mkt.get("exchange") or "")
+    slug = ex_slug_map.get(ex_code, ex_code.lower())
+    ex_rank = PREFERRED_EXCHANGE_ORDER.index(slug) if slug in PREFERRED_EXCHANGE_ORDER else len(PREFERRED_EXCHANGE_ORDER)
+    perp_rank = 0 if mkt.get("is_perpetual") else 1
+    quote = str(mkt.get("quote_asset") or "").upper()
+    quote_priority = {"USDT": 0, "USD": 1, "USDC": 2, "FDUSD": 3, "BUSD": 4}
+    return (perp_rank, ex_rank, quote_priority.get(quote, 9), str(mkt.get("symbol") or ""))
+
+
+def chunk_list(items: list[Any], size: int) -> list[list[Any]]:
+    """Split list into fixed-size chunks."""
+    return [items[i : i + size] for i in range(0, len(items), size)]
+
+
+def parse_market_history(
+    client: CoinalyzeClient,
+    markets: list[dict[str, Any]],
+    ex_slug_map: dict[str, str],
+    from_s: int,
+    to_s: int,
+) -> dict[str, Any]:
+    """Fetch 1h OI, OHLCV, and Long Liquidations across discovered BTC futures markets."""
+    sym_meta: dict[str, dict[str, Any]] = {}
+    symbols: list[str] = []
+    for mkt in markets:
+        sym = str(mkt.get("symbol") or "").strip()
+        if not sym or sym in sym_meta:
+            continue
+        ex_code = str(mkt.get("exchange") or "").strip()
+        slug = ex_slug_map.get(ex_code, normalize_exchange_slug("", ex_code))
+        denom = str(mkt.get("oi_lq_vol_denominated_in") or "").upper().strip()
+        quote = str(mkt.get("quote_asset") or "").upper().strip()
+        is_perp = bool(mkt.get("is_perpetual"))
+        sym_meta[sym] = {
+            "symbol": sym,
+            "exchange_code": ex_code,
+            "exchange": slug,
+            "quote": quote,
+            "is_perpetual": is_perp,
+            "denom": denom,
+        }
+        symbols.append(sym)
+
+    # Per (ts, symbol) storage to avoid any double counting and allow clean conversion
+    ohlcv_by_ts_sym: dict[int, dict[str, dict[str, Any]]] = {}
+    oi_by_ts_sym: dict[int, dict[str, float]] = {}
+    liq_by_ts_sym: dict[int, dict[str, float]] = {}
+
+    batches = chunk_list(symbols, BATCH_SIZE)
+    endpoint_errors: list[str] = []
+    oi_points = 0
+    ohlcv_points = 0
+    liq_points = 0
+    sample_oi: dict[str, Any] | None = None
+    sample_ohlcv: dict[str, Any] | None = None
+    sample_liq: dict[str, Any] | None = None
+
+    for b_idx, batch in enumerate(batches, start=1):
+        sym_param = ",".join(batch)
+        base_params = {
+            "symbols": sym_param,
+            "interval": "1hour",
+            "from": str(from_s),
+            "to": str(to_s),
+        }
+
+        # 1. Open Interest History (converted to USD)
+        try:
+            oi_resp = client.get(
+                "/open-interest-history",
+                params={**base_params, "convert_to_usd": "true"},
+            )
+            if isinstance(oi_resp, list):
+                for entry in oi_resp:
+                    sym = str(entry.get("symbol") or "")
+                    if sym not in sym_meta:
+                        continue
+                    for item in entry.get("history") or []:
+                        t_raw = safe_float(item.get("t"))
+                        if t_raw is None:
+                            continue
+                        ts = hour_floor_s(t_raw)
+                        val = safe_float(item.get("c"))
+                        if val is None:
+                            val = safe_float(item.get("o")) or safe_float(item.get("h")) or safe_float(item.get("l"))
+                        if val is None or val < 0:
+                            continue
+                        oi_by_ts_sym.setdefault(ts, {})[sym] = val
+                        oi_points += 1
+                        if sample_oi is None and val > 0:
+                            sample_oi = {"symbol": sym, "ts": ts, "c": val}
+        except AuthError:
+            raise
+        except Exception as exc:
+            endpoint_errors.append(f"open-interest-history batch {b_idx}: {exc}")
+
+        # 2. OHLCV History (Price & Futures Volume)
+        try:
+            ohlcv_resp = client.get("/ohlcv-history", params=base_params)
+            if isinstance(ohlcv_resp, list):
+                for entry in ohlcv_resp:
+                    sym = str(entry.get("symbol") or "")
+                    if sym not in sym_meta:
+                        continue
+                    for item in entry.get("history") or []:
+                        t_raw = safe_float(item.get("t"))
+                        if t_raw is None:
+                            continue
+                        ts = hour_floor_s(t_raw)
+                        close_px = safe_float(item.get("c"))
+                        vol_raw = safe_float(item.get("v"))
+                        ohlcv_by_ts_sym.setdefault(ts, {})[sym] = {
+                            "close": close_px,
+                            "vol_raw": vol_raw,
+                        }
+                        ohlcv_points += 1
+                        if sample_ohlcv is None and close_px and vol_raw and vol_raw > 0:
+                            sample_ohlcv = {
+                                "symbol": sym,
+                                "denom": sym_meta[sym]["denom"],
+                                "ts": ts,
+                                "c": close_px,
+                                "v": vol_raw,
+                            }
+        except AuthError:
+            raise
+        except Exception as exc:
+            endpoint_errors.append(f"ohlcv-history batch {b_idx}: {exc}")
+
+        # 3. Liquidation History (convert_to_usd=true; STRICTLY `l` = long liquidations ONLY)
+        try:
+            liq_resp = client.get(
+                "/liquidation-history",
+                params={**base_params, "convert_to_usd": "true"},
+            )
+            if isinstance(liq_resp, list):
+                for entry in liq_resp:
+                    sym = str(entry.get("symbol") or "")
+                    if sym not in sym_meta:
+                        continue
+                    for item in entry.get("history") or []:
+                        t_raw = safe_float(item.get("t"))
+                        if t_raw is None:
+                            continue
+                        ts = hour_floor_s(t_raw)
+                        long_liq = safe_float(item.get("l"))
+                        if long_liq is None or long_liq < 0:
+                            continue
+                        liq_by_ts_sym.setdefault(ts, {})[sym] = long_liq
+                        liq_points += 1
+                        if sample_liq is None and long_liq > 0:
+                            sample_liq = {
+                                "symbol": sym,
+                                "ts": ts,
+                                "l": long_liq,
+                                "s_ignored": safe_float(item.get("s")),
+                            }
+        except AuthError:
+            raise
+        except Exception as exc:
+            endpoint_errors.append(f"liquidation-history batch {b_idx}: {exc}")
+
+    # Collect all timestamps across endpoints
+    all_ts = sorted(set(ohlcv_by_ts_sym.keys()) | set(oi_by_ts_sym.keys()) | set(liq_by_ts_sym.keys()))
+
+    # First pass: compute fallback market price per timestamp
+    fallback_px_by_ts: dict[int, float] = {}
+    for ts in all_ts:
+        px_map = ohlcv_by_ts_sym.get(ts, {})
+        chosen_px: float | None = None
+        for ex_pref in PREFERRED_EXCHANGE_ORDER:
+            for sym, bar in px_map.items():
+                meta = sym_meta[sym]
+                if meta["exchange"] == ex_pref and meta["is_perpetual"]:
+                    p = bar.get("close")
+                    if p is not None and p > 0:
+                        chosen_px = p
+                        break
+            if chosen_px is not None:
+                break
+        if chosen_px is None:
+            for bar in px_map.values():
+                p = bar.get("close")
+                if p is not None and p > 0:
+                    chosen_px = p
+                    break
+        if chosen_px is not None:
+            fallback_px_by_ts[ts] = chosen_px
+
+    # Second pass: assemble per-(ts, exchange) aggregated values
+    hourly_exchanges: dict[int, dict[str, dict[str, float]]] = {}
+    for ts in all_ts:
+        ex_bucket: dict[str, dict[str, Any]] = {}
+        ref_px = fallback_px_by_ts.get(ts)
+
+        # OI
+        for sym, oi_val in oi_by_ts_sym.get(ts, {}).items():
+            slug = sym_meta[sym]["exchange"]
+            b = ex_bucket.setdefault(slug, {})
+            b["oi_usd"] = b.get("oi_usd", 0.0) + oi_val
+
+        # OHLCV (Price + Futures Volume)
+        for sym, bar in ohlcv_by_ts_sym.get(ts, {}).items():
+            meta = sym_meta[sym]
+            slug = meta["exchange"]
+            b = ex_bucket.setdefault(slug, {})
+            close_px = bar.get("close")
+            vol_raw = bar.get("vol_raw")
+
+            # Keep representative price per exchange (prefer USDT/USD perp)
+            if close_px is not None and close_px > 0:
+                rank_new = (0 if meta["is_perpetual"] else 1, 0 if meta["quote"] == "USDT" else 1)
+                rank_old = b.get("_px_rank")
+                if rank_old is None or rank_new < rank_old:
+                    b["price"] = close_px
+                    b["_px_rank"] = rank_new
+
+            if vol_raw is not None and vol_raw >= 0:
+                px_for_conv = close_px if (close_px is not None and close_px > 0) else ref_px
+                denom = meta["denom"]
+                if denom == "QUOTE_ASSET":
+                    vol_usd = vol_raw
+                elif denom == "BASE_ASSET" or not denom:
+                    if px_for_conv is not None and px_for_conv > 0:
+                        vol_usd = vol_raw * px_for_conv
+                    else:
+                        vol_usd = None
+                else:
+                    # Explicit asset symbol fallback: USD* means quote USD notional; BTC means base asset
+                    if denom in ALLOWED_QUOTES:
+                        vol_usd = vol_raw
+                    elif px_for_conv is not None and px_for_conv > 0:
+                        vol_usd = vol_raw * px_for_conv
+                    else:
+                        vol_usd = None
+
+                if vol_usd is not None and vol_usd >= 0:
+                    b["volume_usd"] = b.get("volume_usd", 0.0) + vol_usd
+
+        # Long Liquidations (already convert_to_usd=true, strictly `l`)
+        for sym, liq_val in liq_by_ts_sym.get(ts, {}).items():
+            slug = sym_meta[sym]["exchange"]
+            b = ex_bucket.setdefault(slug, {})
+            b["long_liq_usd"] = b.get("long_liq_usd", 0.0) + liq_val
+
+        clean_ex: dict[str, dict[str, float]] = {}
+        for slug, vals in ex_bucket.items():
+            vals.pop("_px_rank", None)
+            rounded = {k: round(v, 2) for k, v in vals.items() if isinstance(v, (int, float)) and math.isfinite(v)}
+            if rounded:
+                clean_ex[slug] = rounded
+        if clean_ex:
+            hourly_exchanges[ts] = clean_ex
+
+    return {
+        "hourly_exchanges": hourly_exchanges,
+        "symbols": symbols,
+        "sym_meta": sym_meta,
+        "counts": {
+            "oi_points": oi_points,
+            "ohlcv_points": ohlcv_points,
+            "liq_points": liq_points,
+            "hours": len(hourly_exchanges),
+        },
+        "samples": {
+            "oi": sample_oi,
+            "ohlcv": sample_ohlcv,
+            "liq": sample_liq,
+        },
+        "errors": endpoint_errors,
+    }
+
+
+def build_coinalyze_payload(
+    fetched: dict[str, Any],
     prior_data: dict[str, Any] | None,
     now_iso: str,
 ) -> dict[str, Any]:
-    """Merge new exchange snapshots with existing history and compute unified series."""
-    by_name = {res["exchange"]: res for res in collector_results}
+    """Build derivatives.json payload from Coinalyze fetch + safe incremental merge."""
+    new_hours: dict[int, dict[str, dict[str, float]]] = fetched.get("hourly_exchanges", {})
+    if not new_hours:
+        if prior_data:
+            return preserve_prior_snapshot(
+                prior_data,
+                now_iso,
+                fetched.get("errors") or ["Coinalyze returned 0 hourly rows"],
+            )
+        raise RuntimeError("Coinalyze returned 0 hourly rows and no prior derivatives.json exists.")
 
-    # Preserve prior hourly per-exchange breakdown
-    merged_hours: dict[int, dict[str, Any]] = {}
-    if prior_data:
+    merged_hours: dict[int, dict[str, dict[str, float]]] = {}
+    prior_is_coinalyze = bool(
+        prior_data and (prior_data.get("metadata") or {}).get("data_source") == "coinalyze"
+    )
+    if prior_is_coinalyze and prior_data:
         for row in prior_data.get("series", []):
             ts_raw = row.get("ts")
             if ts_raw is None:
                 continue
             ts = hour_floor_s(int(ts_raw))
-            merged_hours[ts] = {
-                "prior_price": safe_float(row.get("btc_price")),
-                "exchanges": {
-                    ex: dict(vals)
-                    for ex, vals in (row.get("exchanges") or {}).items()
-                    if isinstance(vals, dict)
-                },
-            }
+            exs: dict[str, dict[str, float]] = {}
+            for ex_name, ex_vals in (row.get("exchanges") or {}).items():
+                if not isinstance(ex_vals, dict):
+                    continue
+                clean_vals: dict[str, float] = {}
+                for k, v in ex_vals.items():
+                    f = safe_float(v)
+                    if f is not None and f >= 0:
+                        clean_vals[k] = round(f, 2)
+                if clean_vals:
+                    exs[ex_name] = clean_vals
+            if exs:
+                merged_hours[ts] = exs
 
-    # Check if any primary collector produced fresh records
-    any_fresh = any(bool(res.get("hourly")) for res in collector_results)
-    if not any_fresh:
-        if prior_data:
-            preserved = dict(prior_data)
-            meta = dict(preserved.get("metadata") or {})
-            meta["generated_at_utc"] = now_iso
-            meta["status"] = "degraded_preserved"
-            meta["errors"] = [
-                f"{res['exchange']}: {'; '.join(res.get('errors') or [res.get('status', 'failed')])}"
-                for res in collector_results
-            ]
-            meta["exchanges"] = {
-                res["exchange"]: {
-                    "status": res.get("status"),
-                    "http_status": res.get("http_status"),
-                    "errors": res.get("errors", []),
-                    "endpoints": res.get("endpoints", {}),
-                }
-                for res in collector_results
-            }
-            preserved["metadata"] = meta
-            return preserved
-        raise RuntimeError("All derivative collectors failed and no prior snapshot exists.")
-
-    # Merge new exchange data into hourly buckets
-    for res in collector_results:
-        ex_name = res["exchange"]
-        for ts_raw, vals in res.get("hourly", {}).items():
-            ts = hour_floor_s(int(ts_raw))
-            slot = merged_hours.setdefault(ts, {"exchanges": {}})
-            ex_slot = slot["exchanges"].setdefault(ex_name, {})
+    # Merge new Coinalyze hourly records on top of Coinalyze history
+    for ts, new_exs in new_hours.items():
+        slot = merged_hours.setdefault(ts, {})
+        for ex_name, vals in new_exs.items():
+            prev_ex = slot.get(ex_name, {})
+            merged_ex = dict(prev_ex)
             for k, v in vals.items():
-                val_f = safe_float(v)
-                if val_f is not None and val_f >= 0:
-                    if k == "long_liq_usd":
-                        # Only update liquidation bucket if new value is strictly positive
-                        # or slot doesn't already have a positive prior accumulation
-                        prev_val = safe_float(ex_slot.get(k))
-                        if val_f > 0 or prev_val is None or prev_val == 0:
-                            ex_slot[k] = round(val_f, 2)
-                    else:
-                        ex_slot[k] = round(val_f, 2)
-
-    # Determine which exchanges provide continuous historical OI curves (no cliff-jump)
-    continuous_oi_exchanges: list[str] = []
-    for ex_name in ("okx", "gate", "binance", "bybit"):
-        res = by_name.get(ex_name, {})
-        has_hist = res.get("continuous_oi") or any(
-            "oi_usd" in (slot["exchanges"].get(ex_name) or {})
-            for slot in merged_hours.values()
-        )
-        # Ensure exchange has at least 24 hours of historical OI before joining continuous sum
-        ex_oi_hours = sum(
-            1
-            for slot in merged_hours.values()
-            if safe_float((slot["exchanges"].get(ex_name) or {}).get("oi_usd")) is not None
-        )
-        if has_hist and ex_oi_hours >= 24:
-            continuous_oi_exchanges.append(ex_name)
+                f = safe_float(v)
+                if f is None or f < 0:
+                    continue
+                if k == "long_liq_usd":
+                    prev_liq = safe_float(prev_ex.get("long_liq_usd"))
+                    if f > 0 or prev_liq is None or prev_liq == 0:
+                        merged_ex[k] = round(f, 2)
+                else:
+                    merged_ex[k] = round(f, 2)
+            slot[ex_name] = merged_ex
 
     sorted_ts = sorted(merged_hours.keys())
     if len(sorted_ts) > RETENTION_HOURS:
@@ -986,46 +633,44 @@ def build_payload(
 
     series: list[dict[str, Any]] = []
     for ts in sorted_ts:
-        slot = merged_hours[ts]
-        exs = slot["exchanges"]
+        exs = merged_hours[ts]
 
-        # Price priority: OKX swap -> Gate USDT -> Binance UM -> Bybit linear -> Deribit perp -> prior
+        # Price selection following preferred major exchange order
         btc_price: float | None = None
-        for ex_pref in ("okx", "gate", "binance", "bybit", "deribit"):
+        for ex_pref in PREFERRED_EXCHANGE_ORDER:
             p = safe_float((exs.get(ex_pref) or {}).get("price"))
             if p is not None and p > 0:
                 btc_price = round(p, 2)
                 break
         if btc_price is None:
-            btc_price = safe_float(slot.get("prior_price"))
+            for ex_vals in exs.values():
+                p = safe_float(ex_vals.get("price"))
+                if p is not None and p > 0:
+                    btc_price = round(p, 2)
+                    break
 
-        # Open Interest (continuous multi-exchange sum; missing stays None)
-        oi_parts = [
-            safe_float((exs.get(ex_name) or {}).get("oi_usd"))
-            for ex_name in continuous_oi_exchanges
+        oi_vals = [
+            v for ex_vals in exs.values()
+            for v in [safe_float(ex_vals.get("oi_usd"))]
+            if v is not None and v >= 0
         ]
-        oi_valid = [v for v in oi_parts if v is not None and v >= 0]
-        oi_usd = round(sum(oi_valid), 2) if oi_valid else None
+        oi_usd = round(sum(oi_vals), 2) if oi_vals else None
         oi_btc = round(oi_usd / btc_price, 4) if (oi_usd is not None and btc_price and btc_price > 0) else None
 
-        # Futures Volume (sum all available exchanges)
-        vol_valid = [
-            v
-            for ex_name, ex_vals in exs.items()
+        vol_vals = [
+            v for ex_vals in exs.values()
             for v in [safe_float(ex_vals.get("volume_usd"))]
             if v is not None and v >= 0
         ]
-        volume_usd = round(sum(vol_valid), 2) if vol_valid else None
+        volume_usd = round(sum(vol_vals), 2) if vol_vals else None
         volume_btc = round(volume_usd / btc_price, 4) if (volume_usd is not None and btc_price and btc_price > 0) else None
 
-        # Long Liquidations (strictly USD, strictly separated from volume & short liquidations)
-        liq_valid = [
-            v
-            for ex_name, ex_vals in exs.items()
+        liq_vals = [
+            v for ex_vals in exs.values()
             for v in [safe_float(ex_vals.get("long_liq_usd"))]
             if v is not None and v >= 0
         ]
-        long_liq_usd = round(sum(liq_valid), 2) if liq_valid else None
+        long_liq_usd = round(sum(liq_vals), 2) if liq_vals else None
 
         series.append(
             {
@@ -1041,65 +686,81 @@ def build_payload(
             }
         )
 
-    # Coverage summary
-    covered_price = [ex for ex in ("okx", "gate", "binance", "bybit", "deribit") if any(
-        safe_float((r["exchanges"].get(ex) or {}).get("price")) is not None for r in series
-    )]
-    covered_vol = [ex for ex in ("okx", "gate", "binance", "bybit", "deribit") if any(
-        safe_float((r["exchanges"].get(ex) or {}).get("volume_usd")) is not None for r in series
-    )]
-    covered_oi_snap = list(dict.fromkeys(
-        continuous_oi_exchanges
-        + ([ "deribit" ] if by_name.get("deribit", {}).get("live_oi_snapshot_usd") is not None else [])
-    ))
-    covered_liq = [ex for ex in ("okx", "gate", "binance", "bybit") if any(
-        safe_float((r["exchanges"].get(ex) or {}).get("long_liq_usd")) is not None for r in series
-    )]
+    # Order covered exchanges nicely
+    all_seen_exchanges = sorted(
+        {ex for r in series for ex in r["exchanges"].keys()},
+        key=lambda x: (PREFERRED_EXCHANGE_ORDER.index(x) if x in PREFERRED_EXCHANGE_ORDER else len(PREFERRED_EXCHANGE_ORDER), x),
+    )
 
-    # Build OKX-specific & Gate-specific liq coverage days honestly
-    okx_liq_days = compute_coverage_days(
-        [{"ts": r["ts"], "val": (r["exchanges"].get("okx") or {}).get("long_liq_usd")} for r in series],
-        "val",
-    )
-    gate_liq_days = compute_coverage_days(
-        [{"ts": r["ts"], "val": (r["exchanges"].get("gate") or {}).get("long_liq_usd")} for r in series],
-        "val",
-    )
-    total_liq_days = compute_coverage_days(series, "long_liq_usd")
+    covered_price = [
+        ex for ex in all_seen_exchanges
+        if any(safe_float((r["exchanges"].get(ex) or {}).get("price")) is not None for r in series)
+    ]
+    covered_oi = [
+        ex for ex in all_seen_exchanges
+        if any(safe_float((r["exchanges"].get(ex) or {}).get("oi_usd")) is not None for r in series)
+    ]
+    covered_vol = [
+        ex for ex in all_seen_exchanges
+        if any(safe_float((r["exchanges"].get(ex) or {}).get("volume_usd")) is not None for r in series)
+    ]
+    covered_liq = [
+        ex for ex in all_seen_exchanges
+        if any(safe_float((r["exchanges"].get(ex) or {}).get("long_liq_usd")) is not None for r in series)
+    ]
+
+    price_days = compute_coverage_days(series, "btc_price")
+    oi_days = compute_coverage_days(series, "oi_usd")
+    vol_days = compute_coverage_days(series, "volume_usd")
+    liq_days = compute_coverage_days(series, "long_liq_usd")
 
     latest_row = series[-1] if series else {}
-    deribit_live_oi = by_name.get("deribit", {}).get("live_oi_snapshot_usd")
+    ex_summary = {}
+    for ex in all_seen_exchanges:
+        ex_rows = [r["exchanges"][ex] for r in series if ex in r["exchanges"]]
+        ex_summary[ex] = {
+            "status": "ok",
+            "continuous_oi": any("oi_usd" in v for v in ex_rows),
+            "has_volume": any("volume_usd" in v for v in ex_rows),
+            "has_price": any("price" in v for v in ex_rows),
+            "has_long_liq": any("long_liq_usd" in v for v in ex_rows),
+            "hours_collected": len(ex_rows),
+        }
+
+    errors = list(fetched.get("errors") or [])
+    symbols = list(fetched.get("symbols") or [])
 
     metadata = {
-        "schema_version": 1,
+        "schema_version": 2,
+        "data_source": "coinalyze",
         "generated_at_utc": now_iso,
         "last_success_utc": now_iso,
-        "status": "ok" if not any(r.get("errors") for r in collector_results if r.get("status") != "geo_restricted") else "partial_ok",
+        "status": "ok" if not errors else "partial_ok",
         "granularity": "1h",
         "points_count": len(series),
         "retention_hours_max": RETENTION_HOURS,
+        "symbols_count": len(symbols),
+        "symbols_sample": symbols[:12],
         "covered_exchanges": {
             "price": covered_price,
-            "oi_continuous": continuous_oi_exchanges,
-            "oi_snapshot": covered_oi_snap,
+            "oi_continuous": covered_oi,
+            "oi_snapshot": covered_oi,
             "volume": covered_vol,
             "long_liquidations": covered_liq,
         },
         "coverage_days": {
-            "price": compute_coverage_days(series, "btc_price"),
-            "oi": compute_coverage_days(series, "oi_usd"),
-            "volume": compute_coverage_days(series, "volume_usd"),
-            "long_liquidations": total_liq_days,
-            "long_liquidations_okx_days": okx_liq_days,
-            "long_liquidations_gate_days": gate_liq_days,
+            "price": price_days,
+            "oi": oi_days,
+            "volume": vol_days,
+            "long_liquidations": liq_days,
         },
         "oi_aggregation_note": (
-            f"Continuous 30d OI aggregates {' + '.join(x.upper() for x in continuous_oi_exchanges)}. "
-            "Deribit live BTC futures OI is tracked in live_snapshot and hourly snapshots without creating cliff jumps in 30d curve."
+            f"Coinalyze aggregated BTC futures OI across {len(covered_oi)} exchanges "
+            f"({', '.join(x.upper() for x in covered_oi)})."
         ),
         "liquidation_note": (
-            f"Long Liquidations only (side=SELL / posSide=long). "
-            f"Gate.io 1h stats cover {gate_liq_days:.2f}d; OKX public liquidation-orders captures active filled events ({okx_liq_days:.2f}d) and accumulates hourly forward."
+            f"Coinalyze Long Liquidations only (`l` field, USD, excludes short liquidations & normal volume) "
+            f"covering {liq_days:.2f}d across {len(covered_liq)} exchanges; accumulates hourly going forward."
         ),
         "latest_snapshot": {
             "time": latest_row.get("time"),
@@ -1109,32 +770,9 @@ def build_payload(
             "volume_usd": latest_row.get("volume_usd"),
             "volume_btc": latest_row.get("volume_btc"),
             "long_liq_usd": latest_row.get("long_liq_usd"),
-            "deribit_live_oi_usd": deribit_live_oi,
-            "combined_live_oi_with_deribit_usd": (
-                round(latest_row["oi_usd"] + deribit_live_oi, 2)
-                if latest_row.get("oi_usd") is not None and deribit_live_oi is not None
-                else latest_row.get("oi_usd")
-            ),
         },
-        "exchanges": {
-            res["exchange"]: {
-                "status": res.get("status"),
-                "http_status": res.get("http_status"),
-                "continuous_oi": res.get("continuous_oi"),
-                "has_volume": res.get("has_volume"),
-                "has_price": res.get("has_price"),
-                "has_long_liq": res.get("has_long_liq"),
-                "hours_collected": len(res.get("hourly", {})),
-                "endpoints": res.get("endpoints", {}),
-                "errors": res.get("errors", []),
-            }
-            for res in collector_results
-        },
-        "errors": [
-            f"{res['exchange']}: {err}"
-            for res in collector_results
-            for err in res.get("errors", [])
-        ],
+        "exchanges": ex_summary,
+        "errors": errors,
     }
 
     return {
@@ -1143,39 +781,107 @@ def build_payload(
     }
 
 
+def collect_via_coinalyze(
+    api_key: str,
+    now_s: int,
+    prior: dict[str, Any] | None,
+    session: requests.Session | None = None,
+) -> dict[str, Any]:
+    """Run full Coinalyze discovery + batch historical fetch."""
+    now_iso = utc_now_iso()
+    client = CoinalyzeClient(api_key=api_key, session=session)
+
+    # 1. Exchange directory
+    ex_resp = client.get("/exchanges")
+    ex_slug_map: dict[str, str] = {}
+    if isinstance(ex_resp, list):
+        for ex in ex_resp:
+            if not isinstance(ex, dict):
+                continue
+            code = str(ex.get("code") or "").strip()
+            name = str(ex.get("name") or "").strip()
+            if code:
+                ex_slug_map[code] = normalize_exchange_slug(name, code)
+    print(f"[COINALYZE] Discovered {len(ex_slug_map)} exchanges from /exchanges")
+
+    # 2. Active BTC Futures / Perpetuals discovery
+    mkt_resp = client.get("/future-markets")
+    if not isinstance(mkt_resp, list):
+        raise UpstreamRequestError("Unexpected response format from /future-markets")
+
+    now_ms = now_s * 1000
+    btc_markets = [m for m in mkt_resp if is_active_btc_future(m, now_ms)]
+    btc_markets.sort(key=lambda m: market_sort_key(m, ex_slug_map))
+
+    if not btc_markets:
+        raise UpstreamRequestError("No active BTC futures markets found in /future-markets")
+
+    selected_markets = btc_markets[:MAX_SYMBOLS]
+    selected_exchanges = sorted({
+        ex_slug_map.get(str(m.get("exchange") or ""), normalize_exchange_slug("", str(m.get("exchange") or "")))
+        for m in selected_markets
+    })
+    print(
+        f"[COINALYZE] Active BTC futures: total={len(btc_markets)}, selected={len(selected_markets)} "
+        f"across {len(selected_exchanges)} exchanges: {', '.join(x.upper() for x in selected_exchanges)}"
+    )
+
+    # 3. Historical 1h data for last LOOKBACK_DAYS
+    to_s = hour_floor_s(now_s)
+    from_s = to_s - LOOKBACK_DAYS * 86400
+    fetched = parse_market_history(client, selected_markets, ex_slug_map, from_s=from_s, to_s=to_s)
+    counts = fetched["counts"]
+    samples = fetched["samples"]
+    print(
+        f"[COINALYZE] Fetched hours={counts['hours']} | "
+        f"OI pts={counts['oi_points']} | OHLCV pts={counts['ohlcv_points']} | Liq pts={counts['liq_points']}"
+    )
+    print(f"[COINALYZE] Sanitized samples: oi={samples['oi']} ohlcv={samples['ohlcv']} liq={samples['liq']}")
+    for err in fetched.get("errors", []):
+        print(f"  [WARN] {err}")
+
+    return build_coinalyze_payload(fetched, prior, now_iso)
+
+
 def main() -> int:
     OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)
     now_s = int(time.time())
     now_iso = utc_now_iso()
     prior = load_existing(OUTPUT_PATH)
 
-    session = requests.Session()
-    results = [
-        collect_okx(session, now_s),
-        collect_gate(session, now_s),
-        collect_deribit(session, now_s),
-        collect_binance(session, now_s),
-        collect_bybit(session, now_s),
-    ]
+    api_key = (os.environ.get("COINALYZE_API") or "").strip()
+    print(f"[COINALYZE] COINALYZE_API present={bool(api_key)} length={len(api_key)}")
 
-    for res in results:
-        print(
-            f"[{res['exchange'].upper()}] status={res['status']} "
-            f"hours={len(res.get('hourly', {}))} errors={len(res.get('errors', []))}"
-        )
-        for err in res.get("errors", []):
-            print(f"  -> {err}")
+    if not api_key:
+        err_msg = "COINALYZE_API is missing or empty"
+        print(f"[ERROR] {err_msg}")
+        if prior:
+            preserved = preserve_prior_snapshot(prior, now_iso, [err_msg])
+            atomic_write_json(OUTPUT_PATH, preserved)
+            print(f"[SAFE PRESERVE] Retained existing {OUTPUT_PATH} ({len(prior.get('series', []))} rows)")
+            return 0
+        print("[ERROR] No existing data/derivatives.json to preserve.")
+        return 1
 
-    payload = build_payload(results, prior, now_iso)
-    tmp_path = OUTPUT_PATH.with_suffix(".json.tmp")
-    with tmp_path.open("w", encoding="utf-8") as fh:
-        json.dump(payload, fh, ensure_ascii=False, separators=(",", ":"))
-    tmp_path.replace(OUTPUT_PATH)
+    try:
+        payload = collect_via_coinalyze(api_key=api_key, now_s=now_s, prior=prior)
+    except (AuthError, UpstreamRequestError, Exception) as exc:
+        err_msg = f"Coinalyze collection failed: {exc}"
+        print(f"[ERROR] {err_msg}")
+        if prior:
+            preserved = preserve_prior_snapshot(prior, now_iso, [err_msg])
+            atomic_write_json(OUTPUT_PATH, preserved)
+            print(f"[SAFE PRESERVE] Retained existing {OUTPUT_PATH} ({len(prior.get('series', []))} rows)")
+            return 0
+        print("[ERROR] No existing data/derivatives.json to preserve.")
+        return 1
 
+    atomic_write_json(OUTPUT_PATH, payload)
     meta = payload["metadata"]
     print(
         f"Saved {OUTPUT_PATH} ({OUTPUT_PATH.stat().st_size:,} bytes) | "
         f"points={meta['points_count']} | status={meta['status']} | "
+        f"exchanges={len(meta['covered_exchanges']['oi_continuous'])} | "
         f"coverage_days={meta.get('coverage_days')}"
     )
     return 0
