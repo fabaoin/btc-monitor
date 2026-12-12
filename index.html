@@ -6,6 +6,7 @@
   <title>BTC Monitor · 市场微观结构与资金流终端</title>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
+  <link rel="stylesheet" href="./assets/urpd_module.css" />
   <style>
     :root {
       --bg-base: #090d16;
@@ -1633,6 +1634,9 @@
         <span id="derivLiqCoverageNote">爆仓数据口径: --</span>
       </div>
     </section>
+
+    <!-- URPD Realized Price Distribution & Historical Migration Heatmap (Standalone Module 7) -->
+    <section class="panel urpd-section" id="urpdSection"></section>
 
     <!-- Bottom Divergence Monitor -->
     <section class="divergence-section">
@@ -5896,5 +5900,6 @@
       loadDerivativesData();
     })();
   </script>
+  <script src="./assets/urpd_module.js" defer></script>
 </body>
 </html>
