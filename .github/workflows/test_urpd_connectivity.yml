@@ -1,0 +1,100 @@
+# URPD 连通性与数据自检（仅手动触发）
+#
+# 定位：上线前的只读探测。不参与任何正式数据采集。
+# 红线：
+#   - 只有 workflow_dispatch，没有 schedule / push / pull_request
+#   - 不写入仓库内任何文件，不落库，不产出数据文件
+#   - 不改动 BTC 价格、Coinbase Premium、Spot CVD、BTC ETF 净流入、
+#     Blockmetric 订单簿热力图、Coinalyze 合约模块的任何逻辑
+#   - 只用只读权限
+#
+# 退出码约定（来自 scripts/connectivity_check.py）：
+#   0 主源通过          1 主源不可用
+#   2 主源数据校验失败   3 主源通过但副源异常（降级，不算失败）
+
+name: test-urpd-connectivity
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: 探测 newhedge 主源 / bgeometrics 副源
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 准备 Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: 运行自检
+        id: check
+        run: |
+          if [ ! -f scripts/connectivity_check.py ]; then
+            echo "::error::scripts/connectivity_check.py 不存在，请确认文件已提交到当前分支"
+            exit 1
+          fi
+
+          set +e
+          output=$(python scripts/connectivity_check.py --timeout 45 --retries 3 2>&1)
+          code=$?
+          set -e
+
+          echo "$output"
+          {
+            echo "exit_code=$code"
+            echo "output<<URPD_EOF"
+            echo "$output"
+            echo "URPD_EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: 写入运行摘要
+        if: always()
+        env:
+          CHECK_OUTPUT: ${{ steps.check.outputs.output }}
+          CHECK_CODE: ${{ steps.check.outputs.exit_code }}
+        run: |
+          {
+            echo "## URPD 连通性与数据自检"
+            echo ""
+            echo "- 退出码：\`${CHECK_CODE:-未产出}\`"
+            echo "- 运行器：\`${RUNNER_OS}\` / Python 3.12"
+            echo ""
+            echo '```'
+            printf '%s\n' "$CHECK_OUTPUT"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: 判定结果
+        if: always()
+        env:
+          CHECK_CODE: ${{ steps.check.outputs.exit_code }}
+        run: |
+          case "${CHECK_CODE}" in
+            0)
+              echo "::notice::主源正常，数据口径与结构符合预期"
+              ;;
+            3)
+              echo "::warning::主源正常，副源 bgeometrics 异常（降级，不阻断）"
+              ;;
+            1)
+              echo "::error::主源不可用，请检查网络出口或上游端点是否变更"
+              exit 1
+              ;;
+            2)
+              echo "::error::主源可访问，但数据校验未通过（口径 / 桶数 / 总量 / 求和一致性）"
+              exit 1
+              ;;
+            *)
+              echo "::error::自检未正常结束，退出码='${CHECK_CODE:-空}'"
+              exit 1
+              ;;
+          esac
