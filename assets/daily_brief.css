@@ -1,0 +1,123 @@
+/* Standalone Daily AI Market Brief Card (Module 8) */
+.brief-section {
+  margin-bottom: 18px;
+}
+
+.brief-card {
+  background: linear-gradient(180deg, rgba(22, 31, 50, 0.92), rgba(17, 24, 39, 0.96));
+  border: 1px solid var(--border-strong);
+  border-left: 3px solid var(--cyan);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brief-head {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 12px;
+}
+
+.brief-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.brief-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 600;
+  border: 1px solid rgba(56, 189, 248, 0.4);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.brief-badge.fallback {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+
+.brief-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.brief-summary {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.7;
+  color: #e2e8f0;
+  background: rgba(9, 13, 22, 0.55);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.brief-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.brief-pill {
+  font-size: 11.5px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: #0b1220;
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.brief-pill strong {
+  color: var(--text-primary);
+  font-weight: 600;
+}
+
+.brief-pill strong.pos {
+  color: var(--green);
+}
+
+.brief-pill strong.neg {
+  color: var(--red);
+}
+
+.brief-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 780px) {
+  .brief-card {
+    padding: 12px;
+  }
+  .brief-summary {
+    font-size: 13px;
+    padding: 9px 10px;
+  }
+  .brief-pill {
+    white-space: normal;
+  }
+}

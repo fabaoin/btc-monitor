@@ -39,6 +39,7 @@ COINBASE_CANDLES_URL = "https://api.exchange.coinbase.com/products/BTC-USD/candl
 TFTC_ETF_URL = "https://www.tftc.io/bitcoin-etf-flows/data.json"
 
 DAILY_LOOKBACK_DAYS = 180
+CVD_DAILY_LOOKBACK_DAYS = 730
 HOURLY_LOOKBACK_DAYS = 7
 
 DEFAULT_MAX_AGG_REQUESTS = int(os.getenv("CVD_MAX_AGG_REQUESTS", "1800"))
@@ -1095,6 +1096,9 @@ def run_pipeline(
     daily_cutoff_str = daily_cutoff_dt.strftime("%Y-%m-%d")
     daily_cutoff_ms = int(daily_cutoff_dt.timestamp() * 1000)
 
+    cvd_daily_cutoff_dt = today_floor - timedelta(days=CVD_DAILY_LOOKBACK_DAYS)
+    cvd_daily_cutoff_ms = int(cvd_daily_cutoff_dt.timestamp() * 1000)
+
     hourly_cutoff_dt = today_floor - timedelta(days=HOURLY_LOOKBACK_DAYS)
     hourly_cutoff_iso = hourly_cutoff_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
     hourly_cutoff_ms = int(hourly_cutoff_dt.timestamp() * 1000)
@@ -1128,13 +1132,16 @@ def run_pipeline(
     # --- 1. Binance BTCUSDT (1d + 1h) ---
     binance_daily = list(existing_bn.get("daily") or [])
     binance_hourly = list(existing_bn.get("hourly") or [])
+    cvd_daily_klines: list[dict[str, Any]] = []
     daily_taker_map: dict[str, dict[str, float]] = {}
     hourly_taker_map: dict[str, dict[str, float]] = {}
     binance_ok = False
 
     try:
         fn_bn = binance_fetcher or fetch_binance_klines
-        bn_d_new, daily_taker_map, bn_url = fn_bn(session, "1d", daily_cutoff_ms)
+        bn_d_all, daily_taker_map, bn_url = fn_bn(session, "1d", cvd_daily_cutoff_ms)
+        cvd_daily_klines = bn_d_all
+        bn_d_new = [r for r in bn_d_all if r["date"] >= daily_cutoff_str]
         bn_h_new, hourly_taker_map, _ = fn_bn(session, "1h", hourly_cutoff_ms)
         binance_daily = merge_dedup_records(binance_daily, bn_d_new, "date", min_key=daily_cutoff_str)
         binance_hourly = merge_dedup_records(
@@ -1232,7 +1239,7 @@ def run_pipeline(
         cvd_payload, cvd_meta = update_cvd(
             session=session,
             existing_cvd=existing_cvd,
-            daily_klines=binance_daily,
+            daily_klines=cvd_daily_klines or binance_daily,
             daily_taker_map=daily_taker_map,
             hourly_klines=binance_hourly,
             hourly_taker_map=hourly_taker_map,
@@ -1280,6 +1287,7 @@ def run_pipeline(
             "generated_at_utc": fetched_at_utc,
             "overall_status": overall_status,
             "daily_lookback_days": DAILY_LOOKBACK_DAYS,
+            "cvd_daily_lookback_days": CVD_DAILY_LOOKBACK_DAYS,
             "hourly_lookback_days": HOURLY_LOOKBACK_DAYS,
             "missing_value_policy": "null (never substituted with 0)",
             "sources": sources_meta,
