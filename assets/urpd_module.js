@@ -10,10 +10,25 @@
   const uState = {
     daily: null,
     history: null,
+    histPriceByIdx: [],
+    histLogPrices: [],
+    priceToHistIdx: new Map(),
+    dateToHistIdx: new Map(),
+    allDates: [],
+    sliderPreset: 'YTD', // 'YTD' | '1Y' | '2Y' | 'ALL'
+    sliderDates: [],
     selectedDate: null,
+    userTouchedDate: false,
+    baselineDate: null,
+    userTouchedBaseline: false,
+    trackedPrice: null,
     distRange: 'focus', // 'focus' | 'market' | 'all'
     distScale: 'linear', // 'linear' | 'log'
+    lockYAxis: true,
+    yAxisMaxCache: {},
     distChart: null,
+    playTimer: null,
+    sliderRafPending: false,
     hmRange: 'ALL', // '1Y' | '2Y' | '4Y' | 'ALL'
     stitchedCount: 0,
     lines: {
@@ -46,7 +61,6 @@
     lut: null,
   };
 
-  // Build 256-step RGB LUT matching colorbar (#172554 -> #0e7490 -> #10b981 -> #f59e0b -> #f97316 -> #fef08a)
   function buildColorLUT() {
     const stops = [
       [0.00, 23, 37, 84],
@@ -111,6 +125,22 @@
     return '$' + Number(p).toFixed(0);
   }
 
+  function findClosestPriceIdx(logPrices, targetPrice) {
+    if (!logPrices.length || targetPrice <= 0) return -1;
+    const t = Math.log10(targetPrice);
+    let lo = 0;
+    let hi = logPrices.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (logPrices[mid] < t) lo = mid + 1;
+      else hi = mid;
+    }
+    if (lo > 0 && Math.abs(logPrices[lo - 1] - t) < Math.abs(logPrices[lo] - t)) {
+      return lo - 1;
+    }
+    return lo;
+  }
+
   function renderScaffold() {
     sectionEl.innerHTML = `
       <div class="panel-header">
@@ -120,7 +150,7 @@
             <span class="urpd-method-badge">普通 URPD · 非实体调整版</span>
           </h2>
           <div class="panel-subtitle">
-            实时成本截面（NewHedge <code>weight=raw</code>）与 2015 至今高密筹码迁移轨迹（CheckOnChain + 每日增量拼接）
+            支持时间轴回放演变与单价位筹码量对比（NewHedge <code>weight=raw</code> 每日快照 + CheckOnChain 2015 至今历史底图）
           </div>
         </div>
         <div class="urpd-header-right">
@@ -131,22 +161,22 @@
       <div class="urpd-callout">
         <strong>口径与数据完整性声明：</strong>
         当前采用 <strong>普通 URPD（UTXO 级成本价直方图，非 Entity-Adjusted 实体调整版）</strong>，同一实体内部地址转移产生的新 UTXO 成本变动亦会计入。
-        历史迁移热力图来源于 CheckOnChain 高密热力档位（仅输出单档位 <code>&ge; ~5,000 BTC</code> 的集中持仓区），矩阵中 <code>null</code> 格代表缺失或低于 5,000 BTC 阈值，<strong>前端严格保持透明，绝不用 0 填充伪造</strong>。
+        历史日度切片来源于 CheckOnChain 高密热力底图（仅保留单档位 <code>&ge; ~5,000 BTC</code> 的集中区），<code>null</code> 格代表缺失或低于 5,000 BTC 阈值，<strong>严格保持空缺不补零</strong>；每日新增全量快照来自 NewHedge (<code>weight=raw</code>)。
       </div>
 
       <div class="urpd-kpi-grid">
         <div class="urpd-kpi-card">
-          <div class="urpd-kpi-label"><span>最新截面日期 / 参考价</span></div>
+          <div class="urpd-kpi-label"><span>当前截面日期 / 参考价</span></div>
           <div class="urpd-kpi-val num" id="urpdKpiDate">--</div>
           <div class="urpd-kpi-sub num" id="urpdKpiPrice">参考收盘价: --</div>
         </div>
         <div class="urpd-kpi-card">
-          <div class="urpd-kpi-label"><span>URPD 统计总供应量</span></div>
+          <div class="urpd-kpi-label"><span id="urpdKpiSupplyLabel">URPD 统计总供应量</span></div>
           <div class="urpd-kpi-val num" id="urpdKpiSupply">--</div>
           <div class="urpd-kpi-sub num" id="urpdKpiProfit">盈利筹码占比: --</div>
         </div>
         <div class="urpd-kpi-card">
-          <div class="urpd-kpi-label"><span>当前最大筹码集中区</span></div>
+          <div class="urpd-kpi-label"><span>当期最大筹码集中区</span></div>
           <div class="urpd-kpi-val num" id="urpdKpiPeakPrice">--</div>
           <div class="urpd-kpi-sub num" id="urpdKpiPeakSupply">单档筹码量: --</div>
         </div>
@@ -158,19 +188,19 @@
       </div>
 
       <div class="urpd-subcards">
-        <!-- Subcard 1: Current Cross-Section -->
+        <!-- Subcard 1: Interactive Timeline Cross-Section + Single-Bar Tracker -->
         <div class="urpd-subcard">
           <div class="urpd-subcard-head">
             <div>
               <div class="urpd-subcard-title">
-                <span>图表 G · 当前 URPD 成本筹码分布</span>
+                <span>图表 G · URPD 成本筹码分布时间轴演变</span>
                 <span class="urpd-subcard-meta num" id="urpdDistMeta">数据源: data/urpd_daily.json</span>
               </div>
             </div>
             <div class="urpd-toolbar">
               <select class="urpd-select" id="urpdDateSelect" aria-label="选择 URPD 日期"></select>
               <div class="seg" id="urpdDistRangeSeg">
-                <button type="button" data-val="focus" class="active">聚焦现价</button>
+                <button type="button" data-val="focus" class="active">固定聚焦窗</button>
                 <button type="button" data-val="market">全市场 (&ge;$100)</button>
                 <button type="button" data-val="all">全部含 $0</button>
               </div>
@@ -178,15 +208,81 @@
                 <button type="button" data-val="linear" class="active">线性轴</button>
                 <button type="button" data-val="log">对数轴</button>
               </div>
+              <button type="button" class="urpd-btn active" id="urpdLockYBtn" title="拖动日期时固定纵轴上限，便于直观比较筹码增减高度">锁定 Y 轴</button>
             </div>
           </div>
+
+          <!-- Timeline Slider & Playback -->
+          <div class="urpd-timeline-bar">
+            <div class="urpd-timeline-top">
+              <div class="seg" id="urpdSliderPresetSeg">
+                <button type="button" data-val="YTD" class="active">今年以来</button>
+                <button type="button" data-val="1Y">近 1 年</button>
+                <button type="button" data-val="2Y">近 2 年</button>
+                <button type="button" data-val="ALL">全部历史</button>
+              </div>
+              <div class="urpd-timeline-controls">
+                <button type="button" class="urpd-btn" id="urpdStepPrevBtn" title="前一天">◀ 前一日</button>
+                <button type="button" class="urpd-btn" id="urpdPlayBtn" title="自动按天播放筹码迁移">▶ 播放演变</button>
+                <button type="button" class="urpd-btn" id="urpdStepNextBtn" title="后一天">后一日 ▶</button>
+                <button type="button" class="urpd-btn" id="urpdLatestBtn" title="跳回最新日期">跳回最新</button>
+              </div>
+            </div>
+            <div class="urpd-slider-row">
+              <span class="urpd-slider-edge num" id="urpdSliderStartLbl">--</span>
+              <input type="range" class="urpd-slider" id="urpdDateSlider" min="0" max="0" value="0" aria-label="URPD 日期时间轴滑块" />
+              <span class="urpd-slider-edge num" id="urpdSliderEndLbl">--</span>
+            </div>
+            <div class="urpd-slider-status num">
+              <span id="urpdSliderCurrentInfo">当前截面: --</span>
+              <span id="urpdSliderSourceWrap"><span class="urpd-source-tag daily">每日全量快照</span></span>
+            </div>
+          </div>
+
+          <!-- Single Price-Bar Tracker -->
+          <div class="urpd-tracker-bar" id="urpdTrackerBar">
+            <div class="urpd-tracker-head">
+              <div class="urpd-tracker-title">
+                <span>🎯 单价位柱子追踪对比</span>
+                <span class="urpd-tracker-hint" id="urpdTrackerEmptyHint">点击下方柱状图中的任意一根价格柱，锁定追踪该成本价位随时间轴的筹码增量（Δ BTC）</span>
+              </div>
+              <div class="urpd-tracker-actions" id="urpdTrackerActions" style="display:none;">
+                <label class="urpd-tracker-hint" for="urpdBaselineSelect">起始对比日:</label>
+                <select class="urpd-select" id="urpdBaselineSelect" aria-label="选择追踪起始对比日期"></select>
+                <button type="button" class="urpd-btn" id="urpdClearTrackBtn">清除追踪</button>
+              </div>
+            </div>
+            <div class="urpd-tracker-grid" id="urpdTrackerGrid" style="display:none;">
+              <div class="urpd-tracker-cell">
+                <div class="urpd-tracker-k">锁定追踪价位</div>
+                <div class="urpd-tracker-v num" id="urpdTrkPrice">--</div>
+                <div class="urpd-tracker-sub num" id="urpdTrkPriceSub">--</div>
+              </div>
+              <div class="urpd-tracker-cell">
+                <div class="urpd-tracker-k" id="urpdTrkBaseLbl">起始日筹码</div>
+                <div class="urpd-tracker-v num" id="urpdTrkBaseVal">--</div>
+                <div class="urpd-tracker-sub num" id="urpdTrkBaseSub">--</div>
+              </div>
+              <div class="urpd-tracker-cell">
+                <div class="urpd-tracker-k" id="urpdTrkCurrLbl">当前滑块日筹码</div>
+                <div class="urpd-tracker-v num" id="urpdTrkCurrVal">--</div>
+                <div class="urpd-tracker-sub num" id="urpdTrkCurrSub">--</div>
+              </div>
+              <div class="urpd-tracker-cell">
+                <div class="urpd-tracker-k">累计净变化 (Δ BTC)</div>
+                <div class="urpd-tracker-v num" id="urpdTrkDeltaVal">--</div>
+                <div class="urpd-tracker-sub num" id="urpdTrkDeltaSub">--</div>
+              </div>
+            </div>
+          </div>
+
           <div class="urpd-dist-wrap" id="urpdDistWrap">
             <div id="urpdDistChart"></div>
             <div class="urpd-overlay" id="urpdDistOverlay">正在加载最新 URPD 截面数据...</div>
           </div>
           <div class="urpd-footnote num">
-            <span>柱色: <span style="color:#10b981;">■ 盈利筹码 (&le; 现价)</span> · <span style="color:#ef4444;">■ 套牢筹码 (&gt; 现价)</span> · <span style="color:#f59e0b;">┆ 当前 BTC 参考价</span></span>
-            <span id="urpdDistFootnote">口径: NewHedge cohort=all &amp; weight=raw（log200）</span>
+            <span>柱色: <span style="color:#10b981;">■ 盈利筹码 (&le; 当日参考价)</span> · <span style="color:#ef4444;">■ 套牢筹码 (&gt; 当日参考价)</span> · <span style="color:#38bdf8;">■ 点击任意柱锁定追踪</span> · <span style="color:#f59e0b;">┆ 参考价</span></span>
+            <span id="urpdDistFootnote">口径: NewHedge 每日全量（log200）+ CheckOnChain 历史高密（&ge;5,000 BTC，未达阈值记 null）</span>
           </div>
         </div>
 
@@ -240,7 +336,7 @@
           </div>
 
           <div class="urpd-footnote num">
-            <span>交互: 滚轮缩放时间轴（右侧价格轴滚轮可缩放置价区间）· 拖拽平移 · 双击重置视图</span>
+            <span>交互: 滚轮缩放时间轴（右侧价格轴滚轮可缩放价格区间）· 拖拽平移 · 双击重置视图</span>
             <span id="urpdHmFootnote">热力格仅展示单档位 &ge; 5,000 BTC 筹码密集带；未达阈值或历史缺失位置保持透明（null）</span>
           </div>
         </div>
@@ -254,45 +350,288 @@
   const distOverlay = document.getElementById('urpdDistOverlay');
   const distChartEl = document.getElementById('urpdDistChart');
   const dateSelect = document.getElementById('urpdDateSelect');
+  const dateSlider = document.getElementById('urpdDateSlider');
+  const baselineSelect = document.getElementById('urpdBaselineSelect');
+  const playBtn = document.getElementById('urpdPlayBtn');
+  const lockYBtn = document.getElementById('urpdLockYBtn');
   const hmOverlay = document.getElementById('urpdHmOverlay');
   const hmWrap = document.getElementById('urpdHeatmapWrap');
   const hmCanvas = document.getElementById('urpdHeatmapCanvas');
   const hmTooltip = document.getElementById('urpdHeatmapTooltip');
 
+  function getLatestDailyClose() {
+    if (!uState.daily || !uState.daily.snapshots) return null;
+    const dates = Object.keys(uState.daily.snapshots).sort();
+    if (!dates.length) return null;
+    const snap = uState.daily.snapshots[dates[dates.length - 1]];
+    return snap && Number.isFinite(snap.close) ? snap.close : null;
+  }
+
+  function buildUnifiedIndices() {
+    const dateSet = new Set();
+    uState.dateToHistIdx.clear();
+
+    if (uState.history && Array.isArray(uState.history.dates)) {
+      const h = uState.history;
+      for (let i = 0; i < h.dates.length; i++) {
+        const d = h.dates[i];
+        uState.dateToHistIdx.set(d, i);
+        dateSet.add(d);
+      }
+      uState.histPriceByIdx = h.prices.slice();
+      uState.histLogPrices = h.prices.map((p) => Math.log10(p));
+      uState.priceToHistIdx.clear();
+      for (let pi = 0; pi < h.prices.length; pi++) {
+        uState.priceToHistIdx.set(h.prices[pi], pi);
+      }
+    }
+
+    if (uState.daily && uState.daily.snapshots) {
+      for (const d of Object.keys(uState.daily.snapshots)) {
+        dateSet.add(d);
+      }
+    }
+
+    uState.allDates = Array.from(dateSet).sort();
+    uState.yAxisMaxCache = {};
+    applySliderPreset(uState.sliderPreset, { preserveSelected: true });
+  }
+
+  function applySliderPreset(preset, opts = {}) {
+    uState.sliderPreset = preset;
+    const all = uState.allDates;
+    if (!all.length) {
+      uState.sliderDates = [];
+      return;
+    }
+
+    const latest = all[all.length - 1];
+    const latestYear = latest.slice(0, 4);
+    let filtered = all;
+
+    if (preset === 'YTD') {
+      const ytdStart = `${latestYear}-01-01`;
+      const idx = all.findIndex((d) => d >= ytdStart);
+      filtered = idx >= 0 ? all.slice(idx) : all;
+    } else if (preset === '1Y') {
+      filtered = all.slice(Math.max(0, all.length - 366));
+    } else if (preset === '2Y') {
+      filtered = all.slice(Math.max(0, all.length - 731));
+    }
+
+    uState.sliderDates = filtered;
+
+    if (!opts.preserveSelected || !uState.userTouchedDate || !filtered.includes(uState.selectedDate)) {
+      uState.selectedDate = filtered[filtered.length - 1];
+    }
+    if (!uState.userTouchedBaseline || !filtered.includes(uState.baselineDate)) {
+      uState.baselineDate = filtered[0];
+    }
+
+    populateTimelineControls();
+  }
+
+  function populateTimelineControls() {
+    const dates = uState.sliderDates;
+    if (!dates.length) return;
+
+    // Populate date dropdown (newest first for convenient jump)
+    if (dateSelect) {
+      dateSelect.innerHTML = '';
+      for (let i = dates.length - 1; i >= 0; i--) {
+        const opt = document.createElement('option');
+        opt.value = dates[i];
+        opt.textContent = dates[i];
+        dateSelect.appendChild(opt);
+      }
+      dateSelect.value = uState.selectedDate;
+    }
+
+    // Populate baseline selector (chronological)
+    if (baselineSelect) {
+      baselineSelect.innerHTML = '';
+      for (let i = 0; i < dates.length; i++) {
+        const opt = document.createElement('option');
+        opt.value = dates[i];
+        opt.textContent = dates[i];
+        baselineSelect.appendChild(opt);
+      }
+      baselineSelect.value = uState.baselineDate;
+    }
+
+    if (dateSlider) {
+      dateSlider.min = '0';
+      dateSlider.max = String(Math.max(0, dates.length - 1));
+      const idx = dates.indexOf(uState.selectedDate);
+      dateSlider.value = String(idx >= 0 ? idx : dates.length - 1);
+      dateSlider.disabled = dates.length <= 1;
+    }
+
+    document.getElementById('urpdSliderStartLbl').textContent = dates[0];
+    document.getElementById('urpdSliderEndLbl').textContent = dates[dates.length - 1];
+  }
+
+  // Returns unified snapshot object for dateStr; strictly preserves null in history matrix
+  function getCrossSectionForDate(dateStr) {
+    if (!dateStr) return null;
+
+    if (uState.daily && uState.daily.snapshots && uState.daily.snapshots[dateStr]) {
+      const snap = uState.daily.snapshots[dateStr];
+      return {
+        date: dateStr,
+        close: Number.isFinite(snap.close) ? snap.close : null,
+        totalSupply: Number.isFinite(snap.total_supply) ? snap.total_supply : snap.sum_supply,
+        sourceType: 'daily',
+        bucketCount: snap.bucket_count || (snap.buckets ? snap.buckets.length : 0),
+        buckets: snap.buckets || [],
+      };
+    }
+
+    if (uState.history && uState.dateToHistIdx.has(dateStr)) {
+      const di = uState.dateToHistIdx.get(dateStr);
+      const h = uState.history;
+      const row = h.supply_btc[di];
+      const buckets = new Array(h.prices.length);
+      for (let pi = 0; pi < h.prices.length; pi++) {
+        buckets[pi] = [h.prices[pi], row[pi], null, null];
+      }
+      const closeVal = h.btc_price[di];
+      const totalVal = h.daily_total_supply_btc[di];
+      return {
+        date: dateStr,
+        close: Number.isFinite(closeVal) ? closeVal : null,
+        totalSupply: Number.isFinite(totalVal) ? totalVal : null,
+        sourceType: 'history',
+        bucketCount: h.prices.length,
+        buckets,
+      };
+    }
+
+    return null;
+  }
+
+  // Strictly returns number | null (never converts null to 0)
+  function lookupSupplyAtPrice(dateStr, targetPf) {
+    if (!dateStr || !Number.isFinite(targetPf)) return { val: null, sourceType: 'missing', actualPrice: targetPf };
+
+    if (uState.daily && uState.daily.snapshots && uState.daily.snapshots[dateStr]) {
+      const buckets = uState.daily.snapshots[dateStr].buckets || [];
+      let best = null;
+      let bestRel = Infinity;
+      for (let i = 0; i < buckets.length; i++) {
+        const pf = buckets[i][0];
+        if (!Number.isFinite(pf)) continue;
+        if (pf === targetPf) {
+          best = buckets[i];
+          bestRel = 0;
+          break;
+        }
+        const denom = Math.max(Math.abs(targetPf), 1);
+        const rel = Math.abs(pf - targetPf) / denom;
+        if (rel < bestRel) {
+          bestRel = rel;
+          best = buckets[i];
+        }
+      }
+      if (best && bestRel <= 0.005) {
+        return {
+          val: Number.isFinite(best[1]) ? best[1] : null,
+          sourceType: 'daily',
+          actualPrice: best[0],
+        };
+      }
+      return { val: null, sourceType: 'daily', actualPrice: targetPf };
+    }
+
+    if (uState.history && uState.dateToHistIdx.has(dateStr)) {
+      const di = uState.dateToHistIdx.get(dateStr);
+      let pi = uState.priceToHistIdx.get(targetPf);
+      if (pi === undefined && uState.histLogPrices.length && targetPf >= uState.histPriceByIdx[0] * 0.99) {
+        const cand = findClosestPriceIdx(uState.histLogPrices, targetPf);
+        if (cand >= 0 && Math.abs(uState.histPriceByIdx[cand] - targetPf) / Math.max(targetPf, 1) <= 0.015) {
+          pi = cand;
+        }
+      }
+      if (pi !== undefined && uState.history.supply_btc[di]) {
+        const raw = uState.history.supply_btc[di][pi];
+        return {
+          val: raw !== null && raw !== undefined && Number.isFinite(raw) ? raw : null,
+          sourceType: 'history',
+          actualPrice: uState.histPriceByIdx[pi],
+        };
+      }
+    }
+
+    return { val: null, sourceType: 'missing', actualPrice: targetPf };
+  }
+
+  function getPriceBounds() {
+    if (uState.distRange === 'all') return { minP: 0, maxP: Infinity };
+    if (uState.distRange === 'market') return { minP: 100, maxP: Infinity };
+    const refClose = getLatestDailyClose() || 47400;
+    let minP = Math.min(refClose * 0.35, 15000);
+    let maxP = Math.max(refClose * 2.0, 125000);
+    if (Number.isFinite(uState.trackedPrice) && uState.trackedPrice >= 100) {
+      minP = Math.min(minP, uState.trackedPrice * 0.92);
+      maxP = Math.max(maxP, uState.trackedPrice * 1.08);
+    }
+    return { minP, maxP };
+  }
+
+  function computeLockedYAxisMax() {
+    const key = `${uState.sliderPreset}:${uState.distRange}:${uState.trackedPrice || 'none'}:${uState.allDates.length}`;
+    if (uState.yAxisMaxCache[key]) return uState.yAxisMaxCache[key];
+
+    const { minP, maxP } = getPriceBounds();
+    let globalMax = 0;
+
+    for (let i = 0; i < uState.sliderDates.length; i++) {
+      const snap = getCrossSectionForDate(uState.sliderDates[i]);
+      if (!snap || !snap.buckets) continue;
+      for (let j = 0; j < snap.buckets.length; j++) {
+        const [pf, sup] = snap.buckets[j];
+        if (sup === null || sup === undefined || !Number.isFinite(pf) || !Number.isFinite(sup)) continue;
+        if (pf < minP || pf > maxP) continue;
+        if (sup > globalMax) globalMax = sup;
+      }
+    }
+
+    if (globalMax <= 0) return undefined;
+    // Nice ceiling step (e.g. 50K or 100K)
+    const step = globalMax > 500000 ? 100000 : 50000;
+    const niceMax = Math.ceil((globalMax * 1.05) / step) * step;
+    uState.yAxisMaxCache[key] = niceMax;
+    return niceMax;
+  }
+
   function updateStatusPill() {
     if (!statusPill) return;
     if (uState.daily && uState.history) {
-      const latest = uState.daily.latest?.date || '--';
+      const latest = uState.allDates[uState.allDates.length - 1] || '--';
       const totalDays = uState.history.dates.length;
       statusPill.className = 'pill ok';
-      statusPill.innerHTML = `<span class="dot"></span><span>截面 ${latest} · 热力图 ${totalDays.toLocaleString('en-US')} 日</span>`;
+      statusPill.innerHTML = `<span class="dot"></span><span>截面 ${uState.selectedDate || latest} · 历史 ${totalDays.toLocaleString('en-US')} 日</span>`;
     } else if (uState.daily) {
       statusPill.className = 'pill';
-      statusPill.innerHTML = `<span class="dot"></span><span>截面已就绪 · 历史底图加载中</span>`;
+      statusPill.innerHTML = `<span class="dot"></span><span>每日截面已就绪 · 历史时间轴加载中</span>`;
     }
   }
 
-  function updateDailyKPIs() {
-    const daily = uState.daily;
-    if (!daily || !daily.snapshots) return;
-    const dates = Object.keys(daily.snapshots).sort();
-    if (!dates.length) return;
-    const activeDate = uState.selectedDate && daily.snapshots[uState.selectedDate]
-      ? uState.selectedDate
-      : dates[dates.length - 1];
-    const snap = daily.snapshots[activeDate];
-    if (!snap) return;
-
-    const close = Number.isFinite(snap.close) ? snap.close : null;
-    const total = Number.isFinite(snap.total_supply) ? snap.total_supply : snap.sum_supply;
-    const buckets = Array.isArray(snap.buckets) ? snap.buckets : [];
+  function updateDailyKPIs(cross) {
+    if (!cross) return;
+    const close = cross.close;
+    const total = cross.totalSupply;
+    const buckets = cross.buckets || [];
 
     let profitSupply = 0;
+    let calcTotal = 0;
     let peakMarketBucket = null;
     let peakAllBucket = null;
+
     for (let i = 0; i < buckets.length; i++) {
       const [pf, sup] = buckets[i];
-      if (!Number.isFinite(pf) || !Number.isFinite(sup)) continue;
+      if (!Number.isFinite(pf) || sup === null || sup === undefined || !Number.isFinite(sup)) continue;
+      calcTotal += sup;
       if (!peakAllBucket || sup > peakAllBucket[1]) peakAllBucket = [pf, sup];
       if (pf >= 100 && (!peakMarketBucket || sup > peakMarketBucket[1])) {
         peakMarketBucket = [pf, sup];
@@ -301,79 +640,185 @@
         profitSupply += sup;
       }
     }
-    const peak = peakMarketBucket || peakAllBucket;
-    const profitPct = close !== null && total > 0 ? (profitSupply / total) * 100 : null;
 
-    document.getElementById('urpdKpiDate').textContent = activeDate;
+    const peak = peakMarketBucket || peakAllBucket;
+    const denom = Number.isFinite(total) && total > 0 ? total : calcTotal;
+    const profitPct = close !== null && denom > 0 ? (profitSupply / denom) * 100 : null;
+
+    document.getElementById('urpdKpiDate').textContent = cross.date;
     document.getElementById('urpdKpiPrice').textContent =
       close !== null ? `参考收盘价: ${fmtUSD(close, 2)}` : '参考收盘价: --';
 
+    document.getElementById('urpdKpiSupplyLabel').textContent =
+      cross.sourceType === 'history' ? '高密档位合计 (≥5K)' : 'URPD 统计总供应量';
     document.getElementById('urpdKpiSupply').textContent =
-      Number.isFinite(total) ? `${(total / 1e6).toFixed(3)}M BTC` : '--';
+      Number.isFinite(denom) && denom > 0 ? `${(denom / 1e6).toFixed(3)}M BTC` : '--';
     document.getElementById('urpdKpiProfit').textContent =
       profitPct !== null
-        ? `现价下方盈利筹码: ${profitPct.toFixed(1)}% (${snap.bucket_count || buckets.length} 档)`
-        : `${snap.bucket_count || buckets.length} 档`;
+        ? `参考价下方盈利占比: ${profitPct.toFixed(1)}% (${cross.sourceType === 'history' ? '仅高密档位' : `${cross.bucketCount} 档`})`
+        : `${cross.bucketCount} 档`;
 
     if (peak) {
       document.getElementById('urpdKpiPeakPrice').textContent = fmtUSD(peak[0], 0);
       document.getElementById('urpdKpiPeakSupply').textContent =
-        `流通高密峰: ${fmtBTC(peak[1], 0)}${peakAllBucket && peakAllBucket[0] < 100 ? '（已过滤 $0 创世沉淀）' : ''}`;
+        `流通高密峰: ${fmtBTC(peak[1], 0)}${peakAllBucket && peakAllBucket[0] < 100 ? '（已过滤 $0 创世）' : ''}`;
+    } else {
+      document.getElementById('urpdKpiPeakPrice').textContent = '--';
+      document.getElementById('urpdKpiPeakSupply').textContent = '单档筹码量: --';
     }
   }
 
-  function populateDateSelect() {
-    if (!dateSelect || !uState.daily || !uState.daily.snapshots) return;
-    const dates = Object.keys(uState.daily.snapshots).sort().reverse();
-    const prev = uState.selectedDate;
-    dateSelect.innerHTML = '';
-    for (const d of dates) {
-      const opt = document.createElement('option');
-      opt.value = d;
-      opt.textContent = d;
-      dateSelect.appendChild(opt);
+  function updateSliderStatusBar(cross) {
+    if (!cross) return;
+    const idx = uState.sliderDates.indexOf(cross.date);
+    const total = uState.sliderDates.length;
+    const infoEl = document.getElementById('urpdSliderCurrentInfo');
+    const srcWrap = document.getElementById('urpdSliderSourceWrap');
+    if (infoEl) {
+      infoEl.textContent = `当前截面: ${cross.date}（第 ${idx + 1}/${total} 日 · 参考价 ${cross.close !== null ? fmtUSD(cross.close, 0) : '--'}）`;
     }
-    uState.selectedDate = prev && uState.daily.snapshots[prev] ? prev : dates[0];
-    dateSelect.value = uState.selectedDate;
+    if (srcWrap) {
+      if (cross.sourceType === 'daily') {
+        srcWrap.innerHTML = `<span class="urpd-source-tag daily">NewHedge 每日全量快照 (1,035 档)</span>`;
+      } else {
+        srcWrap.innerHTML = `<span class="urpd-source-tag history">CheckOnChain 历史切片 (&ge;5,000 BTC 档位 · 未达阈值记 null)</span>`;
+      }
+    }
+    if (dateSelect && dateSelect.value !== cross.date) {
+      dateSelect.value = cross.date;
+    }
+    if (dateSlider && idx >= 0 && Number(dateSlider.value) !== idx) {
+      dateSlider.value = String(idx);
+    }
+  }
+
+  function updateTrackerBar() {
+    const emptyHint = document.getElementById('urpdTrackerEmptyHint');
+    const actionsEl = document.getElementById('urpdTrackerActions');
+    const gridEl = document.getElementById('urpdTrackerGrid');
+
+    if (!Number.isFinite(uState.trackedPrice)) {
+      if (emptyHint) emptyHint.style.display = 'inline';
+      if (actionsEl) actionsEl.style.display = 'none';
+      if (gridEl) gridEl.style.display = 'none';
+      return;
+    }
+
+    if (emptyHint) emptyHint.style.display = 'none';
+    if (actionsEl) actionsEl.style.display = 'flex';
+    if (gridEl) gridEl.style.display = 'grid';
+
+    const targetPf = uState.trackedPrice;
+    const baseDate = uState.baselineDate || uState.sliderDates[0];
+    const currDate = uState.selectedDate;
+
+    const baseRes = lookupSupplyAtPrice(baseDate, targetPf);
+    const currRes = lookupSupplyAtPrice(currDate, targetPf);
+
+    document.getElementById('urpdTrkPrice').textContent =
+      targetPf >= 100 ? fmtUSD(targetPf, 0) : fmtUSD(targetPf, 2);
+    document.getElementById('urpdTrkPriceSub').textContent =
+      targetPf < 100 ? '创世低价档（历史底图仅覆盖 ≥$101.16）' : '已锁定成本价档 · 图表 G/H 同步高亮';
+
+    document.getElementById('urpdTrkBaseLbl').textContent = `起始日 (${baseDate || '--'})`;
+    const baseValEl = document.getElementById('urpdTrkBaseVal');
+    const baseSubEl = document.getElementById('urpdTrkBaseSub');
+    if (baseRes.val !== null) {
+      baseValEl.className = 'urpd-tracker-v num';
+      baseValEl.textContent = fmtBTC(baseRes.val, 0);
+      baseSubEl.textContent = baseRes.sourceType === 'daily' ? '全量快照数值' : '高密档位数值 (≥5K)';
+    } else {
+      baseValEl.className = 'urpd-tracker-v num muted';
+      baseValEl.textContent = 'null（<5K / 缺失）';
+      baseSubEl.textContent = baseRes.sourceType === 'history' ? '低于 5,000 BTC 门槛，未补零' : '该档位无数据';
+    }
+
+    document.getElementById('urpdTrkCurrLbl').textContent = `当前日 (${currDate || '--'})`;
+    const currValEl = document.getElementById('urpdTrkCurrVal');
+    const currSubEl = document.getElementById('urpdTrkCurrSub');
+    if (currRes.val !== null) {
+      currValEl.className = 'urpd-tracker-v num';
+      currValEl.textContent = fmtBTC(currRes.val, 0);
+      currSubEl.textContent = currRes.sourceType === 'daily' ? '全量快照数值' : '高密档位数值 (≥5K)';
+    } else {
+      currValEl.className = 'urpd-tracker-v num muted';
+      currValEl.textContent = 'null（<5K / 缺失）';
+      currSubEl.textContent = currRes.sourceType === 'history' ? '低于 5,000 BTC 门槛，未补零' : '该档位无数据';
+    }
+
+    const deltaValEl = document.getElementById('urpdTrkDeltaVal');
+    const deltaSubEl = document.getElementById('urpdTrkDeltaSub');
+    if (baseRes.val !== null && currRes.val !== null) {
+      const diff = currRes.val - baseRes.val;
+      const pct = baseRes.val > 0 ? (diff / baseRes.val) * 100 : null;
+      const sign = diff > 0 ? '+' : '';
+      deltaValEl.className = `urpd-tracker-v num ${diff > 0 ? 'pos' : (diff < 0 ? 'neg' : '')}`;
+      deltaValEl.textContent = `${sign}${fmtBTC(diff, 0)}`;
+      deltaSubEl.textContent = pct !== null
+        ? `相对变化 ${diff > 0 ? '+' : ''}${pct.toFixed(1)}% (${baseDate} → ${currDate})`
+        : `${baseDate} → ${currDate}`;
+    } else {
+      deltaValEl.className = 'urpd-tracker-v num muted';
+      deltaValEl.textContent = '含 null 无法直减';
+      deltaSubEl.textContent = '按数据完整性规则，缺失/低于5K格不按 0 计算';
+    }
   }
 
   function renderDistChart() {
-    if (!uState.daily || !uState.daily.snapshots || typeof echarts === 'undefined') return;
-    const snap = uState.daily.snapshots[uState.selectedDate];
-    if (!snap || !Array.isArray(snap.buckets) || !snap.buckets.length) {
+    if (typeof echarts === 'undefined') return;
+    const cross = getCrossSectionForDate(uState.selectedDate);
+    if (!cross || !Array.isArray(cross.buckets) || !cross.buckets.length) {
       distOverlay.textContent = '当前所选日期无有效 URPD 桶数据';
       distOverlay.classList.remove('hidden');
       return;
     }
 
+    updateDailyKPIs(cross);
+    updateSliderStatusBar(cross);
+    updateTrackerBar();
+
     distOverlay.classList.add('hidden');
     if (!uState.distChart) {
       uState.distChart = echarts.init(distChartEl, null, { renderer: 'canvas' });
+      uState.distChart.getZr().on('click', (event) => {
+        const pt = [event.offsetX, event.offsetY];
+        if (!uState.distChart.containPixel('grid', pt)) return;
+        const coord = uState.distChart.convertFromPixel({ seriesIndex: 0 }, pt);
+        if (!coord || !Number.isFinite(coord[0])) return;
+        const xIdx = Math.round(coord[0]);
+        const opt = uState.distChart.getOption();
+        const sData = opt && opt.series && opt.series[0] && opt.series[0].data;
+        const item = sData && sData[xIdx];
+        const b = item && item.raw;
+        if (!b || !Number.isFinite(b.pf)) return;
+        uState.trackedPrice = uState.trackedPrice === b.pf ? null : b.pf;
+        renderDistChart();
+        if (uState.history) drawHeatmap();
+      });
     }
 
-    const close = Number.isFinite(snap.close) ? snap.close : null;
-    const total = Number.isFinite(snap.total_supply) ? snap.total_supply : snap.sum_supply;
-    const rawBuckets = snap.buckets;
+    const close = cross.close;
+    const total = cross.totalSupply;
+    const rawBuckets = cross.buckets;
+    const { minP, maxP } = getPriceBounds();
 
     const filtered = [];
     for (let i = 0; i < rawBuckets.length; i++) {
       const [pf, sup, rc, upnl] = rawBuckets[i];
-      if (!Number.isFinite(pf) || !Number.isFinite(sup)) continue;
-      if (uState.distRange === 'focus') {
-        if (close !== null) {
-          if (pf < close * 0.4 || pf > close * 1.6) continue;
-        } else if (pf < 100) {
-          continue;
-        }
-      } else if (uState.distRange === 'market') {
-        if (pf < 100) continue;
-      }
+      if (!Number.isFinite(pf)) continue;
+      if (pf < minP || pf > maxP) continue;
       const nextPf = i + 1 < rawBuckets.length ? rawBuckets[i + 1][0] : null;
-      filtered.push({ pf, nextPf, sup, rc, upnl });
+      filtered.push({
+        pf,
+        nextPf,
+        sup: sup !== null && sup !== undefined && Number.isFinite(sup) ? sup : null,
+        rc,
+        upnl,
+      });
     }
 
     if (!filtered.length) {
-      distOverlay.textContent = '所选价格区间内无 URPD 数据';
+      distOverlay.textContent = '所选价格区间内无 URPD 档位';
       distOverlay.classList.remove('hidden');
       return;
     }
@@ -383,57 +828,89 @@
     );
 
     const isLog = uState.distScale === 'log';
-    const barData = filtered.map((b) => {
+    let trackedIdx = -1;
+    let spotIdx = -1;
+    let bestSpotDiff = Infinity;
+
+    const barData = filtered.map((b, idx) => {
+      const isTracked = Number.isFinite(uState.trackedPrice) && Math.abs(b.pf - uState.trackedPrice) / Math.max(uState.trackedPrice, 1) < 0.005;
+      if (isTracked) trackedIdx = idx;
+
+      if (close !== null) {
+        const diff = Math.abs(b.pf - close);
+        if (diff < bestSpotDiff) {
+          bestSpotDiff = diff;
+          spotIdx = idx;
+        }
+      }
+
       const isProfit = close === null || b.pf <= close;
-      const val = isLog ? (b.sup > 0 ? b.sup : null) : b.sup;
+      const val = b.sup === null ? null : (isLog ? (b.sup > 0 ? b.sup : null) : b.sup);
       return {
         value: val,
         raw: b,
-        itemStyle: {
-          color: isProfit ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)',
-          borderRadius: [2, 2, 0, 0],
-        },
+        itemStyle: isTracked
+          ? {
+              color: '#38bdf8',
+              borderColor: '#f8fafc',
+              borderWidth: 2,
+              borderRadius: [3, 3, 0, 0],
+            }
+          : {
+              color: isProfit ? 'rgba(16, 185, 129, 0.85)' : 'rgba(239, 68, 68, 0.85)',
+              borderRadius: [2, 2, 0, 0],
+            },
       };
     });
 
-    let spotIdx = -1;
-    if (close !== null) {
-      let bestDiff = Infinity;
-      for (let i = 0; i < filtered.length; i++) {
-        const diff = Math.abs(filtered[i].pf - close);
-        if (diff < bestDiff) {
-          bestDiff = diff;
-          spotIdx = i;
-        }
-      }
+    const markLineData = [];
+    if (spotIdx >= 0) {
+      markLineData.push({
+        xAxis: spotIdx,
+        lineStyle: { color: '#f59e0b', width: 1.5, type: 'dashed' },
+        label: {
+          show: true,
+          position: 'insideEndTop',
+          formatter: `参考价 ${fmtUSD(close, 0)}`,
+          color: '#fbbf24',
+          backgroundColor: 'rgba(15, 23, 42, 0.92)',
+          borderColor: 'rgba(245, 158, 11, 0.5)',
+          borderWidth: 1,
+          borderRadius: 4,
+          padding: [3, 6],
+          fontSize: 11,
+          fontFamily: 'ui-monospace, Menlo, monospace',
+        },
+      });
+    }
+    if (trackedIdx >= 0) {
+      markLineData.push({
+        xAxis: trackedIdx,
+        lineStyle: { color: '#38bdf8', width: 1.5, type: 'dotted' },
+        label: {
+          show: true,
+          position: 'insideStartTop',
+          distance: 18,
+          formatter: `追踪 ${fmtUSD(filtered[trackedIdx].pf, 0)}`,
+          color: '#7dd3fc',
+          backgroundColor: 'rgba(15, 23, 42, 0.92)',
+          borderColor: 'rgba(56, 189, 248, 0.55)',
+          borderWidth: 1,
+          borderRadius: 4,
+          padding: [3, 6],
+          fontSize: 11,
+          fontFamily: 'ui-monospace, Menlo, monospace',
+        },
+      });
     }
 
-    const markLine = spotIdx >= 0
-      ? {
-          symbol: ['none', 'none'],
-          silent: true,
-          lineStyle: { color: '#f59e0b', width: 1.5, type: 'dashed' },
-          label: {
-            show: true,
-            position: 'insideEndTop',
-            formatter: `现价 ${fmtUSD(close, 0)}`,
-            color: '#fbbf24',
-            backgroundColor: 'rgba(15, 23, 42, 0.9)',
-            borderColor: 'rgba(245, 158, 11, 0.45)',
-            borderWidth: 1,
-            borderRadius: 4,
-            padding: [3, 6],
-            fontSize: 11,
-            fontFamily: 'ui-monospace, Menlo, monospace',
-          },
-          data: [{ xAxis: spotIdx }],
-        }
-      : undefined;
+    const lockedMax = !isLog && uState.lockYAxis ? computeLockedYAxisMax() : undefined;
+    const nonNullCount = filtered.filter((b) => b.sup !== null).length;
 
     const option = {
       animation: false,
       backgroundColor: '#070b14',
-      grid: { left: 66, right: 20, top: 28, bottom: 62 },
+      grid: { left: 66, right: 20, top: 30, bottom: 62 },
       tooltip: {
         trigger: 'axis',
         axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(148, 163, 184, 0.08)' } },
@@ -448,16 +925,21 @@
           const rangeText = b.nextPf !== null
             ? `${fmtUSD(b.pf, b.pf < 10 ? 2 : 0)} ~ ${fmtUSD(b.nextPf, b.nextPf < 10 ? 2 : 0)}`
             : `&ge; ${fmtUSD(b.pf, 0)}`;
-          const share = total > 0 ? ((b.sup / total) * 100).toFixed(2) + '%' : '--';
+          const share = total > 0 && b.sup !== null ? ((b.sup / total) * 100).toFixed(2) + '%' : '--';
           const status = close === null
             ? '--'
             : (b.pf <= close ? '<span style="color:#10b981;">盈利筹码</span>' : '<span style="color:#ef4444;">套牢筹码</span>');
+          const supplyStr = b.sup !== null
+            ? `<b>${fmtBTC(b.sup, 2)}</b> (${share})`
+            : '<span style="color:#94a3b8;">null（&lt; 5,000 BTC / 未填充）</span>';
+          const extra = cross.sourceType === 'daily'
+            ? `<div>Realized Cap: <b>${fmtCompactUSD(b.rc)}</b></div><div>Unrealized PnL: <b>${fmtCompactUSD(b.upnl)}</b></div>`
+            : `<div style="color:#7dd3fc;margin-top:2px;">点击该价位柱即可锁定追踪演变</div>`;
           return `
-            <div style="font-weight:700;margin-bottom:4px;">成本区间 ${rangeText}</div>
+            <div style="font-weight:700;margin-bottom:4px;">成本区间 ${rangeText} (${cross.date})</div>
             <div>档位状态: ${status}</div>
-            <div>持有筹码: <b>${fmtBTC(b.sup, 2)}</b> (${share})</div>
-            <div>Realized Cap: <b>${fmtCompactUSD(b.rc)}</b></div>
-            <div>Unrealized PnL: <b>${fmtCompactUSD(b.upnl)}</b></div>
+            <div>持有筹码: ${supplyStr}</div>
+            ${extra}
           `;
         },
       },
@@ -486,6 +968,7 @@
         type: isLog ? 'log' : 'value',
         logBase: 10,
         min: isLog ? 1 : 0,
+        max: lockedMax,
         splitLine: { lineStyle: { color: 'rgba(51, 65, 85, 0.35)', type: 'dashed' } },
         axisLabel: {
           color: '#94a3b8',
@@ -503,32 +986,18 @@
           type: 'bar',
           data: barData,
           barMaxWidth: 16,
-          large: true,
-          markLine,
+          large: false, // Keep false so every price bar supports direct click-to-track
+          markLine: markLineData.length
+            ? { symbol: ['none', 'none'], silent: true, data: markLineData }
+            : undefined,
         },
       ],
     };
 
     uState.distChart.setOption(option, { notMerge: true });
     document.getElementById('urpdDistMeta').textContent =
-      `截面 ${uState.selectedDate} · 展示 ${filtered.length}/${rawBuckets.length} 档`;
-  }
-
-  // Binary search closest log10 price index in ascending prices array
-  function findClosestPriceIdx(logPrices, targetPrice) {
-    if (!logPrices.length || targetPrice <= 0) return -1;
-    const t = Math.log10(targetPrice);
-    let lo = 0;
-    let hi = logPrices.length - 1;
-    while (lo < hi) {
-      const mid = (lo + hi) >> 1;
-      if (logPrices[mid] < t) lo = mid + 1;
-      else hi = mid;
-    }
-    if (lo > 0 && Math.abs(logPrices[lo - 1] - t) < Math.abs(logPrices[lo] - t)) {
-      return lo - 1;
-    }
-    return lo;
+      `截面 ${cross.date} · 有效柱 ${nonNullCount}/${filtered.length} 档` +
+      (cross.sourceType === 'history' ? '（历史高密 ≥5K）' : '（每日全量）');
   }
 
   function stitchDailyIntoHistory() {
@@ -559,7 +1028,6 @@
         if (pi >= 0) accum[pi] += sup;
       }
 
-      // Apply same CheckOnChain >= 5,000 BTC high-density threshold; leave < 5,000 as null (never 0)
       const row = new Array(h.prices.length);
       let rowTotal = 0;
       for (let pi = 0; pi < accum.length; pi++) {
@@ -635,14 +1103,13 @@
     }
     const octx = off.getContext('2d');
     const img = octx.createImageData(plotW, plotH);
-    const data = img.data; // Zeroed RGBA => transparent (preserves dark canvas bg for null cells)
+    const data = img.data;
     const lut = uState.lut;
     const matrix = h.supply_btc;
     const dSpan = endDateIdx - startDateIdx + 1;
     const pSpan = maxPriceIdx - minPriceIdx + 1;
     const lutSpan = LOG500K - LOG5K;
 
-    // Precompute pixel-column -> [d0, d1] and pixel-row -> [p0, p1]
     const dStarts = new Int32Array(plotW);
     const dEnds = new Int32Array(plotW);
     for (let px = 0; px < plotW; px++) {
@@ -688,7 +1155,6 @@
           }
         }
 
-        // Strict null preservation: leave alpha=0 (transparent) when maxVal is null
         if (maxVal === null) continue;
 
         let norm = (Math.log10(Math.max(maxVal, 5000)) - LOG5K) / lutSpan;
@@ -784,14 +1250,12 @@
     };
     uState.plotRect = rect;
 
-    // 1. Heatmap Cells
     const off = renderHeatmapCellsToOffscreen(plotW, plotH);
     ctx.save();
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(off, rect.left, rect.top, rect.width, rect.height);
     ctx.restore();
 
-    // 2. Grid lines + Y Price Axis (log spaced ticks)
     const { startDateIdx, endDateIdx, minPriceIdx, maxPriceIdx } = uState.view;
     const minP = h.prices[minPriceIdx];
     const maxP = h.prices[maxPriceIdx];
@@ -823,7 +1287,6 @@
       ctx.fillText(fmtPriceAxis(tickP), rect.right + 6, y);
     }
 
-    // 3. X Date Axis ticks
     const dSpan = Math.max(1, endDateIdx - startDateIdx);
     const maxXTicks = Math.max(3, Math.floor(plotW / 95));
     const stepD = Math.max(1, Math.ceil(dSpan / maxXTicks));
@@ -844,12 +1307,10 @@
       ctx.fillText(label, x, rect.bottom + 7);
     }
 
-    // Plot border
     ctx.strokeStyle = '#1f2937';
     ctx.lineWidth = 1;
     ctx.strokeRect(rect.left, rect.top, rect.width, rect.height);
 
-    // 4. Reference lines (Price, True Mean Price, STH Cost Basis)
     if (uState.lines.trueMean) {
       drawOverlayLine(ctx, h.true_mean_price, '#38bdf8', 1.6, rect);
     }
@@ -860,7 +1321,20 @@
       drawOverlayLine(ctx, h.btc_price, '#f8fafc', 1.75, rect);
     }
 
-    // 5. Hover Crosshair
+    // Tracked price horizontal reference line on heatmap
+    if (Number.isFinite(uState.trackedPrice) && uState.trackedPrice >= minP && uState.trackedPrice <= maxP) {
+      const ty = rect.bottom - ((Math.log10(uState.trackedPrice) - logMinP) / logSpanP) * rect.height;
+      ctx.save();
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.8)';
+      ctx.setLineDash([6, 4]);
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      ctx.moveTo(rect.left, ty);
+      ctx.lineTo(rect.right, ty);
+      ctx.stroke();
+      ctx.restore();
+    }
+
     if (uState.hover.inside && uState.hover.di >= 0 && uState.hover.pi >= 0) {
       ctx.save();
       ctx.strokeStyle = 'rgba(248, 250, 252, 0.42)';
@@ -941,11 +1415,126 @@
     hmTooltip.style.top = `${top}px`;
   }
 
+  function stopPlayback() {
+    if (uState.playTimer) {
+      clearInterval(uState.playTimer);
+      uState.playTimer = null;
+    }
+    if (playBtn) {
+      playBtn.textContent = '▶ 播放演变';
+      playBtn.classList.remove('playing');
+    }
+  }
+
+  function startPlayback() {
+    if (uState.playTimer) {
+      stopPlayback();
+      return;
+    }
+    if (!uState.sliderDates.length) return;
+    let idx = uState.sliderDates.indexOf(uState.selectedDate);
+    if (idx < 0 || idx >= uState.sliderDates.length - 1) {
+      idx = 0;
+      uState.selectedDate = uState.sliderDates[0];
+      uState.userTouchedDate = true;
+      renderDistChart();
+    }
+    if (playBtn) {
+      playBtn.textContent = '⏸ 暂停';
+      playBtn.classList.add('playing');
+    }
+    uState.playTimer = setInterval(() => {
+      const curIdx = uState.sliderDates.indexOf(uState.selectedDate);
+      if (curIdx >= uState.sliderDates.length - 1) {
+        stopPlayback();
+        return;
+      }
+      uState.userTouchedDate = true;
+      uState.selectedDate = uState.sliderDates[curIdx + 1];
+      renderDistChart();
+    }, 100);
+  }
+
   function bindEvents() {
     dateSelect?.addEventListener('change', (e) => {
+      stopPlayback();
+      uState.userTouchedDate = true;
       uState.selectedDate = e.target.value;
-      updateDailyKPIs();
       renderDistChart();
+    });
+
+    dateSlider?.addEventListener('input', (e) => {
+      stopPlayback();
+      const idx = Number(e.target.value);
+      if (!Number.isFinite(idx) || !uState.sliderDates[idx]) return;
+      uState.userTouchedDate = true;
+      uState.selectedDate = uState.sliderDates[idx];
+      if (!uState.sliderRafPending) {
+        uState.sliderRafPending = true;
+        requestAnimationFrame(() => {
+          uState.sliderRafPending = false;
+          renderDistChart();
+        });
+      }
+    });
+
+    document.getElementById('urpdSliderPresetSeg')?.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-val]');
+      if (!btn) return;
+      stopPlayback();
+      document.querySelectorAll('#urpdSliderPresetSeg button').forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      uState.userTouchedBaseline = false;
+      applySliderPreset(btn.dataset.val, { preserveSelected: true });
+      renderDistChart();
+    });
+
+    document.getElementById('urpdStepPrevBtn')?.addEventListener('click', () => {
+      stopPlayback();
+      const idx = uState.sliderDates.indexOf(uState.selectedDate);
+      if (idx > 0) {
+        uState.userTouchedDate = true;
+        uState.selectedDate = uState.sliderDates[idx - 1];
+        renderDistChart();
+      }
+    });
+
+    document.getElementById('urpdStepNextBtn')?.addEventListener('click', () => {
+      stopPlayback();
+      const idx = uState.sliderDates.indexOf(uState.selectedDate);
+      if (idx >= 0 && idx < uState.sliderDates.length - 1) {
+        uState.userTouchedDate = true;
+        uState.selectedDate = uState.sliderDates[idx + 1];
+        renderDistChart();
+      }
+    });
+
+    document.getElementById('urpdLatestBtn')?.addEventListener('click', () => {
+      stopPlayback();
+      if (!uState.sliderDates.length) return;
+      uState.userTouchedDate = false;
+      uState.selectedDate = uState.sliderDates[uState.sliderDates.length - 1];
+      renderDistChart();
+    });
+
+    playBtn?.addEventListener('click', () => startPlayback());
+
+    lockYBtn?.addEventListener('click', () => {
+      uState.lockYAxis = !uState.lockYAxis;
+      lockYBtn.classList.toggle('active', uState.lockYAxis);
+      renderDistChart();
+    });
+
+    baselineSelect?.addEventListener('change', (e) => {
+      uState.userTouchedBaseline = true;
+      uState.baselineDate = e.target.value;
+      updateTrackerBar();
+    });
+
+    document.getElementById('urpdClearTrackBtn')?.addEventListener('click', () => {
+      uState.trackedPrice = null;
+      renderDistChart();
+      if (uState.history) drawHeatmap();
     });
 
     document.getElementById('urpdDistRangeSeg')?.addEventListener('click', (e) => {
@@ -1060,7 +1649,6 @@
       const factor = e.deltaY > 0 ? 1.18 : 0.84;
 
       if (x >= rect.right) {
-        // Right price axis wheel -> Y-axis price zoom
         const span = uState.view.maxPriceIdx - uState.view.minPriceIdx;
         const newSpan = Math.min(h.prices.length - 1, Math.max(25, Math.round(span * factor)));
         const fy = Math.min(1, Math.max(0, (rect.bottom - y) / Math.max(1, rect.height)));
@@ -1072,7 +1660,6 @@
         uState.view.minPriceIdx = ps;
         uState.view.maxPriceIdx = pe;
       } else {
-        // Plot area wheel -> X-axis time zoom
         const span = uState.view.endDateIdx - uState.view.startDateIdx;
         const newSpan = Math.min(h.dates.length - 1, Math.max(30, Math.round(span * factor)));
         const fx = Math.min(1, Math.max(0, (x - rect.left) / Math.max(1, rect.width)));
@@ -1111,10 +1698,9 @@
         throw new Error('data/urpd_daily.json 为空或格式异常');
       }
       uState.daily = payload;
-      populateDateSelect();
-      updateDailyKPIs();
-      renderDistChart();
       stitchDailyIntoHistory();
+      buildUnifiedIndices();
+      renderDistChart();
       if (uState.history) drawHeatmap();
       updateStatusPill();
     } catch (err) {
@@ -1145,7 +1731,9 @@
       }
       uState.history = payload;
       stitchDailyIntoHistory();
+      buildUnifiedIndices();
       updateHistorySummary();
+      renderDistChart();
       hmOverlay?.classList.add('hidden');
       applyHeatmapPreset(uState.hmRange);
       updateStatusPill();
