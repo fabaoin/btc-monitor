@@ -642,6 +642,87 @@
   color: var(--text-secondary);
 }
 
+/* Price-Band Aggregated Distribution & Delta View (Chart G2) */
+.urpd-band-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.urpd-band-stat {
+  background: #070b14;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 7px 10px;
+  min-width: 0;
+}
+
+.urpd-band-stat-k {
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-bottom: 2px;
+}
+
+.urpd-band-stat-v {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.urpd-band-stat-v.pos {
+  color: var(--green);
+}
+
+.urpd-band-stat-v.neg {
+  color: var(--red);
+}
+
+.urpd-band-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.urpd-band-pane {
+  background: #070b14;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  min-width: 0;
+}
+
+.urpd-band-pane-title {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  margin-bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.urpd-band-chart-wrap {
+  position: relative;
+  width: 100%;
+  height: 360px;
+}
+
+.urpd-band-chart-wrap.tall {
+  height: 460px;
+}
+
+#urpdBandSupplyChart,
+#urpdBandDeltaChart {
+  width: 100%;
+  height: 100%;
+}
+
 @media (max-width: 1100px) {
   .urpd-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -651,9 +732,24 @@
   }
 }
 
+@media (max-width: 960px) {
+  .urpd-band-grid {
+    grid-template-columns: 1fr;
+  }
+  .urpd-band-summary {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 780px) {
   .urpd-dist-wrap {
     height: 300px;
+  }
+  .urpd-band-chart-wrap {
+    height: 310px;
+  }
+  .urpd-band-chart-wrap.tall {
+    height: 400px;
   }
   .urpd-hm-wrap {
     height: 340px;
