@@ -1,0 +1,47 @@
+name: Update BTC URPD Daily Snapshot
+
+on:
+  schedule:
+    # Run daily at 06:30 UTC (14:30 Beijing Time)
+    - cron: '30 6 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: btc-monitor-urpd-daily-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-urpd-daily:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Fetch daily NewHedge URPD snapshot
+        run: python -u scripts/fetch_urpd.py
+
+      - name: Commit and push updated urpd_daily.json
+        run: |
+          if [ -n "$(git status --porcelain data/urpd_daily.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/urpd_daily.json
+            git commit -m "chore(urpd): append daily URPD snapshot ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to data/urpd_daily.json"
+          fi
