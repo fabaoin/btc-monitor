@@ -308,6 +308,33 @@
             </div>
           </div>
 
+          <!-- Synchronized Timeline Slider & Playback for Chart G2 -->
+          <div class="urpd-timeline-bar" id="urpdBandTimelineBar">
+            <div class="urpd-timeline-top">
+              <div class="seg" id="urpdBandSliderPresetSeg">
+                <button type="button" data-val="YTD" class="active">今年以来</button>
+                <button type="button" data-val="1Y">近 1 年</button>
+                <button type="button" data-val="2Y">近 2 年</button>
+                <button type="button" data-val="ALL">全部历史</button>
+              </div>
+              <div class="urpd-timeline-controls">
+                <button type="button" class="urpd-btn" id="urpdBandStepPrevBtn" title="前一天">◀ 前一日</button>
+                <button type="button" class="urpd-btn" id="urpdBandPlayBtn" title="自动按天播放筹码区间演变">▶ 播放演变</button>
+                <button type="button" class="urpd-btn" id="urpdBandStepNextBtn" title="后一天">后一日 ▶</button>
+                <button type="button" class="urpd-btn" id="urpdBandLatestBtn" title="跳回最新日期">跳回最新</button>
+              </div>
+            </div>
+            <div class="urpd-slider-row">
+              <span class="urpd-slider-edge num" id="urpdBandSliderStartLbl">--</span>
+              <input type="range" class="urpd-slider" id="urpdBandDateSlider" min="0" max="0" value="0" aria-label="图表 G2 URPD 日期时间轴滑块" />
+              <span class="urpd-slider-edge num" id="urpdBandSliderEndLbl">--</span>
+            </div>
+            <div class="urpd-slider-status num">
+              <span id="urpdBandSliderCurrentInfo">当前截面: --</span>
+              <span id="urpdBandSliderSourceWrap"><span class="urpd-source-tag daily">每日全量快照</span></span>
+            </div>
+          </div>
+
           <div class="urpd-band-summary num" id="urpdBandSummary">
             <div class="urpd-band-stat">
               <div class="urpd-band-stat-k">对比时间窗口</div>
@@ -345,7 +372,7 @@
           </div>
 
           <div class="urpd-footnote num">
-            <span>统计口径: 仅对各区间内非 <code>null</code> 成本桶求和；若某区间无有效桶则记为 <code>null</code>（不补零）。联动上方时间轴实时刷新。</span>
+            <span>统计口径: 仅对各区间内非 <code>null</code> 成本桶求和；若某区间无有效桶则记为 <code>null</code>（不补零）。图表 G2 与图表 G 时间轴双向同步，拖动任一滑块实时刷新。</span>
             <span>左图色标: <span style="color:#94a3b8;">■ 起始日</span> · <span style="color:#10b981;">■ 盈利区间</span> · <span style="color:#f59e0b;">■ 现价所在区间</span> · <span style="color:#ef4444;">■ 套牢区间</span></span>
           </div>
         </div>
@@ -415,6 +442,7 @@
   const distChartEl = document.getElementById('urpdDistChart');
   const dateSelect = document.getElementById('urpdDateSelect');
   const dateSlider = document.getElementById('urpdDateSlider');
+  const bandDateSlider = document.getElementById('urpdBandDateSlider');
   const baselineSelect = document.getElementById('urpdBaselineSelect');
   const bandBaseSelect = document.getElementById('urpdBandBaseSelect');
   const bandSupplyChartEl = document.getElementById('urpdBandSupplyChart');
@@ -422,6 +450,7 @@
   const bandSupplyWrap = document.getElementById('urpdBandSupplyWrap');
   const bandDeltaWrap = document.getElementById('urpdBandDeltaWrap');
   const playBtn = document.getElementById('urpdPlayBtn');
+  const bandPlayBtn = document.getElementById('urpdBandPlayBtn');
   const lockYBtn = document.getElementById('urpdLockYBtn');
   const hmOverlay = document.getElementById('urpdHmOverlay');
   const hmWrap = document.getElementById('urpdHeatmapWrap');
@@ -529,16 +558,30 @@
       sel.value = uState.baselineDate;
     }
 
-    if (dateSlider) {
-      dateSlider.min = '0';
-      dateSlider.max = String(Math.max(0, dates.length - 1));
-      const idx = dates.indexOf(uState.selectedDate);
-      dateSlider.value = String(idx >= 0 ? idx : dates.length - 1);
-      dateSlider.disabled = dates.length <= 1;
+    const idx = dates.indexOf(uState.selectedDate);
+    const sliderVal = String(idx >= 0 ? idx : dates.length - 1);
+    const maxVal = String(Math.max(0, dates.length - 1));
+    for (const sl of [dateSlider, bandDateSlider]) {
+      if (!sl) continue;
+      sl.min = '0';
+      sl.max = maxVal;
+      sl.value = sliderVal;
+      sl.disabled = dates.length <= 1;
     }
 
-    document.getElementById('urpdSliderStartLbl').textContent = dates[0];
-    document.getElementById('urpdSliderEndLbl').textContent = dates[dates.length - 1];
+    for (const id of ['urpdSliderStartLbl', 'urpdBandSliderStartLbl']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = dates[0];
+    }
+    for (const id of ['urpdSliderEndLbl', 'urpdBandSliderEndLbl']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = dates[dates.length - 1];
+    }
+    for (const segId of ['urpdSliderPresetSeg', 'urpdBandSliderPresetSeg']) {
+      document.querySelectorAll(`#${segId} button[data-val]`).forEach((b) => {
+        b.classList.toggle('active', b.dataset.val === uState.sliderPreset);
+      });
+    }
   }
 
   // Returns unified snapshot object for dateStr; strictly preserves null in history matrix
@@ -742,23 +785,27 @@
     if (!cross) return;
     const idx = uState.sliderDates.indexOf(cross.date);
     const total = uState.sliderDates.length;
-    const infoEl = document.getElementById('urpdSliderCurrentInfo');
-    const srcWrap = document.getElementById('urpdSliderSourceWrap');
-    if (infoEl) {
-      infoEl.textContent = `当前截面: ${cross.date}（第 ${idx + 1}/${total} 日 · 参考价 ${cross.close !== null ? fmtUSD(cross.close, 0) : '--'}）`;
+    const infoText = `当前截面: ${cross.date}（第 ${idx + 1}/${total} 日 · 参考价 ${cross.close !== null ? fmtUSD(cross.close, 0) : '--'}）`;
+    const srcHtml = cross.sourceType === 'daily'
+      ? '<span class="urpd-source-tag daily">NewHedge 每日全量快照 (1,035 档)</span>'
+      : '<span class="urpd-source-tag history">CheckOnChain 历史切片 (&ge;5,000 BTC 档位 · 未达阈值记 null)</span>';
+
+    for (const id of ['urpdSliderCurrentInfo', 'urpdBandSliderCurrentInfo']) {
+      const el = document.getElementById(id);
+      if (el) el.textContent = infoText;
     }
-    if (srcWrap) {
-      if (cross.sourceType === 'daily') {
-        srcWrap.innerHTML = `<span class="urpd-source-tag daily">NewHedge 每日全量快照 (1,035 档)</span>`;
-      } else {
-        srcWrap.innerHTML = `<span class="urpd-source-tag history">CheckOnChain 历史切片 (&ge;5,000 BTC 档位 · 未达阈值记 null)</span>`;
-      }
+    for (const id of ['urpdSliderSourceWrap', 'urpdBandSliderSourceWrap']) {
+      const el = document.getElementById(id);
+      if (el) el.innerHTML = srcHtml;
     }
     if (dateSelect && dateSelect.value !== cross.date) {
       dateSelect.value = cross.date;
     }
-    if (dateSlider && idx >= 0 && Number(dateSlider.value) !== idx) {
-      dateSlider.value = String(idx);
+    if (idx >= 0) {
+      const valStr = String(idx);
+      for (const sl of [dateSlider, bandDateSlider]) {
+        if (sl && sl.value !== valStr) sl.value = valStr;
+      }
     }
   }
 
@@ -1797,9 +1844,10 @@
       clearInterval(uState.playTimer);
       uState.playTimer = null;
     }
-    if (playBtn) {
-      playBtn.textContent = '▶ 播放演变';
-      playBtn.classList.remove('playing');
+    for (const btn of [playBtn, bandPlayBtn]) {
+      if (!btn) continue;
+      btn.textContent = '▶ 播放演变';
+      btn.classList.remove('playing');
     }
   }
 
@@ -1816,9 +1864,10 @@
       uState.userTouchedDate = true;
       renderDistChart();
     }
-    if (playBtn) {
-      playBtn.textContent = '⏸ 暂停';
-      playBtn.classList.add('playing');
+    for (const btn of [playBtn, bandPlayBtn]) {
+      if (!btn) continue;
+      btn.textContent = '⏸ 暂停';
+      btn.classList.add('playing');
     }
     uState.playTimer = setInterval(() => {
       const curIdx = uState.sliderDates.indexOf(uState.selectedDate);
@@ -1840,10 +1889,14 @@
       renderDistChart();
     });
 
-    dateSlider?.addEventListener('input', (e) => {
+    const onSliderInput = (e) => {
       stopPlayback();
       const idx = Number(e.target.value);
       if (!Number.isFinite(idx) || !uState.sliderDates[idx]) return;
+      const valStr = String(idx);
+      for (const sl of [dateSlider, bandDateSlider]) {
+        if (sl && sl !== e.target && sl.value !== valStr) sl.value = valStr;
+      }
       uState.userTouchedDate = true;
       uState.selectedDate = uState.sliderDates[idx];
       if (!uState.sliderRafPending) {
@@ -1853,20 +1906,22 @@
           renderDistChart();
         });
       }
-    });
+    };
+    dateSlider?.addEventListener('input', onSliderInput);
+    bandDateSlider?.addEventListener('input', onSliderInput);
 
-    document.getElementById('urpdSliderPresetSeg')?.addEventListener('click', (e) => {
+    const onPresetClick = (e) => {
       const btn = e.target.closest('button[data-val]');
       if (!btn) return;
       stopPlayback();
-      document.querySelectorAll('#urpdSliderPresetSeg button').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
       uState.userTouchedBaseline = false;
       applySliderPreset(btn.dataset.val, { preserveSelected: true });
       renderDistChart();
-    });
+    };
+    document.getElementById('urpdSliderPresetSeg')?.addEventListener('click', onPresetClick);
+    document.getElementById('urpdBandSliderPresetSeg')?.addEventListener('click', onPresetClick);
 
-    document.getElementById('urpdStepPrevBtn')?.addEventListener('click', () => {
+    const onStepPrev = () => {
       stopPlayback();
       const idx = uState.sliderDates.indexOf(uState.selectedDate);
       if (idx > 0) {
@@ -1874,9 +1929,11 @@
         uState.selectedDate = uState.sliderDates[idx - 1];
         renderDistChart();
       }
-    });
+    };
+    document.getElementById('urpdStepPrevBtn')?.addEventListener('click', onStepPrev);
+    document.getElementById('urpdBandStepPrevBtn')?.addEventListener('click', onStepPrev);
 
-    document.getElementById('urpdStepNextBtn')?.addEventListener('click', () => {
+    const onStepNext = () => {
       stopPlayback();
       const idx = uState.sliderDates.indexOf(uState.selectedDate);
       if (idx >= 0 && idx < uState.sliderDates.length - 1) {
@@ -1884,17 +1941,22 @@
         uState.selectedDate = uState.sliderDates[idx + 1];
         renderDistChart();
       }
-    });
+    };
+    document.getElementById('urpdStepNextBtn')?.addEventListener('click', onStepNext);
+    document.getElementById('urpdBandStepNextBtn')?.addEventListener('click', onStepNext);
 
-    document.getElementById('urpdLatestBtn')?.addEventListener('click', () => {
+    const onJumpLatest = () => {
       stopPlayback();
       if (!uState.sliderDates.length) return;
       uState.userTouchedDate = false;
       uState.selectedDate = uState.sliderDates[uState.sliderDates.length - 1];
       renderDistChart();
-    });
+    };
+    document.getElementById('urpdLatestBtn')?.addEventListener('click', onJumpLatest);
+    document.getElementById('urpdBandLatestBtn')?.addEventListener('click', onJumpLatest);
 
-    playBtn?.addEventListener('click', () => startPlayback());
+    playBtn?.addEventListener('click', startPlayback);
+    bandPlayBtn?.addEventListener('click', startPlayback);
 
     lockYBtn?.addEventListener('click', () => {
       uState.lockYAxis = !uState.lockYAxis;
