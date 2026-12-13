@@ -35,7 +35,6 @@ OUTPUT_PATH = DATA_DIR / "daily_brief.json"
 DEFAULT_MODEL_CANDIDATES = (
     "gemini-3.8-flash",
     "gemini-4-hydrogen",
-    "gemini-2.5-flash",
 )
 GEMINI_ENDPOINT_TEMPLATE = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
@@ -441,13 +440,22 @@ def call_gemini_brief(api_key: str, metrics: dict[str, Any]) -> tuple[str | None
         + json.dumps(metrics, ensure_ascii=False, indent=2)
     )
 
-    payload = {
+    base_gen_config = {
+        "temperature": 0.2,
+        "maxOutputTokens": 4096,
+    }
+    payload_with_thinking = {
         "systemInstruction": {"parts": [{"text": system_instruction}]},
         "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
         "generationConfig": {
-            "temperature": 0.2,
-            "maxOutputTokens": 450,
+            **base_gen_config,
+            "thinkingConfig": {"thinkingLevel": "LOW"},
         },
+    }
+    payload_no_thinking_cfg = {
+        "systemInstruction": {"parts": [{"text": system_instruction}]},
+        "contents": [{"role": "user", "parts": [{"text": user_prompt}]}],
+        "generationConfig": base_gen_config,
     }
 
     errors: list[str] = []
@@ -459,7 +467,9 @@ def call_gemini_brief(api_key: str, metrics: dict[str, Any]) -> tuple[str | None
     for model in candidates:
         url = GEMINI_ENDPOINT_TEMPLATE.format(model=model)
         try:
-            resp = requests.post(url, headers=headers, json=payload, timeout=25.0)
+            resp = requests.post(url, headers=headers, json=payload_with_thinking, timeout=25.0)
+            if resp.status_code == 400:
+                resp = requests.post(url, headers=headers, json=payload_no_thinking_cfg, timeout=25.0)
             if resp.status_code != 200:
                 body_preview = resp.text[:160].replace("\n", " ")
                 errors.append(f"{model}: HTTP {resp.status_code} ({body_preview})")
@@ -467,12 +477,13 @@ def call_gemini_brief(api_key: str, metrics: dict[str, Any]) -> tuple[str | None
 
             data = resp.json()
             cands = data.get("candidates") or []
+            finish_reason = cands[0].get("finishReason") if cands else None
             parts = ((cands[0].get("content") or {}).get("parts") or []) if cands else []
-            text = "".join(str(p.get("text") or "") for p in parts).strip()
+            text = "".join(str(p.get("text") or "") for p in parts if not p.get("thought")).strip()
             text = " ".join(text.splitlines()).strip()
 
-            if len(text) < 60 or len(text) > 420:
-                errors.append(f"{model}: unexpected response length={len(text)}")
+            if len(text) < 60 or len(text) > 450:
+                errors.append(f"{model}: unexpected response length={len(text)} finishReason={finish_reason}")
                 continue
             if "普通" not in text and "URPD" not in text.upper():
                 text = text.rstrip("。") + "（注：基于普通 URPD 非实体调整口径，仅作数据观察）。"
