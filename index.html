@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <link rel="stylesheet" href="./assets/urpd_module.css" />
+  <link rel="stylesheet" href="./assets/daily_brief.css" />
   <style>
     :root {
       --bg-base: #090d16;
@@ -415,6 +416,15 @@
       position: relative;
       height: 310px;
       width: 100%;
+    }
+
+    .chart-wrap-cvd {
+      height: 350px;
+    }
+
+    #chartCvd {
+      width: 100%;
+      height: 100%;
     }
 
     .chart-empty {
@@ -1286,6 +1296,9 @@
       </article>
     </section>
 
+    <!-- Daily AI Market Brief -->
+    <section class="brief-section" id="dailyBriefSection" aria-label="每日 AI 盘面提示"></section>
+
     <!-- 4 Core Charts -->
     <section class="charts-grid">
       <!-- Chart A: BTC Price -->
@@ -1349,7 +1362,7 @@
         <div class="panel-header">
           <div class="panel-title-group">
             <h2>图表 C · 现货 CVD 与主动买卖量</h2>
-            <div class="panel-subtitle">严格区分 K线历史估算 与 aggTrades 逐笔真实口径</div>
+            <div class="panel-subtitle" id="cvdSubtitle">严格区分 K线历史估算 与 aggTrades 逐笔真实口径</div>
           </div>
           <div class="controls">
             <div class="seg" id="cvdGranularity">
@@ -1361,6 +1374,7 @@
               <button type="button" data-val="30">30天</button>
               <button type="button" data-val="90">90天</button>
               <button type="button" data-val="180">180天</button>
+              <button type="button" data-val="365">1年</button>
               <button type="button" data-val="all">全部</button>
             </div>
           </div>
@@ -1373,8 +1387,8 @@
           <span class="num" id="cvdRegimeInfo">逐笔起始: --</span>
         </div>
         <div class="inline-note" id="cvdNote"></div>
-        <div class="chart-wrap">
-          <canvas id="chartCvd"></canvas>
+        <div class="chart-wrap chart-wrap-cvd">
+          <div id="chartCvd"></div>
           <div class="chart-empty" id="emptyCvd">暂无 CVD 数据</div>
         </div>
       </article>
@@ -2128,7 +2142,11 @@
       // ---------- Chart Renderers ----------
       function destroyChart(key) {
         if (state.charts[key]) {
-          state.charts[key].destroy();
+          if (typeof state.charts[key].dispose === 'function') {
+            state.charts[key].dispose();
+          } else if (typeof state.charts[key].destroy === 'function') {
+            state.charts[key].destroy();
+          }
           state.charts[key] = null;
         }
       }
@@ -2362,7 +2380,7 @@
 
       function renderCvdChart(data) {
         destroyChart('cvd');
-        if (typeof window.Chart !== 'function') return;
+        if (typeof window.echarts === 'undefined') return;
 
         const cvd = data?.cvd || {};
         const cvdState = cvd.state || {};
@@ -2373,14 +2391,71 @@
         document.getElementById('cvdRegimeInfo').textContent =
           `逐笔起始: ${aggStartUtc} (${fmtUtcToBjt(aggStartUtc)}) · 最新ID: ${cvdState.last_agg_trade_id ?? '--'} · 历史估算: ${cvdMeta.historical_coverage_dates ? cvdMeta.historical_coverage_dates.join(' ~ ') : '--'}`;
 
-        const noteEl = document.getElementById('cvdNote');
-        if (isHourly && ['30', '90', '180', 'all'].includes(state.ui.cvdRange)) {
-          noteEl.textContent = '提示：CVD 小时线仅保留最近 7 天，当前已展示全部可用小时线。';
-        } else {
-          noteEl.textContent = '';
+        const rawHourly = Array.isArray(cvd.hourly) ? cvd.hourly : [];
+        const rawDaily = Array.isArray(cvd.daily) ? cvd.daily : [];
+
+        // Inspect actual hourly time coverage to disable exceeding range buttons
+        let hourlySpanDays = 0;
+        let hourlyStartDate = '--';
+        let hourlyEndDate = '--';
+        if (rawHourly.length > 0) {
+          const firstRec = rawHourly[0];
+          const lastRec = rawHourly[rawHourly.length - 1];
+          const firstMs = firstRec.timestamp_ms || Date.parse(firstRec.timestamp || firstRec.date);
+          const lastMs = lastRec.timestamp_ms || Date.parse(lastRec.timestamp || lastRec.date);
+          if (Number.isFinite(firstMs) && Number.isFinite(lastMs) && lastMs >= firstMs) {
+            hourlySpanDays = (lastMs - firstMs) / 86_400_000;
+          }
+          hourlyStartDate = firstRec.date || (firstRec.timestamp ? firstRec.timestamp.slice(0, 10) : '--');
+          hourlyEndDate = lastRec.date || (lastRec.timestamp ? lastRec.timestamp.slice(0, 10) : '--');
         }
 
-        const raw = cvd[isHourly ? 'hourly' : 'daily'] || [];
+        const rangeBtns = document.querySelectorAll('#cvdRange button[data-val]');
+        if (isHourly) {
+          const maxAvailDays = Math.max(1, Math.ceil(hourlySpanDays));
+          rangeBtns.forEach((btn) => {
+            const val = btn.dataset.val;
+            if (val !== 'all' && Number(val) > maxAvailDays) {
+              btn.disabled = true;
+              btn.title = `小时线实际仅覆盖约 ${hourlySpanDays.toFixed(1)} 天，已禁用该窗口`;
+            } else {
+              btn.disabled = false;
+              btn.removeAttribute('title');
+            }
+          });
+          const activeBtn = document.querySelector('#cvdRange button.active');
+          if (activeBtn && activeBtn.disabled) {
+            state.ui.cvdRange = 'all';
+            rangeBtns.forEach((b) => b.classList.toggle('active', b.dataset.val === 'all'));
+          }
+        } else {
+          rangeBtns.forEach((btn) => {
+            btn.disabled = false;
+            btn.removeAttribute('title');
+          });
+        }
+
+        const subtitleEl = document.getElementById('cvdSubtitle');
+        if (subtitleEl) {
+          if (isHourly) {
+            subtitleEl.textContent = rawHourly.length > 0
+              ? `严格区分 K线历史估算 与 aggTrades 逐笔真实口径 · 小时线实际覆盖 ${hourlyStartDate} ~ ${hourlyEndDate}（约 ${hourlySpanDays.toFixed(1)} 天 / ${rawHourly.length} 小时），超范围窗口已置灰`
+              : '严格区分 K线历史估算 与 aggTrades 逐笔真实口径 · 暂无可用小时线数据';
+          } else {
+            const dStart = rawDaily.length ? (rawDaily[0].date || '--') : '--';
+            const dEnd = rawDaily.length ? (rawDaily[rawDaily.length - 1].date || '--') : '--';
+            subtitleEl.textContent =
+              `严格区分 K线历史估算 与 aggTrades 逐笔真实口径 · 日线覆盖 ${dStart} ~ ${dEnd}（${rawDaily.length} 天）`;
+          }
+        }
+
+        const noteEl = document.getElementById('cvdNote');
+        if (noteEl) {
+          noteEl.textContent =
+            '交互提示：支持鼠标滚轮缩放、拖拽平移及底部滑块放大局部区间；切换日线/小时线或时间范围时自动重置窗口。';
+        }
+
+        const raw = isHourly ? rawHourly : rawDaily;
         const rows = sliceByRange(raw, state.ui.cvdRange, isHourly);
         if (rows.length === 0) {
           setEmpty('emptyCvd', true, `暂无${isHourly ? '小时线' : '日线'} CVD 数据`);
@@ -2411,135 +2486,200 @@
         const aggPointCount = aggCum.filter((v) => v !== null).length;
         const liveKlineCount = liveKlineCum.filter((v) => v !== null).length;
 
-        const axes = {
-          x: baseAxisOptions().x,
-          yCvd: {
-            position: 'left',
-            ticks: {
-              color: '#cbd5e1',
-              font: { size: 11 },
-              callback: (v) => Number(v).toLocaleString('en-US') + ' BTC',
-            },
-            grid: { color: 'rgba(31, 41, 55, 0.5)' },
-          },
-          yVol: {
-            position: 'right',
-            ticks: {
-              color: '#64748b',
-              font: { size: 10.5 },
-              callback: (v) => (v > 0 ? '+' : '') + Number(v).toLocaleString('en-US'),
-            },
-            grid: { drawOnChartArea: false },
-          },
+        const containerEl = document.getElementById('chartCvd');
+        const chart = window.echarts.init(containerEl, null, { renderer: 'canvas' });
+        state.charts.cvd = chart;
+
+        const transitionLabel = isHourly
+          ? `逐笔起始 ${aggStartUtc.slice(11, 16)}Z`
+          : `衔接日 ${rows[transitionIdx]?.date || ''}`;
+
+        const aggSeries = {
+          name: '累计 CVD [aggTrades 逐笔/混合]',
+          type: 'line',
+          yAxisIndex: 0,
+          data: aggCum,
+          smooth: 0.15,
+          showSymbol: aggPointCount <= 4,
+          symbolSize: aggPointCount <= 4 ? 7 : 5,
+          connectNulls: false,
+          lineStyle: { color: '#c084fc', width: 2.5 },
+          itemStyle: { color: '#c084fc' },
+          z: 5,
         };
 
-        const datasets = [
+        if (transitionIdx >= 0) {
+          aggSeries.markLine = {
+            symbol: ['none', 'none'],
+            silent: true,
+            lineStyle: { color: '#f59e0b', width: 1.5, type: 'dashed' },
+            label: {
+              show: true,
+              position: 'insideEndTop',
+              rotate: 0,
+              align: 'right',
+              distance: [4, 4],
+              formatter: transitionLabel,
+              color: '#fbbf24',
+              backgroundColor: 'rgba(15, 23, 42, 0.9)',
+              borderColor: 'rgba(245, 158, 11, 0.45)',
+              borderWidth: 1,
+              borderRadius: 4,
+              padding: [3, 6],
+              fontSize: 10.5,
+            },
+            data: [{ xAxis: transitionIdx }],
+          };
+          aggSeries.markArea = {
+            silent: true,
+            itemStyle: { color: 'rgba(192, 132, 252, 0.08)' },
+            data: [[{ xAxis: transitionIdx }, { xAxis: Math.max(transitionIdx, labels.length - 1) }]],
+          };
+        }
+
+        const series = [
           {
+            name: '累计 CVD [K线历史估算]',
             type: 'line',
-            label: '累计 CVD [K线历史估算]',
+            yAxisIndex: 0,
             data: klineCum,
-            yAxisID: 'yCvd',
-            borderColor: '#60a5fa',
-            borderDash: [6, 4],
-            borderWidth: 2,
-            pointRadius: 0,
-            pointHoverRadius: 4,
-            tension: 0.15,
-            spanGaps: false,
-            order: 1,
+            smooth: 0.15,
+            showSymbol: false,
+            symbolSize: 4,
+            connectNulls: false,
+            lineStyle: { color: '#60a5fa', width: 2, type: 'dashed' },
+            itemStyle: { color: '#60a5fa' },
+            z: 4,
           },
-          {
-            type: 'line',
-            label: '累计 CVD [aggTrades 逐笔/混合]',
-            data: aggCum,
-            yAxisID: 'yCvd',
-            borderColor: '#c084fc',
-            backgroundColor: '#c084fc',
-            borderWidth: 2.6,
-            pointRadius: aggPointCount <= 4 ? 5 : 2.5,
-            pointHoverRadius: 6,
-            tension: 0.15,
-            spanGaps: false,
-            order: 0,
-          },
+          aggSeries,
         ];
 
         if (liveKlineCount > 0) {
-          datasets.push({
+          series.push({
+            name: '累计 CVD [实时 K线补齐]',
             type: 'line',
-            label: '累计 CVD [实时 K线补齐]',
+            yAxisIndex: 0,
             data: liveKlineCum,
-            yAxisID: 'yCvd',
-            borderColor: '#38bdf8',
-            backgroundColor: '#38bdf8',
-            borderDash: [4, 3],
-            borderWidth: 2.2,
-            pointRadius: liveKlineCount <= 4 ? 4.5 : 2,
-            pointHoverRadius: 5,
-            tension: 0.15,
-            spanGaps: false,
-            order: 0,
+            smooth: 0.15,
+            showSymbol: liveKlineCount <= 4,
+            symbolSize: liveKlineCount <= 4 ? 6 : 4,
+            connectNulls: false,
+            lineStyle: { color: '#38bdf8', width: 2.2, type: 'dashed' },
+            itemStyle: { color: '#38bdf8' },
+            z: 5,
           });
         }
 
-        datasets.push(
+        series.push(
           {
+            name: '主动买入量 (BTC)',
             type: 'bar',
-            label: '主动买入量 (BTC)',
+            yAxisIndex: 1,
+            stack: 'cvdVol',
             data: buyVols,
-            yAxisID: 'yVol',
-            backgroundColor: 'rgba(16, 185, 129, 0.42)',
-            order: 3,
+            barMaxWidth: 14,
+            itemStyle: { color: 'rgba(16, 185, 129, 0.48)', borderRadius: [2, 2, 0, 0] },
+            z: 2,
           },
           {
+            name: '主动卖出量 (-BTC)',
             type: 'bar',
-            label: '主动卖出量 (-BTC)',
+            yAxisIndex: 1,
+            stack: 'cvdVol',
             data: sellVolsNeg,
-            yAxisID: 'yVol',
-            backgroundColor: 'rgba(239, 68, 68, 0.42)',
-            order: 3,
+            barMaxWidth: 14,
+            itemStyle: { color: 'rgba(239, 68, 68, 0.48)', borderRadius: [0, 0, 2, 2] },
+            z: 2,
           }
         );
 
-        const ctx = document.getElementById('chartCvd').getContext('2d');
-        state.charts.cvd = new Chart(ctx, {
-          data: { labels, datasets },
-          options: {
-            responsive: true,
-            maintainAspectRatio: false,
-            interaction: { mode: 'index', intersect: false },
-            plugins: {
-              legend: {
-                labels: { color: '#cbd5e1', boxWidth: 12, font: { size: 11 } },
-              },
-              cvdTransition: {
-                transitionIndex: transitionIdx,
-                label: isHourly
-                  ? `逐笔起始 ${aggStartUtc.slice(11, 16)}Z`
-                  : `衔接日 ${rows[transitionIdx]?.date || ''}`,
-              },
-              tooltip: {
-                backgroundColor: '#0f172a',
-                borderColor: '#334155',
-                borderWidth: 1,
-                callbacks: {
-                  afterBody(items) {
-                    const r = rows[items[0]?.dataIndex];
-                    if (!r) return [];
-                    return [
-                      `数据口径: ${cvdSourceLabel(r.source)}`,
-                      `累计 CVD: ${fmtBtc(r.cumulative_cvd_btc, 2, true)}`,
-                      `净主动成交: ${fmtBtc(r.net_volume_btc, 2, true)}`,
-                      `主动买: ${fmtBtc(r.buy_volume_btc, 2, false)} | 主动卖: ${fmtBtc(r.sell_volume_btc, 2, false)}`,
-                    ];
-                  },
-                },
-              },
-            },
-            scales: axes,
+        chart.setOption({
+          animation: false,
+          backgroundColor: 'transparent',
+          grid: { left: 74, right: 66, top: 44, bottom: 56 },
+          legend: {
+            type: 'scroll',
+            top: 0,
+            pageIconColor: '#38bdf8',
+            pageIconInactiveColor: '#475569',
+            pageTextStyle: { color: '#94a3b8', fontSize: 10 },
+            textStyle: { color: '#cbd5e1', fontSize: 11 },
+            itemWidth: 14,
+            itemHeight: 8,
           },
-          plugins: [cvdTransitionPlugin],
-        });
+          tooltip: {
+            trigger: 'axis',
+            axisPointer: { type: 'cross', lineStyle: { color: '#475569' } },
+            backgroundColor: '#0f172a',
+            borderColor: '#334155',
+            borderWidth: 1,
+            textStyle: { color: '#f1f5f9', fontSize: 12 },
+            formatter: (items) => {
+              const first = items && items[0];
+              const idx = first ? first.dataIndex : -1;
+              const r = rows[idx];
+              if (!r) return '';
+              const title = isHourly && r.timestamp
+                ? `${r.timestamp.slice(0, 16).replace('T', ' ')}Z (${fmtUtcToBjt(r.timestamp)})`
+                : (r.date || labels[idx] || '--');
+              return [
+                `<div style="font-weight:700;margin-bottom:4px;">${title}</div>`,
+                `<div>数据口径: <b>${cvdSourceLabel(r.source)}</b></div>`,
+                `<div>累计 CVD: <b>${fmtBtc(r.cumulative_cvd_btc, 2, true)}</b></div>`,
+                `<div>净主动成交: <b>${fmtBtc(r.net_volume_btc, 2, true)}</b></div>`,
+                `<div>主动买: <span style="color:#10b981;">${fmtBtc(r.buy_volume_btc, 2, false)}</span> | 主动卖: <span style="color:#ef4444;">${fmtBtc(r.sell_volume_btc, 2, false)}</span></div>`,
+              ].join('');
+            },
+          },
+          dataZoom: [
+            { type: 'inside', xAxisIndex: 0, filterMode: 'none', start: 0, end: 100 },
+            {
+              type: 'slider',
+              xAxisIndex: 0,
+              filterMode: 'none',
+              start: 0,
+              end: 100,
+              height: 20,
+              bottom: 6,
+              borderColor: '#1f2937',
+              backgroundColor: '#090d16',
+              fillerColor: 'rgba(56, 189, 248, 0.16)',
+              handleStyle: { color: '#38bdf8' },
+              textStyle: { color: '#94a3b8', fontSize: 10 },
+            },
+          ],
+          xAxis: {
+            type: 'category',
+            data: labels,
+            axisLine: { lineStyle: { color: '#334155' } },
+            axisTick: { show: false },
+            axisLabel: { color: '#94a3b8', fontSize: 11 },
+          },
+          yAxis: [
+            {
+              type: 'value',
+              position: 'left',
+              scale: true,
+              axisLabel: {
+                color: '#cbd5e1',
+                fontSize: 11,
+                formatter: (v) => Number(v).toLocaleString('en-US') + ' BTC',
+              },
+              splitLine: { lineStyle: { color: 'rgba(31, 41, 55, 0.5)' } },
+            },
+            {
+              type: 'value',
+              position: 'right',
+              axisLabel: {
+                color: '#64748b',
+                fontSize: 10.5,
+                formatter: (v) => (v > 0 ? '+' : '') + Number(v).toLocaleString('en-US'),
+              },
+              splitLine: { show: false },
+            },
+          ],
+          series,
+        }, { notMerge: true });
       }
 
       function renderEtfChart(data) {
@@ -3468,6 +3608,12 @@
       });
 
       document.getElementById('refreshBtn').addEventListener('click', () => loadData(true));
+
+      window.addEventListener('resize', () => {
+        if (state.charts.cvd && typeof state.charts.cvd.resize === 'function') {
+          state.charts.cvd.resize();
+        }
+      });
 
       // 1-second countdown + 5-minute auto-refresh
       setInterval(() => {
@@ -5901,5 +6047,6 @@
     })();
   </script>
   <script src="./assets/urpd_module.js" defer></script>
+  <script src="./assets/daily_brief.js" defer></script>
 </body>
 </html>
