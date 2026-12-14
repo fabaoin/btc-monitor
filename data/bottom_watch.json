@@ -1,21 +1,22 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-14T09:10:23Z",
+  "generated_at_utc": "2026-12-14T10:22:01Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
+  "mvrv_z_score": -0.12,
   "resonance": {
     "green_count": 2,
     "yellow_count": 0,
     "total": 3,
-    "stage_label": "2/3 准备分批建仓"
+    "stage_label": "2/3 准备分批"
   },
   "signals": {
     "mvrv_zscore": {
       "light": "green",
       "label": "已触发 (深度低估区 < 0)",
       "effective_value": -0.12,
-      "effective_source": "reference_default",
+      "effective_source": "config_file",
       "effective_date": "2026-12-14",
       "default_reference_value": -0.12,
       "thresholds": {
@@ -55,16 +56,16 @@
         "week_start": "2026-12-14",
         "open": 47601.21,
         "high": 48031.87,
-        "low": 46804.92,
-        "close": 46917.79,
-        "volume_btc": 7173.01,
+        "low": 46755.0,
+        "close": 46833.26,
+        "volume_btc": 8014.85,
         "ma20_volume_btc": 138635.33,
-        "vol_ratio_ma20": 0.052,
+        "vol_ratio_ma20": 0.058,
         "is_closed": false,
         "is_bearish": true,
-        "lower_wick_ratio": 0.092,
+        "lower_wick_ratio": 0.0613,
         "is_long_lower_wick": false,
-        "body_pct": -1.44
+        "body_pct": -1.61
       },
       "recent_weeks": [
         {
@@ -191,13 +192,13 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 46917.79,
+      "spot_close_usd": 46833.26,
       "closed_date": "2026-12-13",
       "closed_price_usd": 47601.21,
       "ema21_usd": 52937.13,
       "ma50_usd": 64418.18,
-      "vs_ema21_pct": -11.37,
-      "vs_ma50_pct": -27.17,
+      "vs_ema21_pct": -11.53,
+      "vs_ma50_pct": -27.3,
       "above_ema21": false,
       "above_ma50": false,
       "consecutive_closed_days_above_ema21": 0,
@@ -208,9 +209,9 @@
     "funding": {
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
-      "current_rate_8h_pct": 0.00092,
+      "current_rate_8h_pct": 0.00178,
       "avg_24h_rate_8h_pct": -0.00279,
-      "annualized_pct": 1.01,
+      "annualized_pct": 1.95,
       "funding_time_utc": "2026-12-14T16:00:00Z",
       "error": null
     },

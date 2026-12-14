@@ -1,0 +1,5 @@
+{
+  "mvrv_z_score": -0.12,
+  "updated_at": "2026-12-14",
+  "note": "Daily MVRV Z-Score reference anchor (used when free API is delayed or unavailable; override via --mvrv or MVRV_Z_SCORE)"
+}

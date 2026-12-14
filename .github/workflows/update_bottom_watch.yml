@@ -5,6 +5,11 @@ on:
     # Run every 4 hours off-peak (independent from other module workflows)
     - cron: '25 */4 * * *'
   workflow_dispatch:
+    inputs:
+      mvrv_z_score:
+        description: 'Optional MVRV Z-Score manual override (leave empty to use data/bottom_watch_config.json)'
+        required: false
+        default: ''
 
 concurrency:
   group: btc-monitor-bottom-watch
@@ -30,7 +35,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Collect bottom & accumulation indicators
-        run: python scripts/fetch_bottom_watch.py
+        env:
+          MVRV_Z_SCORE: ${{ github.event.inputs.mvrv_z_score }}
+        run: python scripts/update_bottom_watch.py
 
       - name: Commit and push updated bottom_watch.json
         run: |

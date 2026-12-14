@@ -94,10 +94,13 @@
   function getComputedResonance() {
     const sigs = bwState.data?.signals || {};
     const mvrvRaw = sigs.mvrv_zscore || {};
-    const effMvrv = bwState.mvrvOverride !== null ? bwState.mvrvOverride : mvrvRaw.effective_value;
+    const baseMvrv = isNum(mvrvRaw.effective_value)
+      ? mvrvRaw.effective_value
+      : bwState.data?.mvrv_z_score;
+    const effMvrv = bwState.mvrvOverride !== null ? bwState.mvrvOverride : baseMvrv;
     const mvrvEval = bwState.mvrvOverride !== null
       ? evalMvrvLocal(effMvrv)
-      : { light: mvrvRaw.light || 'unknown', label: mvrvRaw.label || '数据缺失' };
+      : (mvrvRaw.light ? { light: mvrvRaw.light, label: mvrvRaw.label || '数据缺失' } : evalMvrvLocal(baseMvrv));
 
     const wkSig = sigs.capitulation_weekly || { light: 'unknown', label: '数据缺失' };
     const rsiSig = sigs.rsi_divergence || { light: 'unknown', label: '数据缺失' };
@@ -106,16 +109,16 @@
     const greenCount = lights.filter((l) => l === 'green').length;
     const yellowCount = lights.filter((l) => l === 'yellow').length;
 
-    let stageLabel = '0/3 观望等待共振';
+    let stageLabel = '0/3 观望';
     let stageCls = '';
     if (greenCount >= 3) {
       stageLabel = '3/3 触发核心建仓区间';
       stageCls = 'green';
     } else if (greenCount === 2) {
-      stageLabel = '2/3 准备分批建仓';
+      stageLabel = '2/3 准备分批';
       stageCls = 'cyan';
     } else if (greenCount === 1) {
-      stageLabel = '1/3 进入底部关注区';
+      stageLabel = '1/3 进入关注';
       stageCls = 'yellow';
     }
 
@@ -220,11 +223,23 @@
     const liq = data.auxiliary?.liquidations_24h || {};
     const apiRef = mvrvRaw.api_reference || {};
 
-    const mvrvNote = bwState.mvrvOverride !== null
-      ? `当前为本地试算值 (${effMvrv})，刷新页面或点“恢复默认”可还原`
-      : (mvrvRaw.effective_source === 'bitcoin_data_live'
-          ? `来源: bitcoin-data.com 实时日线 (${mvrvRaw.effective_date || '--'})`
-          : `默认锚定最新参考值 ${mvrvRaw.default_reference_value}；公开接口(${apiRef.date || '--'})=${isNum(apiRef.value) ? apiRef.value : '--'}${apiRef.delayed ? ' (延迟约7天)' : ''}`);
+    const apiRefText = isNum(apiRef.value)
+      ? `公开接口(${apiRef.date || '--'})=${apiRef.value}${apiRef.delayed ? ' (延迟约7天)' : ''}`
+      : '公开接口暂不可用';
+    let mvrvNote;
+    if (bwState.mvrvOverride !== null) {
+      mvrvNote = `当前为本地试算值 (${effMvrv})，刷新页面或点“恢复默认”可还原`;
+    } else if (mvrvRaw.effective_source === 'bitcoin_data_live') {
+      mvrvNote = `来源: bitcoin-data.com 实时日线 (${mvrvRaw.effective_date || '--'})`;
+    } else if (mvrvRaw.effective_source === 'cli_override') {
+      mvrvNote = `脚本参数覆盖值 (--mvrv, ${mvrvRaw.effective_date || '--'})；${apiRefText}`;
+    } else if (mvrvRaw.effective_source === 'env_override') {
+      mvrvNote = `环境变量覆盖值 (MVRV_Z_SCORE, ${mvrvRaw.effective_date || '--'})；${apiRefText}`;
+    } else if (mvrvRaw.effective_source === 'config_file') {
+      mvrvNote = `独立配置文件锚定值 (${mvrvRaw.effective_date || '--'})；${apiRefText}`;
+    } else {
+      mvrvNote = `默认锚定参考值 ${mvrvRaw.default_reference_value ?? '-0.12'}；${apiRefText}`;
+    }
 
     const scoreNumCls = greenCount >= 3 ? 's3' : (greenCount === 2 ? 's2' : (greenCount === 1 ? 's1' : ''));
 
