@@ -1,0 +1,46 @@
+name: Update BTC Bottom Watch Dashboard
+
+on:
+  schedule:
+    # Run every 4 hours off-peak (independent from other module workflows)
+    - cron: '25 */4 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: btc-monitor-bottom-watch
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-bottom-watch:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Collect bottom & accumulation indicators
+        run: python scripts/fetch_bottom_watch.py
+
+      - name: Commit and push updated bottom_watch.json
+        run: |
+          if [ -n "$(git status --porcelain data/bottom_watch.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/bottom_watch.json
+            git commit -m "chore(bottom-watch): update bottom watch indicators ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to data/bottom_watch.json"
+          fi

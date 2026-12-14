@@ -1,0 +1,225 @@
+{
+  "schema_version": 1,
+  "generated_at_utc": "2026-12-14T09:10:23Z",
+  "status": "ok",
+  "errors": [],
+  "binance_endpoint": "https://data-api.binance.vision",
+  "resonance": {
+    "green_count": 2,
+    "yellow_count": 0,
+    "total": 3,
+    "stage_label": "2/3 准备分批建仓"
+  },
+  "signals": {
+    "mvrv_zscore": {
+      "light": "green",
+      "label": "已触发 (深度低估区 < 0)",
+      "effective_value": -0.12,
+      "effective_source": "reference_default",
+      "effective_date": "2026-12-14",
+      "default_reference_value": -0.12,
+      "thresholds": {
+        "green": "< 0",
+        "yellow": "0 ~ 0.30",
+        "gray": "> 0.30"
+      },
+      "api_reference": {
+        "endpoint": "https://bitcoin-data.com/v1/mvrv-zscore/last",
+        "status": "ok",
+        "value": -0.135,
+        "date": "2026-12-07",
+        "delayed": true,
+        "note": "Real-time data (last 7 days) requires an active subscription. https://bitcoin-data.com/bguser/pricing",
+        "error": null
+      }
+    },
+    "capitulation_weekly": {
+      "light": "gray",
+      "label": "未出清 (最近收盘周量 1.54x MA20)",
+      "latest_closed_week": {
+        "week_start": "2026-12-07",
+        "open": 46428.48,
+        "high": 51100.24,
+        "low": 45649.23,
+        "close": 47601.21,
+        "volume_btc": 206410.13,
+        "ma20_volume_btc": 133631.44,
+        "vol_ratio_ma20": 1.545,
+        "is_closed": true,
+        "is_bearish": false,
+        "lower_wick_ratio": 0.143,
+        "is_long_lower_wick": false,
+        "body_pct": 2.53
+      },
+      "current_unclosed_week": {
+        "week_start": "2026-12-14",
+        "open": 47601.21,
+        "high": 48031.87,
+        "low": 46804.92,
+        "close": 46917.79,
+        "volume_btc": 7173.01,
+        "ma20_volume_btc": 138635.33,
+        "vol_ratio_ma20": 0.052,
+        "is_closed": false,
+        "is_bearish": true,
+        "lower_wick_ratio": 0.092,
+        "is_long_lower_wick": false,
+        "body_pct": -1.44
+      },
+      "recent_weeks": [
+        {
+          "week_start": "2026-11-02",
+          "open": 78354.01,
+          "high": 81196.01,
+          "low": 73510.0,
+          "close": 74851.44,
+          "volume_btc": 105282.31,
+          "ma20_volume_btc": 108713.5,
+          "vol_ratio_ma20": 0.968,
+          "is_closed": true,
+          "is_bearish": true,
+          "lower_wick_ratio": 0.1745,
+          "is_long_lower_wick": false,
+          "body_pct": -4.47
+        },
+        {
+          "week_start": "2026-11-09",
+          "open": 74851.44,
+          "high": 75599.22,
+          "low": 62006.0,
+          "close": 65351.05,
+          "volume_btc": 155082.14,
+          "ma20_volume_btc": 108945.1,
+          "vol_ratio_ma20": 1.423,
+          "is_closed": true,
+          "is_bearish": true,
+          "lower_wick_ratio": 0.2461,
+          "is_long_lower_wick": false,
+          "body_pct": -12.69
+        },
+        {
+          "week_start": "2026-11-16",
+          "open": 65351.05,
+          "high": 65696.16,
+          "low": 55130.0,
+          "close": 61271.08,
+          "volume_btc": 195646.49,
+          "ma20_volume_btc": 109568.79,
+          "vol_ratio_ma20": 1.786,
+          "is_closed": true,
+          "is_bearish": true,
+          "lower_wick_ratio": 0.5812,
+          "is_long_lower_wick": true,
+          "body_pct": -6.24
+        },
+        {
+          "week_start": "2026-11-23",
+          "open": 61271.09,
+          "high": 64603.12,
+          "low": 57300.38,
+          "close": 60013.02,
+          "volume_btc": 139446.14,
+          "ma20_volume_btc": 113417.14,
+          "vol_ratio_ma20": 1.229,
+          "is_closed": true,
+          "is_bearish": true,
+          "lower_wick_ratio": 0.3715,
+          "is_long_lower_wick": true,
+          "body_pct": -2.05
+        },
+        {
+          "week_start": "2026-11-30",
+          "open": 60013.02,
+          "high": 61500.0,
+          "low": 40832.87,
+          "close": 46428.74,
+          "volume_btc": 493130.27,
+          "ma20_volume_btc": 114675.04,
+          "vol_ratio_ma20": 4.3,
+          "is_closed": true,
+          "is_bearish": true,
+          "lower_wick_ratio": 0.2708,
+          "is_long_lower_wick": false,
+          "body_pct": -22.64
+        },
+        {
+          "week_start": "2026-12-07",
+          "open": 46428.48,
+          "high": 51100.24,
+          "low": 45649.23,
+          "close": 47601.21,
+          "volume_btc": 206410.13,
+          "ma20_volume_btc": 133631.44,
+          "vol_ratio_ma20": 1.545,
+          "is_closed": true,
+          "is_bearish": false,
+          "lower_wick_ratio": 0.143,
+          "is_long_lower_wick": false,
+          "body_pct": 2.53
+        }
+      ],
+      "ma20_volume_btc": 133631.44
+    },
+    "rsi_divergence": {
+      "light": "green",
+      "label": "已触发 (日/周线双级别 RSI14 底背离)",
+      "daily_rsi14": 32.03,
+      "daily_date": "2026-12-13",
+      "weekly_rsi14": 27.8,
+      "weekly_date": "2026-12-07",
+      "daily_divergence": {
+        "detected": true,
+        "forming": false,
+        "pivot1_date": "2026-11-30",
+        "pivot1_low": 57873.0,
+        "pivot1_rsi": 28.0,
+        "pivot2_date": "2026-12-11",
+        "pivot2_low": 45649.23,
+        "pivot2_rsi": 30.14
+      },
+      "weekly_divergence": {
+        "detected": true,
+        "forming": false,
+        "pivot1_date": "2026-06-01",
+        "pivot1_low": 59130.91,
+        "pivot1_rsi": 33.61,
+        "pivot2_date": "2026-11-16",
+        "pivot2_low": 55130.0,
+        "pivot2_rsi": 35.28
+      }
+    }
+  },
+  "auxiliary": {
+    "ma_filter": {
+      "spot_close_usd": 46917.79,
+      "closed_date": "2026-12-13",
+      "closed_price_usd": 47601.21,
+      "ema21_usd": 52937.13,
+      "ma50_usd": 64418.18,
+      "vs_ema21_pct": -11.37,
+      "vs_ma50_pct": -27.17,
+      "above_ema21": false,
+      "above_ma50": false,
+      "consecutive_closed_days_above_ema21": 0,
+      "consecutive_closed_days_above_ma50": 0,
+      "status": "below_both",
+      "label": "位于 EMA21 与 MA50 下方（左侧探底期）"
+    },
+    "funding": {
+      "status": "ok",
+      "source": "OKX BTC-USDT-SWAP",
+      "current_rate_8h_pct": 0.00092,
+      "avg_24h_rate_8h_pct": -0.00279,
+      "annualized_pct": 1.01,
+      "funding_time_utc": "2026-12-14T16:00:00Z",
+      "error": null
+    },
+    "liquidations_24h": {
+      "long_liq_24h_usd": 87625939.53,
+      "futures_volume_24h_usd": 38402000795.88,
+      "futures_oi_usd": 17629880510.95,
+      "as_of_utc": "2026-12-11T12:00:00Z",
+      "source": "data/derivatives.json (Coinalyze 24h window)"
+    }
+  }
+}
