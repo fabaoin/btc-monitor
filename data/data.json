@@ -2,7 +2,7 @@
   "metadata": {
     "project": "btc-monitor",
     "schema_version": "1.0",
-    "generated_at_utc": "2026-12-15T05:17:55Z",
+    "generated_at_utc": "2026-12-16T03:47:12Z",
     "overall_status": "ok",
     "daily_lookback_days": 180,
     "cvd_daily_lookback_days": 730,
@@ -14,14 +14,14 @@
         "error": null,
         "endpoint": "https://data-api.binance.vision",
         "daily_count": 181,
-        "hourly_count": 174,
+        "hourly_count": 172,
         "daily_range": [
-          "2026-06-18",
-          "2026-12-15"
+          "2026-06-19",
+          "2026-12-16"
         ],
         "hourly_range": [
-          "2026-12-08T00:00:00Z",
-          "2026-12-15T05:00:00Z"
+          "2026-12-09T00:00:00Z",
+          "2026-12-16T03:00:00Z"
         ]
       },
       "coinbase_price": {
@@ -29,21 +29,21 @@
         "error": null,
         "endpoint": "https://api.exchange.coinbase.com/products/BTC-USD/candles",
         "daily_count": 181,
-        "hourly_count": 174,
+        "hourly_count": 172,
         "daily_range": [
-          "2026-06-18",
-          "2026-12-15"
+          "2026-06-19",
+          "2026-12-16"
         ],
         "hourly_range": [
-          "2026-12-08T00:00:00Z",
-          "2026-12-15T05:00:00Z"
+          "2026-12-09T00:00:00Z",
+          "2026-12-16T03:00:00Z"
         ]
       },
       "coinbase_premium": {
         "status": "ok",
         "error": null,
         "daily_count": 181,
-        "hourly_count": 174
+        "hourly_count": 172
       },
       "cvd": {
         "status": "ok",
@@ -53,30 +53,30 @@
         "historical_fallback_reason": "Archive probe 2026-12-08: 21.2 MB/day at 0.42 MB/s (~9086s est. for 180d; budget 30s)",
         "historical_coverage_dates": [
           "2024-12-13",
-          "2026-12-09"
+          "2026-12-14"
         ],
         "aggtrades_coverage_dates": [
-          "2026-12-10",
-          "2026-12-15"
+          "2026-12-15",
+          "2026-12-16"
         ],
-        "agg_window_start_utc": "2026-12-10T01:00:00Z",
-        "last_agg_trade_id": 4167683262,
-        "newly_fetched_agg_trades": 1370367,
-        "agg_requests_made": 1371,
-        "resync_note": null,
-        "daily_count": 733,
-        "hourly_count": 174
+        "agg_window_start_utc": "2026-12-15T19:00:00Z",
+        "last_agg_trade_id": 4169526282,
+        "newly_fetched_agg_trades": 589744,
+        "agg_requests_made": 590,
+        "resync_note": "Gap (1843 reqs) exceeded budget (1800); intermediate hours filled via 1h klines, aggTrades resynced from 2026-12-15T19:00:00Z",
+        "daily_count": 734,
+        "hourly_count": 172
       },
       "etf_flows": {
         "status": "ok",
         "error": null,
         "endpoint": "https://www.tftc.io/bitcoin-etf-flows/data.json",
-        "updated_through": "2026-12-11",
-        "source_date_modified": "2026-12-11T22:00:00Z",
+        "updated_through": "2026-12-14",
+        "source_date_modified": "2026-12-14T22:00:00Z",
         "daily_count": 123,
         "date_range": [
-          "2026-06-18",
-          "2026-12-11"
+          "2026-06-22",
+          "2026-12-14"
         ]
       }
     }
@@ -86,18 +86,6 @@
       "symbol": "BTCUSDT",
       "quote": "USDT",
       "daily": [
-        {
-          "date": "2026-06-18",
-          "timestamp": "2026-06-18T00:00:00Z",
-          "timestamp_ms": 1781740800000,
-          "open": 64509.4,
-          "high": 64806.0,
-          "low": 62272.07,
-          "close": 62958.01,
-          "volume": 16935.59661,
-          "quote_volume": 1076015381.1924088,
-          "trades": 3573931
-        },
         {
           "date": "2026-06-19",
           "timestamp": "2026-06-19T00:00:00Z",
@@ -2251,303 +2239,27 @@
           "timestamp": "2026-12-15T00:00:00Z",
           "timestamp_ms": 1797292800000,
           "open": 45740.22,
-          "high": 45906.19,
-          "low": 44462.28,
-          "close": 44721.39,
-          "volume": 9081.20311,
-          "quote_volume": 410315976.2169819,
-          "trades": 1677698
+          "high": 46185.45,
+          "low": 43675.0,
+          "close": 44306.35,
+          "volume": 43175.79552,
+          "quote_volume": 1942286459.900428,
+          "trades": 7140894
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T00:00:00Z",
+          "timestamp_ms": 1797379200000,
+          "open": 44306.36,
+          "high": 44962.41,
+          "low": 44127.26,
+          "close": 44797.03,
+          "volume": 4247.55704,
+          "quote_volume": 189449057.7058848,
+          "trades": 918088
         }
       ],
       "hourly": [
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T00:00:00Z",
-          "timestamp_ms": 1796688000000,
-          "open": 47427.88,
-          "high": 47578.43,
-          "low": 46816.79,
-          "close": 46956.55,
-          "volume": 1723.60149,
-          "quote_volume": 81334527.8198373,
-          "trades": 330962
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T01:00:00Z",
-          "timestamp_ms": 1796691600000,
-          "open": 46956.55,
-          "high": 47086.72,
-          "low": 46755.68,
-          "close": 46882.99,
-          "volume": 1559.39786,
-          "quote_volume": 73127561.7246146,
-          "trades": 227511
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T02:00:00Z",
-          "timestamp_ms": 1796695200000,
-          "open": 46883.0,
-          "high": 47490.63,
-          "low": 46813.17,
-          "close": 46831.35,
-          "volume": 1719.6598,
-          "quote_volume": 81043509.5847086,
-          "trades": 232291
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T03:00:00Z",
-          "timestamp_ms": 1796698800000,
-          "open": 46831.35,
-          "high": 47173.62,
-          "low": 46550.5,
-          "close": 47060.99,
-          "volume": 959.89522,
-          "quote_volume": 44974435.3243346,
-          "trades": 189005
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T04:00:00Z",
-          "timestamp_ms": 1796702400000,
-          "open": 47060.99,
-          "high": 47363.04,
-          "low": 46967.36,
-          "close": 47311.64,
-          "volume": 473.41038,
-          "quote_volume": 22331108.5993181,
-          "trades": 116043
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T05:00:00Z",
-          "timestamp_ms": 1796706000000,
-          "open": 47311.64,
-          "high": 47752.27,
-          "low": 47200.0,
-          "close": 47556.2,
-          "volume": 823.03299,
-          "quote_volume": 39030127.5244592,
-          "trades": 147236
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T06:00:00Z",
-          "timestamp_ms": 1796709600000,
-          "open": 47556.2,
-          "high": 47700.0,
-          "low": 47438.34,
-          "close": 47606.1,
-          "volume": 578.84429,
-          "quote_volume": 27551455.7860129,
-          "trades": 125227
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T07:00:00Z",
-          "timestamp_ms": 1796713200000,
-          "open": 47606.1,
-          "high": 47690.96,
-          "low": 47295.04,
-          "close": 47614.38,
-          "volume": 735.65964,
-          "quote_volume": 34967868.0077636,
-          "trades": 135686
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T08:00:00Z",
-          "timestamp_ms": 1796716800000,
-          "open": 47614.37,
-          "high": 47981.5,
-          "low": 47383.09,
-          "close": 47803.28,
-          "volume": 1089.86332,
-          "quote_volume": 51931319.0036593,
-          "trades": 235340
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T09:00:00Z",
-          "timestamp_ms": 1796720400000,
-          "open": 47803.27,
-          "high": 48058.13,
-          "low": 47525.2,
-          "close": 47528.21,
-          "volume": 916.4981,
-          "quote_volume": 43859927.9947713,
-          "trades": 192876
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T10:00:00Z",
-          "timestamp_ms": 1796724000000,
-          "open": 47528.22,
-          "high": 47614.73,
-          "low": 47258.3,
-          "close": 47568.59,
-          "volume": 624.33603,
-          "quote_volume": 29638526.0856744,
-          "trades": 131629
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T11:00:00Z",
-          "timestamp_ms": 1796727600000,
-          "open": 47568.58,
-          "high": 47981.57,
-          "low": 47552.88,
-          "close": 47874.96,
-          "volume": 629.5081,
-          "quote_volume": 30113216.0576899,
-          "trades": 125196
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T12:00:00Z",
-          "timestamp_ms": 1796731200000,
-          "open": 47874.96,
-          "high": 48168.0,
-          "low": 47601.73,
-          "close": 47632.37,
-          "volume": 977.43677,
-          "quote_volume": 46804688.0793303,
-          "trades": 179987
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T13:00:00Z",
-          "timestamp_ms": 1796734800000,
-          "open": 47632.38,
-          "high": 47781.66,
-          "low": 47355.0,
-          "close": 47633.11,
-          "volume": 1442.80206,
-          "quote_volume": 68620519.428866,
-          "trades": 207705
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T14:00:00Z",
-          "timestamp_ms": 1796738400000,
-          "open": 47633.11,
-          "high": 47724.34,
-          "low": 46637.74,
-          "close": 46694.41,
-          "volume": 1974.28995,
-          "quote_volume": 93222396.6506253,
-          "trades": 373962
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T15:00:00Z",
-          "timestamp_ms": 1796742000000,
-          "open": 46698.19,
-          "high": 46978.89,
-          "low": 46364.38,
-          "close": 46371.88,
-          "volume": 1884.09074,
-          "quote_volume": 87920479.0259926,
-          "trades": 395502
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T16:00:00Z",
-          "timestamp_ms": 1796745600000,
-          "open": 46371.89,
-          "high": 46582.94,
-          "low": 46191.05,
-          "close": 46286.42,
-          "volume": 1832.17762,
-          "quote_volume": 84974368.8082716,
-          "trades": 283821
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T17:00:00Z",
-          "timestamp_ms": 1796749200000,
-          "open": 46286.41,
-          "high": 47109.48,
-          "low": 46261.48,
-          "close": 46924.12,
-          "volume": 1420.3128,
-          "quote_volume": 66318574.6788747,
-          "trades": 155860
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T18:00:00Z",
-          "timestamp_ms": 1796752800000,
-          "open": 46924.11,
-          "high": 47817.0,
-          "low": 46896.92,
-          "close": 47629.88,
-          "volume": 1595.12302,
-          "quote_volume": 75757009.9295843,
-          "trades": 184136
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T19:00:00Z",
-          "timestamp_ms": 1796756400000,
-          "open": 47629.88,
-          "high": 47888.26,
-          "low": 47369.98,
-          "close": 47684.17,
-          "volume": 962.64954,
-          "quote_volume": 45848075.2997573,
-          "trades": 115488
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T20:00:00Z",
-          "timestamp_ms": 1796760000000,
-          "open": 47684.18,
-          "high": 47874.08,
-          "low": 47454.75,
-          "close": 47505.28,
-          "volume": 643.52564,
-          "quote_volume": 30685897.2014869,
-          "trades": 63607
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T21:00:00Z",
-          "timestamp_ms": 1796763600000,
-          "open": 47505.27,
-          "high": 47578.16,
-          "low": 47400.0,
-          "close": 47447.59,
-          "volume": 338.25376,
-          "quote_volume": 16060400.9282853,
-          "trades": 44702
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T22:00:00Z",
-          "timestamp_ms": 1796767200000,
-          "open": 47447.59,
-          "high": 47656.96,
-          "low": 47313.99,
-          "close": 47564.25,
-          "volume": 435.32558,
-          "quote_volume": 20669610.1456287,
-          "trades": 76425
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T23:00:00Z",
-          "timestamp_ms": 1796770800000,
-          "open": 47564.25,
-          "high": 47600.0,
-          "low": 47222.72,
-          "close": 47328.08,
-          "volume": 603.89148,
-          "quote_volume": 28653694.8063659,
-          "trades": 107840
-        },
         {
           "date": "2026-12-09",
           "timestamp": "2026-12-09T00:00:00Z",
@@ -4342,11 +4054,275 @@
           "timestamp_ms": 1797310800000,
           "open": 44750.25,
           "high": 44854.1,
-          "low": 44665.33,
-          "close": 44721.39,
-          "volume": 579.76473,
-          "quote_volume": 25953786.0879637,
-          "trades": 124451
+          "low": 44358.16,
+          "close": 44458.47,
+          "volume": 1717.95977,
+          "quote_volume": 76598110.3898358,
+          "trades": 383509
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T06:00:00Z",
+          "timestamp_ms": 1797314400000,
+          "open": 44458.47,
+          "high": 44458.97,
+          "low": 43675.0,
+          "close": 43684.11,
+          "volume": 3756.47037,
+          "quote_volume": 165216253.8399433,
+          "trades": 471041
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T07:00:00Z",
+          "timestamp_ms": 1797318000000,
+          "open": 43684.11,
+          "high": 44416.29,
+          "low": 43684.11,
+          "close": 44134.03,
+          "volume": 2863.54038,
+          "quote_volume": 126351919.5897263,
+          "trades": 428053
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T08:00:00Z",
+          "timestamp_ms": 1797321600000,
+          "open": 44134.03,
+          "high": 44818.31,
+          "low": 43776.56,
+          "close": 44577.49,
+          "volume": 2296.24487,
+          "quote_volume": 101689807.0768737,
+          "trades": 347000
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T09:00:00Z",
+          "timestamp_ms": 1797325200000,
+          "open": 44577.5,
+          "high": 44943.77,
+          "low": 44570.31,
+          "close": 44931.47,
+          "volume": 939.81222,
+          "quote_volume": 42031145.0314673,
+          "trades": 191109
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T10:00:00Z",
+          "timestamp_ms": 1797328800000,
+          "open": 44931.47,
+          "high": 45420.47,
+          "low": 44900.54,
+          "close": 45317.83,
+          "volume": 1762.44806,
+          "quote_volume": 79722941.1585083,
+          "trades": 248094
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T11:00:00Z",
+          "timestamp_ms": 1797332400000,
+          "open": 45317.84,
+          "high": 45586.0,
+          "low": 45240.8,
+          "close": 45349.48,
+          "volume": 1095.11871,
+          "quote_volume": 49723843.6464451,
+          "trades": 191108
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T12:00:00Z",
+          "timestamp_ms": 1797336000000,
+          "open": 45349.48,
+          "high": 46185.45,
+          "low": 45349.48,
+          "close": 45876.7,
+          "volume": 1634.37382,
+          "quote_volume": 74737503.4184471,
+          "trades": 254139
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T13:00:00Z",
+          "timestamp_ms": 1797339600000,
+          "open": 45876.69,
+          "high": 45999.99,
+          "low": 45590.9,
+          "close": 45808.68,
+          "volume": 1483.99843,
+          "quote_volume": 68002651.5272971,
+          "trades": 203915
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T14:00:00Z",
+          "timestamp_ms": 1797343200000,
+          "open": 45808.68,
+          "high": 45818.45,
+          "low": 44860.0,
+          "close": 45063.62,
+          "volume": 5252.84536,
+          "quote_volume": 238026526.206978,
+          "trades": 603856
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T15:00:00Z",
+          "timestamp_ms": 1797346800000,
+          "open": 45064.4,
+          "high": 45292.45,
+          "low": 44641.0,
+          "close": 45062.89,
+          "volume": 1881.90058,
+          "quote_volume": 84628619.3388112,
+          "trades": 468396
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T16:00:00Z",
+          "timestamp_ms": 1797350400000,
+          "open": 45062.89,
+          "high": 45222.63,
+          "low": 44779.87,
+          "close": 44995.02,
+          "volume": 1190.43173,
+          "quote_volume": 53553076.4797964,
+          "trades": 292154
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T17:00:00Z",
+          "timestamp_ms": 1797354000000,
+          "open": 44995.01,
+          "high": 45189.31,
+          "low": 44803.17,
+          "close": 45023.5,
+          "volume": 1010.51504,
+          "quote_volume": 45459740.5168382,
+          "trades": 231292
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T18:00:00Z",
+          "timestamp_ms": 1797357600000,
+          "open": 45023.49,
+          "high": 45864.08,
+          "low": 45018.0,
+          "close": 45360.05,
+          "volume": 2424.94403,
+          "quote_volume": 110367610.744298,
+          "trades": 342203
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T19:00:00Z",
+          "timestamp_ms": 1797361200000,
+          "open": 45360.05,
+          "high": 45790.75,
+          "low": 45335.98,
+          "close": 45474.36,
+          "volume": 1138.9748,
+          "quote_volume": 51874207.9398648,
+          "trades": 254497
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T20:00:00Z",
+          "timestamp_ms": 1797364800000,
+          "open": 45474.35,
+          "high": 45570.72,
+          "low": 45333.34,
+          "close": 45430.55,
+          "volume": 879.65088,
+          "quote_volume": 39976117.2778603,
+          "trades": 183881
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T21:00:00Z",
+          "timestamp_ms": 1797368400000,
+          "open": 45430.55,
+          "high": 45475.49,
+          "low": 45148.14,
+          "close": 45233.59,
+          "volume": 843.0094,
+          "quote_volume": 38181123.868773,
+          "trades": 167898
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T22:00:00Z",
+          "timestamp_ms": 1797372000000,
+          "open": 45233.59,
+          "high": 45387.15,
+          "low": 44891.45,
+          "close": 45075.06,
+          "volume": 799.41323,
+          "quote_volume": 36052717.8932073,
+          "trades": 130823
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T23:00:00Z",
+          "timestamp_ms": 1797375600000,
+          "open": 45075.06,
+          "high": 45097.3,
+          "low": 44166.67,
+          "close": 44306.35,
+          "volume": 1702.70546,
+          "quote_volume": 75730353.8264387,
+          "trades": 194679
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T00:00:00Z",
+          "timestamp_ms": 1797379200000,
+          "open": 44306.36,
+          "high": 44739.34,
+          "low": 44127.26,
+          "close": 44472.42,
+          "volume": 1445.73801,
+          "quote_volume": 64244664.6869174,
+          "trades": 314413
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T01:00:00Z",
+          "timestamp_ms": 1797382800000,
+          "open": 44472.42,
+          "high": 44776.76,
+          "low": 44337.85,
+          "close": 44617.22,
+          "volume": 1040.28869,
+          "quote_volume": 46352899.6211549,
+          "trades": 250380
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T02:00:00Z",
+          "timestamp_ms": 1797386400000,
+          "open": 44617.21,
+          "high": 44962.41,
+          "low": 44496.22,
+          "close": 44846.96,
+          "volume": 1055.9359,
+          "quote_volume": 47254825.3442178,
+          "trades": 209016
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T03:00:00Z",
+          "timestamp_ms": 1797390000000,
+          "open": 44846.96,
+          "high": 44898.0,
+          "low": 44649.44,
+          "close": 44797.04,
+          "volume": 705.60459,
+          "quote_volume": 31597122.7435392,
+          "trades": 144294
         }
       ]
     },
@@ -4354,16 +4330,6 @@
       "symbol": "BTC-USD",
       "quote": "USD",
       "daily": [
-        {
-          "date": "2026-06-18",
-          "timestamp": "2026-06-18T00:00:00Z",
-          "timestamp_ms": 1781740800000,
-          "open": 64446.05,
-          "high": 64752.51,
-          "low": 62159.76,
-          "close": 62879.01,
-          "volume": 7475.48695466
-        },
         {
           "date": "2026-06-19",
           "timestamp": "2026-06-19T00:00:00Z",
@@ -6159,253 +6125,23 @@
           "timestamp": "2026-12-15T00:00:00Z",
           "timestamp_ms": 1797292800000,
           "open": 45702.55,
-          "high": 45871.58,
-          "low": 44444.0,
-          "close": 44679.85,
-          "volume": 3983.36742379
+          "high": 46130.48,
+          "low": 43628.88,
+          "close": 44237.8,
+          "volume": 20906.91813559
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T00:00:00Z",
+          "timestamp_ms": 1797379200000,
+          "open": 44237.8,
+          "high": 44910.0,
+          "low": 44060.7,
+          "close": 44733.76,
+          "volume": 2617.76963377
         }
       ],
       "hourly": [
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T00:00:00Z",
-          "timestamp_ms": 1796688000000,
-          "open": 47400.01,
-          "high": 47548.62,
-          "low": 46783.04,
-          "close": 46928.7,
-          "volume": 816.71691607
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T01:00:00Z",
-          "timestamp_ms": 1796691600000,
-          "open": 46928.9,
-          "high": 47050.26,
-          "low": 46719.0,
-          "close": 46845.2,
-          "volume": 593.04275198
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T02:00:00Z",
-          "timestamp_ms": 1796695200000,
-          "open": 46845.21,
-          "high": 47445.87,
-          "low": 46817.84,
-          "close": 46821.86,
-          "volume": 604.17966785
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T03:00:00Z",
-          "timestamp_ms": 1796698800000,
-          "open": 46842.8,
-          "high": 47145.33,
-          "low": 46506.66,
-          "close": 47023.67,
-          "volume": 500.33924718
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T04:00:00Z",
-          "timestamp_ms": 1796702400000,
-          "open": 47023.67,
-          "high": 47326.07,
-          "low": 46927.8,
-          "close": 47278.57,
-          "volume": 282.56615898
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T05:00:00Z",
-          "timestamp_ms": 1796706000000,
-          "open": 47278.29,
-          "high": 47723.5,
-          "low": 47162.38,
-          "close": 47519.07,
-          "volume": 454.31403143
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T06:00:00Z",
-          "timestamp_ms": 1796709600000,
-          "open": 47518.94,
-          "high": 47665.52,
-          "low": 47405.0,
-          "close": 47574.4,
-          "volume": 314.70377713
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T07:00:00Z",
-          "timestamp_ms": 1796713200000,
-          "open": 47574.4,
-          "high": 47656.97,
-          "low": 47257.18,
-          "close": 47582.31,
-          "volume": 458.56914313
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T08:00:00Z",
-          "timestamp_ms": 1796716800000,
-          "open": 47582.3,
-          "high": 47952.9,
-          "low": 47352.44,
-          "close": 47777.13,
-          "volume": 611.12349291
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T09:00:00Z",
-          "timestamp_ms": 1796720400000,
-          "open": 47777.13,
-          "high": 48000.04,
-          "low": 47500.38,
-          "close": 47507.89,
-          "volume": 597.31603909
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T10:00:00Z",
-          "timestamp_ms": 1796724000000,
-          "open": 47507.89,
-          "high": 47587.21,
-          "low": 47233.44,
-          "close": 47544.46,
-          "volume": 378.23594812
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T11:00:00Z",
-          "timestamp_ms": 1796727600000,
-          "open": 47544.47,
-          "high": 47960.0,
-          "low": 47529.33,
-          "close": 47851.51,
-          "volume": 558.00771823
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T12:00:00Z",
-          "timestamp_ms": 1796731200000,
-          "open": 47851.51,
-          "high": 48148.0,
-          "low": 47583.85,
-          "close": 47611.81,
-          "volume": 651.83560022
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T13:00:00Z",
-          "timestamp_ms": 1796734800000,
-          "open": 47611.81,
-          "high": 47764.88,
-          "low": 47335.26,
-          "close": 47616.67,
-          "volume": 892.12834704
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T14:00:00Z",
-          "timestamp_ms": 1796738400000,
-          "open": 47616.68,
-          "high": 47703.82,
-          "low": 46610.66,
-          "close": 46664.83,
-          "volume": 1831.82340686
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T15:00:00Z",
-          "timestamp_ms": 1796742000000,
-          "open": 46665.88,
-          "high": 46948.16,
-          "low": 46334.27,
-          "close": 46336.23,
-          "volume": 1948.36591449
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T16:00:00Z",
-          "timestamp_ms": 1796745600000,
-          "open": 46336.65,
-          "high": 46537.05,
-          "low": 46157.89,
-          "close": 46241.32,
-          "volume": 1345.65436525
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T17:00:00Z",
-          "timestamp_ms": 1796749200000,
-          "open": 46241.32,
-          "high": 47069.49,
-          "low": 46215.8,
-          "close": 46883.93,
-          "volume": 1509.80575441
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T18:00:00Z",
-          "timestamp_ms": 1796752800000,
-          "open": 46883.94,
-          "high": 47785.85,
-          "low": 46850.96,
-          "close": 47592.59,
-          "volume": 2296.43247435
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T19:00:00Z",
-          "timestamp_ms": 1796756400000,
-          "open": 47592.59,
-          "high": 47850.0,
-          "low": 47343.83,
-          "close": 47655.25,
-          "volume": 1188.99974814
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T20:00:00Z",
-          "timestamp_ms": 1796760000000,
-          "open": 47655.26,
-          "high": 47843.54,
-          "low": 47413.01,
-          "close": 47464.6,
-          "volume": 1057.01659781
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T21:00:00Z",
-          "timestamp_ms": 1796763600000,
-          "open": 47463.86,
-          "high": 47538.15,
-          "low": 47356.02,
-          "close": 47402.01,
-          "volume": 498.03951292
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T22:00:00Z",
-          "timestamp_ms": 1796767200000,
-          "open": 47401.08,
-          "high": 47614.66,
-          "low": 47271.48,
-          "close": 47526.55,
-          "volume": 693.09286564
-        },
-        {
-          "date": "2026-12-08",
-          "timestamp": "2026-12-08T23:00:00Z",
-          "timestamp_ms": 1796770800000,
-          "open": 47526.55,
-          "high": 47560.49,
-          "low": 47179.58,
-          "close": 47283.62,
-          "volume": 381.78662929
-        },
         {
           "date": "2026-12-09",
           "timestamp": "2026-12-09T00:00:00Z",
@@ -7902,9 +7638,229 @@
           "timestamp_ms": 1797310800000,
           "open": 44706.12,
           "high": 44813.4,
-          "low": 44629.05,
-          "close": 44679.85,
-          "volume": 201.8869254
+          "low": 44313.75,
+          "close": 44407.21,
+          "volume": 745.58715017
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T06:00:00Z",
+          "timestamp_ms": 1797314400000,
+          "open": 44407.22,
+          "high": 44407.22,
+          "low": 43628.88,
+          "close": 43651.79,
+          "volume": 1370.46082814
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T07:00:00Z",
+          "timestamp_ms": 1797318000000,
+          "open": 43651.42,
+          "high": 44376.0,
+          "low": 43645.63,
+          "close": 44089.41,
+          "volume": 779.18850493
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T08:00:00Z",
+          "timestamp_ms": 1797321600000,
+          "open": 44089.41,
+          "high": 44778.98,
+          "low": 43735.09,
+          "close": 44537.39,
+          "volume": 609.28746515
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T09:00:00Z",
+          "timestamp_ms": 1797325200000,
+          "open": 44537.4,
+          "high": 44907.11,
+          "low": 44531.43,
+          "close": 44887.72,
+          "volume": 206.17057727
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T10:00:00Z",
+          "timestamp_ms": 1797328800000,
+          "open": 44887.72,
+          "high": 45379.71,
+          "low": 44858.79,
+          "close": 45279.39,
+          "volume": 654.2112203
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T11:00:00Z",
+          "timestamp_ms": 1797332400000,
+          "open": 45279.39,
+          "high": 45543.7,
+          "low": 45205.42,
+          "close": 45306.66,
+          "volume": 520.4211793
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T12:00:00Z",
+          "timestamp_ms": 1797336000000,
+          "open": 45306.66,
+          "high": 46130.48,
+          "low": 45306.66,
+          "close": 45827.86,
+          "volume": 721.92073508
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T13:00:00Z",
+          "timestamp_ms": 1797339600000,
+          "open": 45827.86,
+          "high": 45962.39,
+          "low": 45560.84,
+          "close": 45767.55,
+          "volume": 623.73905088
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T14:00:00Z",
+          "timestamp_ms": 1797343200000,
+          "open": 45768.22,
+          "high": 45775.41,
+          "low": 44810.01,
+          "close": 45017.23,
+          "volume": 1324.16306826
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T15:00:00Z",
+          "timestamp_ms": 1797346800000,
+          "open": 45016.13,
+          "high": 45238.0,
+          "low": 44581.55,
+          "close": 45006.33,
+          "volume": 1035.01903723
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T16:00:00Z",
+          "timestamp_ms": 1797350400000,
+          "open": 45006.34,
+          "high": 45164.95,
+          "low": 44714.14,
+          "close": 44938.7,
+          "volume": 861.09971974
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T17:00:00Z",
+          "timestamp_ms": 1797354000000,
+          "open": 44938.75,
+          "high": 45139.69,
+          "low": 44750.04,
+          "close": 44974.36,
+          "volume": 859.56310875
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T18:00:00Z",
+          "timestamp_ms": 1797357600000,
+          "open": 44974.35,
+          "high": 45814.12,
+          "low": 44969.99,
+          "close": 45308.07,
+          "volume": 1158.73421873
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T19:00:00Z",
+          "timestamp_ms": 1797361200000,
+          "open": 45308.06,
+          "high": 45725.0,
+          "low": 45281.17,
+          "close": 45410.77,
+          "volume": 1131.74828653
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T20:00:00Z",
+          "timestamp_ms": 1797364800000,
+          "open": 45410.77,
+          "high": 45502.29,
+          "low": 45251.47,
+          "close": 45364.33,
+          "volume": 1435.18424731
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T21:00:00Z",
+          "timestamp_ms": 1797368400000,
+          "open": 45364.33,
+          "high": 45409.23,
+          "low": 45088.36,
+          "close": 45177.06,
+          "volume": 1100.93330179
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T22:00:00Z",
+          "timestamp_ms": 1797372000000,
+          "open": 45177.07,
+          "high": 45330.0,
+          "low": 44821.14,
+          "close": 45013.13,
+          "volume": 757.22090475
+        },
+        {
+          "date": "2026-12-15",
+          "timestamp": "2026-12-15T23:00:00Z",
+          "timestamp_ms": 1797375600000,
+          "open": 45013.13,
+          "high": 45033.47,
+          "low": 44101.74,
+          "close": 44237.8,
+          "volume": 1230.78503289
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T00:00:00Z",
+          "timestamp_ms": 1797379200000,
+          "open": 44237.8,
+          "high": 44685.57,
+          "low": 44060.7,
+          "close": 44411.13,
+          "volume": 1137.02428119
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T01:00:00Z",
+          "timestamp_ms": 1797382800000,
+          "open": 44411.34,
+          "high": 44715.19,
+          "low": 44275.32,
+          "close": 44558.3,
+          "volume": 640.59314216
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T02:00:00Z",
+          "timestamp_ms": 1797386400000,
+          "open": 44558.3,
+          "high": 44910.0,
+          "low": 44435.2,
+          "close": 44784.8,
+          "volume": 462.22911797
+        },
+        {
+          "date": "2026-12-16",
+          "timestamp": "2026-12-16T03:00:00Z",
+          "timestamp_ms": 1797390000000,
+          "open": 44784.81,
+          "high": 44831.94,
+          "low": 44586.53,
+          "close": 44733.76,
+          "volume": 377.92309245
         }
       ]
     }
@@ -7914,15 +7870,6 @@
     "is_approximate_usd_usdt_premium": true,
     "note": "Approximate USD/USDT premium: (Coinbase BTC-USD - Binance BTC-USDT) / Binance BTC-USDT * 100% (without USDT/USD FX adjustment).",
     "daily": [
-      {
-        "date": "2026-06-18",
-        "binance_close": 62958.01,
-        "coinbase_close": 62879.01,
-        "premium_usd": -79.0,
-        "premium_pct": -0.12548,
-        "intraday_high_premium_pct": null,
-        "intraday_low_premium_pct": null
-      },
       {
         "date": "2026-06-19",
         "binance_close": 63543.91,
@@ -9477,8 +9424,8 @@
         "coinbase_close": 47283.62,
         "premium_usd": -44.46,
         "premium_pct": -0.09394,
-        "intraday_high_premium_pct": -0.020264,
-        "intraday_low_premium_pct": -0.097437
+        "intraday_high_premium_pct": null,
+        "intraday_low_premium_pct": null
       },
       {
         "date": "2026-12-09",
@@ -9536,207 +9483,24 @@
       },
       {
         "date": "2026-12-15",
-        "binance_close": 44721.39,
-        "coinbase_close": 44679.85,
-        "premium_usd": -41.54,
-        "premium_pct": -0.092886,
-        "intraday_high_premium_pct": -0.083163,
-        "intraday_low_premium_pct": -0.109623
+        "binance_close": 44306.35,
+        "coinbase_close": 44237.8,
+        "premium_usd": -68.55,
+        "premium_pct": -0.154718,
+        "intraday_high_premium_pct": -0.073986,
+        "intraday_low_premium_pct": -0.154718
+      },
+      {
+        "date": "2026-12-16",
+        "binance_close": 44797.03,
+        "coinbase_close": 44733.76,
+        "premium_usd": -63.27,
+        "premium_pct": -0.141237,
+        "intraday_high_premium_pct": -0.132057,
+        "intraday_low_premium_pct": -0.141259
       }
     ],
     "hourly": [
-      {
-        "timestamp": "2026-12-08T00:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46956.55,
-        "coinbase_close": 46928.7,
-        "premium_usd": -27.85,
-        "premium_pct": -0.05931
-      },
-      {
-        "timestamp": "2026-12-08T01:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46882.99,
-        "coinbase_close": 46845.2,
-        "premium_usd": -37.79,
-        "premium_pct": -0.080605
-      },
-      {
-        "timestamp": "2026-12-08T02:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46831.35,
-        "coinbase_close": 46821.86,
-        "premium_usd": -9.49,
-        "premium_pct": -0.020264
-      },
-      {
-        "timestamp": "2026-12-08T03:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47060.99,
-        "coinbase_close": 47023.67,
-        "premium_usd": -37.32,
-        "premium_pct": -0.079301
-      },
-      {
-        "timestamp": "2026-12-08T04:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47311.64,
-        "coinbase_close": 47278.57,
-        "premium_usd": -33.07,
-        "premium_pct": -0.069898
-      },
-      {
-        "timestamp": "2026-12-08T05:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47556.2,
-        "coinbase_close": 47519.07,
-        "premium_usd": -37.13,
-        "premium_pct": -0.078076
-      },
-      {
-        "timestamp": "2026-12-08T06:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47606.1,
-        "coinbase_close": 47574.4,
-        "premium_usd": -31.7,
-        "premium_pct": -0.066588
-      },
-      {
-        "timestamp": "2026-12-08T07:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47614.38,
-        "coinbase_close": 47582.31,
-        "premium_usd": -32.07,
-        "premium_pct": -0.067354
-      },
-      {
-        "timestamp": "2026-12-08T08:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47803.28,
-        "coinbase_close": 47777.13,
-        "premium_usd": -26.15,
-        "premium_pct": -0.054703
-      },
-      {
-        "timestamp": "2026-12-08T09:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47528.21,
-        "coinbase_close": 47507.89,
-        "premium_usd": -20.32,
-        "premium_pct": -0.042754
-      },
-      {
-        "timestamp": "2026-12-08T10:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47568.59,
-        "coinbase_close": 47544.46,
-        "premium_usd": -24.13,
-        "premium_pct": -0.050727
-      },
-      {
-        "timestamp": "2026-12-08T11:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47874.96,
-        "coinbase_close": 47851.51,
-        "premium_usd": -23.45,
-        "premium_pct": -0.048982
-      },
-      {
-        "timestamp": "2026-12-08T12:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47632.37,
-        "coinbase_close": 47611.81,
-        "premium_usd": -20.56,
-        "premium_pct": -0.043164
-      },
-      {
-        "timestamp": "2026-12-08T13:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47633.11,
-        "coinbase_close": 47616.67,
-        "premium_usd": -16.44,
-        "premium_pct": -0.034514
-      },
-      {
-        "timestamp": "2026-12-08T14:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46694.41,
-        "coinbase_close": 46664.83,
-        "premium_usd": -29.58,
-        "premium_pct": -0.063348
-      },
-      {
-        "timestamp": "2026-12-08T15:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46371.88,
-        "coinbase_close": 46336.23,
-        "premium_usd": -35.65,
-        "premium_pct": -0.076878
-      },
-      {
-        "timestamp": "2026-12-08T16:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46286.42,
-        "coinbase_close": 46241.32,
-        "premium_usd": -45.1,
-        "premium_pct": -0.097437
-      },
-      {
-        "timestamp": "2026-12-08T17:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 46924.12,
-        "coinbase_close": 46883.93,
-        "premium_usd": -40.19,
-        "premium_pct": -0.085649
-      },
-      {
-        "timestamp": "2026-12-08T18:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47629.88,
-        "coinbase_close": 47592.59,
-        "premium_usd": -37.29,
-        "premium_pct": -0.078291
-      },
-      {
-        "timestamp": "2026-12-08T19:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47684.17,
-        "coinbase_close": 47655.25,
-        "premium_usd": -28.92,
-        "premium_pct": -0.060649
-      },
-      {
-        "timestamp": "2026-12-08T20:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47505.28,
-        "coinbase_close": 47464.6,
-        "premium_usd": -40.68,
-        "premium_pct": -0.085633
-      },
-      {
-        "timestamp": "2026-12-08T21:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47447.59,
-        "coinbase_close": 47402.01,
-        "premium_usd": -45.58,
-        "premium_pct": -0.096064
-      },
-      {
-        "timestamp": "2026-12-08T22:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47564.25,
-        "coinbase_close": 47526.55,
-        "premium_usd": -37.7,
-        "premium_pct": -0.079261
-      },
-      {
-        "timestamp": "2026-12-08T23:00:00Z",
-        "date": "2026-12-08",
-        "binance_close": 47328.08,
-        "coinbase_close": 47283.62,
-        "premium_usd": -44.46,
-        "premium_pct": -0.09394
-      },
       {
         "timestamp": "2026-12-09T00:00:00Z",
         "date": "2026-12-09",
@@ -10932,10 +10696,186 @@
       {
         "timestamp": "2026-12-15T05:00:00Z",
         "date": "2026-12-15",
-        "binance_close": 44721.39,
-        "coinbase_close": 44679.85,
-        "premium_usd": -41.54,
-        "premium_pct": -0.092886
+        "binance_close": 44458.47,
+        "coinbase_close": 44407.21,
+        "premium_usd": -51.26,
+        "premium_pct": -0.115299
+      },
+      {
+        "timestamp": "2026-12-15T06:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 43684.11,
+        "coinbase_close": 43651.79,
+        "premium_usd": -32.32,
+        "premium_pct": -0.073986
+      },
+      {
+        "timestamp": "2026-12-15T07:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 44134.03,
+        "coinbase_close": 44089.41,
+        "premium_usd": -44.62,
+        "premium_pct": -0.101101
+      },
+      {
+        "timestamp": "2026-12-15T08:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 44577.49,
+        "coinbase_close": 44537.39,
+        "premium_usd": -40.1,
+        "premium_pct": -0.089956
+      },
+      {
+        "timestamp": "2026-12-15T09:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 44931.47,
+        "coinbase_close": 44887.72,
+        "premium_usd": -43.75,
+        "premium_pct": -0.097371
+      },
+      {
+        "timestamp": "2026-12-15T10:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45317.83,
+        "coinbase_close": 45279.39,
+        "premium_usd": -38.44,
+        "premium_pct": -0.084823
+      },
+      {
+        "timestamp": "2026-12-15T11:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45349.48,
+        "coinbase_close": 45306.66,
+        "premium_usd": -42.82,
+        "premium_pct": -0.094422
+      },
+      {
+        "timestamp": "2026-12-15T12:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45876.7,
+        "coinbase_close": 45827.86,
+        "premium_usd": -48.84,
+        "premium_pct": -0.106459
+      },
+      {
+        "timestamp": "2026-12-15T13:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45808.68,
+        "coinbase_close": 45767.55,
+        "premium_usd": -41.13,
+        "premium_pct": -0.089786
+      },
+      {
+        "timestamp": "2026-12-15T14:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45063.62,
+        "coinbase_close": 45017.23,
+        "premium_usd": -46.39,
+        "premium_pct": -0.102943
+      },
+      {
+        "timestamp": "2026-12-15T15:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45062.89,
+        "coinbase_close": 45006.33,
+        "premium_usd": -56.56,
+        "premium_pct": -0.125513
+      },
+      {
+        "timestamp": "2026-12-15T16:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 44995.02,
+        "coinbase_close": 44938.7,
+        "premium_usd": -56.32,
+        "premium_pct": -0.125169
+      },
+      {
+        "timestamp": "2026-12-15T17:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45023.5,
+        "coinbase_close": 44974.36,
+        "premium_usd": -49.14,
+        "premium_pct": -0.109143
+      },
+      {
+        "timestamp": "2026-12-15T18:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45360.05,
+        "coinbase_close": 45308.07,
+        "premium_usd": -51.98,
+        "premium_pct": -0.114594
+      },
+      {
+        "timestamp": "2026-12-15T19:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45474.36,
+        "coinbase_close": 45410.77,
+        "premium_usd": -63.59,
+        "premium_pct": -0.139837
+      },
+      {
+        "timestamp": "2026-12-15T20:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45430.55,
+        "coinbase_close": 45364.33,
+        "premium_usd": -66.22,
+        "premium_pct": -0.145761
+      },
+      {
+        "timestamp": "2026-12-15T21:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45233.59,
+        "coinbase_close": 45177.06,
+        "premium_usd": -56.53,
+        "premium_pct": -0.124973
+      },
+      {
+        "timestamp": "2026-12-15T22:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 45075.06,
+        "coinbase_close": 45013.13,
+        "premium_usd": -61.93,
+        "premium_pct": -0.137393
+      },
+      {
+        "timestamp": "2026-12-15T23:00:00Z",
+        "date": "2026-12-15",
+        "binance_close": 44306.35,
+        "coinbase_close": 44237.8,
+        "premium_usd": -68.55,
+        "premium_pct": -0.154718
+      },
+      {
+        "timestamp": "2026-12-16T00:00:00Z",
+        "date": "2026-12-16",
+        "binance_close": 44472.42,
+        "coinbase_close": 44411.13,
+        "premium_usd": -61.29,
+        "premium_pct": -0.137816
+      },
+      {
+        "timestamp": "2026-12-16T01:00:00Z",
+        "date": "2026-12-16",
+        "binance_close": 44617.22,
+        "coinbase_close": 44558.3,
+        "premium_usd": -58.92,
+        "premium_pct": -0.132057
+      },
+      {
+        "timestamp": "2026-12-16T02:00:00Z",
+        "date": "2026-12-16",
+        "binance_close": 44846.96,
+        "coinbase_close": 44784.8,
+        "premium_usd": -62.16,
+        "premium_pct": -0.138605
+      },
+      {
+        "timestamp": "2026-12-16T03:00:00Z",
+        "date": "2026-12-16",
+        "binance_close": 44797.04,
+        "coinbase_close": 44733.76,
+        "premium_usd": -63.28,
+        "premium_pct": -0.141259
       }
     ]
   },
@@ -10954,11 +10894,11 @@
         "speed_mbps": 0.42,
         "est_180d_seconds": 9086.0
       },
-      "agg_window_start_utc": "2026-12-10T01:00:00Z",
-      "last_agg_trade_id": 4167683262,
-      "last_agg_trade_time_ms": 1797311891574,
-      "last_agg_trade_time_utc": "2026-12-15T05:18:11Z",
-      "total_agg_trades_processed": 7012547
+      "agg_window_start_utc": "2026-12-15T19:00:00Z",
+      "last_agg_trade_id": 4169526282,
+      "last_agg_trade_time_ms": 1797392844073,
+      "last_agg_trade_time_utc": "2026-12-16T03:47:24Z",
+      "total_agg_trades_processed": 7602291
     },
     "daily": [
       {
@@ -16783,7 +16723,7 @@
         "sell_volume_btc": 17288.34106,
         "net_volume_btc": -2433.63907,
         "cumulative_cvd_btc": -352657.385489,
-        "source": "mixed_klines_and_aggtrades"
+        "source": "binance_klines_taker_buy"
       },
       {
         "date": "2026-12-11",
@@ -16791,7 +16731,7 @@
         "sell_volume_btc": 14335.37933,
         "net_volume_btc": -819.82023,
         "cumulative_cvd_btc": -353477.205719,
-        "source": "binance_spot_aggtrades"
+        "source": "binance_klines_taker_buy"
       },
       {
         "date": "2026-12-12",
@@ -16799,7 +16739,7 @@
         "sell_volume_btc": 9069.60011,
         "net_volume_btc": -2019.18447,
         "cumulative_cvd_btc": -355496.390189,
-        "source": "binance_spot_aggtrades"
+        "source": "binance_klines_taker_buy"
       },
       {
         "date": "2026-12-13",
@@ -16807,7 +16747,7 @@
         "sell_volume_btc": 8291.09922,
         "net_volume_btc": -944.95234,
         "cumulative_cvd_btc": -356441.342529,
-        "source": "binance_spot_aggtrades"
+        "source": "binance_klines_taker_buy"
       },
       {
         "date": "2026-12-14",
@@ -16815,258 +16755,26 @@
         "sell_volume_btc": 11224.47119,
         "net_volume_btc": 1540.39045,
         "cumulative_cvd_btc": -354900.952079,
-        "source": "binance_spot_aggtrades"
+        "source": "binance_klines_taker_buy"
       },
       {
         "date": "2026-12-15",
-        "buy_volume_btc": 4185.5828,
-        "sell_volume_btc": 4898.60984,
-        "net_volume_btc": -713.02704,
-        "cumulative_cvd_btc": -355613.979119,
+        "buy_volume_btc": 21719.56187,
+        "sell_volume_btc": 21456.23365,
+        "net_volume_btc": 263.32822,
+        "cumulative_cvd_btc": -354637.623859,
+        "source": "mixed_klines_and_aggtrades"
+      },
+      {
+        "date": "2026-12-16",
+        "buy_volume_btc": 2232.16061,
+        "sell_volume_btc": 2015.81992,
+        "net_volume_btc": 216.34069,
+        "cumulative_cvd_btc": -354421.283169,
         "source": "binance_spot_aggtrades"
       }
     ],
     "hourly": [
-      {
-        "timestamp": "2026-12-08T00:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 779.65176,
-        "sell_volume_btc": 943.94973,
-        "net_volume_btc": -164.29797,
-        "cumulative_cvd_btc": -348895.183239,
-        "trade_count": 330962,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T01:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 796.60348,
-        "sell_volume_btc": 762.79438,
-        "net_volume_btc": 33.8091,
-        "cumulative_cvd_btc": -348861.374139,
-        "trade_count": 227511,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T02:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 821.6835,
-        "sell_volume_btc": 897.9763,
-        "net_volume_btc": -76.2928,
-        "cumulative_cvd_btc": -348937.666939,
-        "trade_count": 232291,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T03:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 495.66358,
-        "sell_volume_btc": 464.23164,
-        "net_volume_btc": 31.43194,
-        "cumulative_cvd_btc": -348906.234999,
-        "trade_count": 189005,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T04:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 262.69496,
-        "sell_volume_btc": 210.71542,
-        "net_volume_btc": 51.97954,
-        "cumulative_cvd_btc": -348854.255459,
-        "trade_count": 116043,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T05:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 401.70426,
-        "sell_volume_btc": 421.32873,
-        "net_volume_btc": -19.62447,
-        "cumulative_cvd_btc": -348873.879929,
-        "trade_count": 147236,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T06:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 278.17029,
-        "sell_volume_btc": 300.674,
-        "net_volume_btc": -22.50371,
-        "cumulative_cvd_btc": -348896.383639,
-        "trade_count": 125227,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T07:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 381.73662,
-        "sell_volume_btc": 353.92302,
-        "net_volume_btc": 27.8136,
-        "cumulative_cvd_btc": -348868.570039,
-        "trade_count": 135686,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T08:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 600.10215,
-        "sell_volume_btc": 489.76117,
-        "net_volume_btc": 110.34098,
-        "cumulative_cvd_btc": -348758.229059,
-        "trade_count": 235340,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T09:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 500.07412,
-        "sell_volume_btc": 416.42398,
-        "net_volume_btc": 83.65014,
-        "cumulative_cvd_btc": -348674.578919,
-        "trade_count": 192876,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T10:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 259.84339,
-        "sell_volume_btc": 364.49264,
-        "net_volume_btc": -104.64925,
-        "cumulative_cvd_btc": -348779.228169,
-        "trade_count": 131629,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T11:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 374.19168,
-        "sell_volume_btc": 255.31642,
-        "net_volume_btc": 118.87526,
-        "cumulative_cvd_btc": -348660.352909,
-        "trade_count": 125196,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T12:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 499.2234,
-        "sell_volume_btc": 478.21337,
-        "net_volume_btc": 21.01003,
-        "cumulative_cvd_btc": -348639.342879,
-        "trade_count": 179987,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T13:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 601.09766,
-        "sell_volume_btc": 841.7044,
-        "net_volume_btc": -240.60674,
-        "cumulative_cvd_btc": -348879.949619,
-        "trade_count": 207705,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T14:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 842.57018,
-        "sell_volume_btc": 1131.71977,
-        "net_volume_btc": -289.14959,
-        "cumulative_cvd_btc": -349169.099209,
-        "trade_count": 373962,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T15:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 839.7147,
-        "sell_volume_btc": 1044.37604,
-        "net_volume_btc": -204.66134,
-        "cumulative_cvd_btc": -349373.760549,
-        "trade_count": 395502,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T16:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 813.25733,
-        "sell_volume_btc": 1018.92029,
-        "net_volume_btc": -205.66296,
-        "cumulative_cvd_btc": -349579.423509,
-        "trade_count": 283821,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T17:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 754.14588,
-        "sell_volume_btc": 666.16692,
-        "net_volume_btc": 87.97896,
-        "cumulative_cvd_btc": -349491.444549,
-        "trade_count": 155860,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T18:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 849.91269,
-        "sell_volume_btc": 745.21033,
-        "net_volume_btc": 104.70236,
-        "cumulative_cvd_btc": -349386.742189,
-        "trade_count": 184136,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T19:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 475.84351,
-        "sell_volume_btc": 486.80603,
-        "net_volume_btc": -10.96252,
-        "cumulative_cvd_btc": -349397.704709,
-        "trade_count": 115488,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T20:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 331.11833,
-        "sell_volume_btc": 312.40731,
-        "net_volume_btc": 18.71102,
-        "cumulative_cvd_btc": -349378.993689,
-        "trade_count": 63607,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T21:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 180.50772,
-        "sell_volume_btc": 157.74604,
-        "net_volume_btc": 22.76168,
-        "cumulative_cvd_btc": -349356.232009,
-        "trade_count": 44702,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T22:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 242.69346,
-        "sell_volume_btc": 192.63212,
-        "net_volume_btc": 50.06134,
-        "cumulative_cvd_btc": -349306.170669,
-        "trade_count": 76425,
-        "source": "binance_klines_taker_buy"
-      },
-      {
-        "timestamp": "2026-12-08T23:00:00Z",
-        "date": "2026-12-08",
-        "buy_volume_btc": 276.63236,
-        "sell_volume_btc": 327.25912,
-        "net_volume_btc": -50.62676,
-        "cumulative_cvd_btc": -349356.797429,
-        "trade_count": 107840,
-        "source": "binance_klines_taker_buy"
-      },
       {
         "timestamp": "2026-12-09T00:00:00Z",
         "date": "2026-12-09",
@@ -17324,8 +17032,8 @@
         "sell_volume_btc": 1191.78734,
         "net_volume_btc": -324.33134,
         "cumulative_cvd_btc": -350818.792639,
-        "trade_count": 101826,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 226078,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T02:00:00Z",
@@ -17334,8 +17042,8 @@
         "sell_volume_btc": 649.49504,
         "net_volume_btc": -102.75676,
         "cumulative_cvd_btc": -350921.549399,
-        "trade_count": 81110,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 176614,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T03:00:00Z",
@@ -17344,8 +17052,8 @@
         "sell_volume_btc": 542.17808,
         "net_volume_btc": -140.78067,
         "cumulative_cvd_btc": -351062.330069,
-        "trade_count": 51131,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 167938,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T04:00:00Z",
@@ -17354,8 +17062,8 @@
         "sell_volume_btc": 679.2435,
         "net_volume_btc": -181.97026,
         "cumulative_cvd_btc": -351244.300329,
-        "trade_count": 56522,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 233696,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T05:00:00Z",
@@ -17364,8 +17072,8 @@
         "sell_volume_btc": 947.04005,
         "net_volume_btc": -238.88698,
         "cumulative_cvd_btc": -351483.187309,
-        "trade_count": 65679,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 282888,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T06:00:00Z",
@@ -17374,8 +17082,8 @@
         "sell_volume_btc": 565.91074,
         "net_volume_btc": -64.91775,
         "cumulative_cvd_btc": -351548.105059,
-        "trade_count": 53852,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 252296,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T07:00:00Z",
@@ -17384,8 +17092,8 @@
         "sell_volume_btc": 676.32181,
         "net_volume_btc": -255.29801,
         "cumulative_cvd_btc": -351803.403069,
-        "trade_count": 51882,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 193272,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T08:00:00Z",
@@ -17394,8 +17102,8 @@
         "sell_volume_btc": 1146.15785,
         "net_volume_btc": -339.65176,
         "cumulative_cvd_btc": -352143.054829,
-        "trade_count": 94397,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 364650,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T09:00:00Z",
@@ -17404,8 +17112,8 @@
         "sell_volume_btc": 516.05002,
         "net_volume_btc": 113.62786,
         "cumulative_cvd_btc": -352029.426969,
-        "trade_count": 65885,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 269299,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T10:00:00Z",
@@ -17414,8 +17122,8 @@
         "sell_volume_btc": 277.82201,
         "net_volume_btc": 87.28988,
         "cumulative_cvd_btc": -351942.137089,
-        "trade_count": 35882,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 149793,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T11:00:00Z",
@@ -17424,8 +17132,8 @@
         "sell_volume_btc": 503.07197,
         "net_volume_btc": 147.31165,
         "cumulative_cvd_btc": -351794.825439,
-        "trade_count": 57573,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 221138,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T12:00:00Z",
@@ -17434,8 +17142,8 @@
         "sell_volume_btc": 525.57612,
         "net_volume_btc": -136.7458,
         "cumulative_cvd_btc": -351931.571239,
-        "trade_count": 50834,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 208277,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T13:00:00Z",
@@ -17444,8 +17152,8 @@
         "sell_volume_btc": 1376.18086,
         "net_volume_btc": -88.80164,
         "cumulative_cvd_btc": -352020.372879,
-        "trade_count": 122164,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 462987,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T14:00:00Z",
@@ -17454,8 +17162,8 @@
         "sell_volume_btc": 987.40069,
         "net_volume_btc": -209.36183,
         "cumulative_cvd_btc": -352229.734709,
-        "trade_count": 110268,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 415753,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T15:00:00Z",
@@ -17464,8 +17172,8 @@
         "sell_volume_btc": 1354.42059,
         "net_volume_btc": -389.27028,
         "cumulative_cvd_btc": -352619.004989,
-        "trade_count": 138888,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 484840,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T16:00:00Z",
@@ -17474,8 +17182,8 @@
         "sell_volume_btc": 663.17315,
         "net_volume_btc": 2.69013,
         "cumulative_cvd_btc": -352616.314859,
-        "trade_count": 92008,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 342897,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T17:00:00Z",
@@ -17484,8 +17192,8 @@
         "sell_volume_btc": 371.62092,
         "net_volume_btc": -11.16866,
         "cumulative_cvd_btc": -352627.483519,
-        "trade_count": 53653,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 195156,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T18:00:00Z",
@@ -17494,8 +17202,8 @@
         "sell_volume_btc": 491.76243,
         "net_volume_btc": -15.98799,
         "cumulative_cvd_btc": -352643.471509,
-        "trade_count": 50458,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 206943,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T19:00:00Z",
@@ -17504,8 +17212,8 @@
         "sell_volume_btc": 622.24532,
         "net_volume_btc": 104.17792,
         "cumulative_cvd_btc": -352539.293589,
-        "trade_count": 59137,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 219342,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T20:00:00Z",
@@ -17514,8 +17222,8 @@
         "sell_volume_btc": 628.28091,
         "net_volume_btc": 116.17633,
         "cumulative_cvd_btc": -352423.117259,
-        "trade_count": 49125,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 217400,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T21:00:00Z",
@@ -17524,8 +17232,8 @@
         "sell_volume_btc": 446.28411,
         "net_volume_btc": 81.23037,
         "cumulative_cvd_btc": -352341.886889,
-        "trade_count": 41785,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 201575,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T22:00:00Z",
@@ -17534,8 +17242,8 @@
         "sell_volume_btc": 534.31987,
         "net_volume_btc": -138.79842,
         "cumulative_cvd_btc": -352480.685309,
-        "trade_count": 44525,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 213815,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-10T23:00:00Z",
@@ -17544,8 +17252,8 @@
         "sell_volume_btc": 684.57904,
         "net_volume_btc": -176.70018,
         "cumulative_cvd_btc": -352657.385489,
-        "trade_count": 52318,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 244864,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T00:00:00Z",
@@ -17554,8 +17262,8 @@
         "sell_volume_btc": 643.45102,
         "net_volume_btc": 208.84422,
         "cumulative_cvd_btc": -352448.541269,
-        "trade_count": 78043,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 309561,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T01:00:00Z",
@@ -17564,8 +17272,8 @@
         "sell_volume_btc": 446.26148,
         "net_volume_btc": 138.61883,
         "cumulative_cvd_btc": -352309.922439,
-        "trade_count": 60406,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 207127,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T02:00:00Z",
@@ -17574,8 +17282,8 @@
         "sell_volume_btc": 538.30575,
         "net_volume_btc": -141.11714,
         "cumulative_cvd_btc": -352451.039579,
-        "trade_count": 65055,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 209288,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T03:00:00Z",
@@ -17584,8 +17292,8 @@
         "sell_volume_btc": 739.93475,
         "net_volume_btc": -122.6456,
         "cumulative_cvd_btc": -352573.685179,
-        "trade_count": 84124,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 276054,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T04:00:00Z",
@@ -17594,8 +17302,8 @@
         "sell_volume_btc": 334.33662,
         "net_volume_btc": 36.34205,
         "cumulative_cvd_btc": -352537.343129,
-        "trade_count": 57325,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 184796,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T05:00:00Z",
@@ -17604,8 +17312,8 @@
         "sell_volume_btc": 318.74534,
         "net_volume_btc": -22.68332,
         "cumulative_cvd_btc": -352560.026449,
-        "trade_count": 59039,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 177232,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T06:00:00Z",
@@ -17614,8 +17322,8 @@
         "sell_volume_btc": 315.30378,
         "net_volume_btc": 69.50767,
         "cumulative_cvd_btc": -352490.518779,
-        "trade_count": 51497,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 170782,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T07:00:00Z",
@@ -17624,8 +17332,8 @@
         "sell_volume_btc": 699.64881,
         "net_volume_btc": 100.11722,
         "cumulative_cvd_btc": -352390.401559,
-        "trade_count": 71107,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 191639,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T08:00:00Z",
@@ -17634,8 +17342,8 @@
         "sell_volume_btc": 523.63196,
         "net_volume_btc": 29.24344,
         "cumulative_cvd_btc": -352361.158119,
-        "trade_count": 68452,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 238629,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T09:00:00Z",
@@ -17644,8 +17352,8 @@
         "sell_volume_btc": 300.49648,
         "net_volume_btc": 77.56329,
         "cumulative_cvd_btc": -352283.594829,
-        "trade_count": 49689,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 176371,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T10:00:00Z",
@@ -17654,8 +17362,8 @@
         "sell_volume_btc": 440.06429,
         "net_volume_btc": 28.87167,
         "cumulative_cvd_btc": -352254.723159,
-        "trade_count": 57945,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 190606,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T11:00:00Z",
@@ -17664,8 +17372,8 @@
         "sell_volume_btc": 653.7502,
         "net_volume_btc": -186.8785,
         "cumulative_cvd_btc": -352441.601659,
-        "trade_count": 51875,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 186125,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T12:00:00Z",
@@ -17674,8 +17382,8 @@
         "sell_volume_btc": 563.49697,
         "net_volume_btc": -235.69638,
         "cumulative_cvd_btc": -352677.298039,
-        "trade_count": 47346,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 179184,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T13:00:00Z",
@@ -17684,8 +17392,8 @@
         "sell_volume_btc": 545.02391,
         "net_volume_btc": -146.4864,
         "cumulative_cvd_btc": -352823.784439,
-        "trade_count": 55730,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 212342,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T14:00:00Z",
@@ -17694,8 +17402,8 @@
         "sell_volume_btc": 1455.52601,
         "net_volume_btc": -290.96994,
         "cumulative_cvd_btc": -353114.754379,
-        "trade_count": 146138,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 517499,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T15:00:00Z",
@@ -17704,8 +17412,8 @@
         "sell_volume_btc": 1878.42747,
         "net_volume_btc": -17.32131,
         "cumulative_cvd_btc": -353132.075689,
-        "trade_count": 154174,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 597748,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T16:00:00Z",
@@ -17714,8 +17422,8 @@
         "sell_volume_btc": 885.19967,
         "net_volume_btc": -271.34336,
         "cumulative_cvd_btc": -353403.419049,
-        "trade_count": 84110,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 342037,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T17:00:00Z",
@@ -17724,8 +17432,8 @@
         "sell_volume_btc": 677.07889,
         "net_volume_btc": 39.17286,
         "cumulative_cvd_btc": -353364.246189,
-        "trade_count": 70056,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 274653,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T18:00:00Z",
@@ -17734,8 +17442,8 @@
         "sell_volume_btc": 302.52943,
         "net_volume_btc": 10.8961,
         "cumulative_cvd_btc": -353353.350089,
-        "trade_count": 42408,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 146400,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T19:00:00Z",
@@ -17744,8 +17452,8 @@
         "sell_volume_btc": 300.10277,
         "net_volume_btc": -46.91701,
         "cumulative_cvd_btc": -353400.267099,
-        "trade_count": 43162,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 124102,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T20:00:00Z",
@@ -17754,8 +17462,8 @@
         "sell_volume_btc": 458.1928,
         "net_volume_btc": -128.69704,
         "cumulative_cvd_btc": -353528.964139,
-        "trade_count": 40454,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 147288,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T21:00:00Z",
@@ -17764,8 +17472,8 @@
         "sell_volume_btc": 212.17017,
         "net_volume_btc": 60.16,
         "cumulative_cvd_btc": -353468.804139,
-        "trade_count": 30947,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 109069,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T22:00:00Z",
@@ -17774,8 +17482,8 @@
         "sell_volume_btc": 503.47929,
         "net_volume_btc": 74.12622,
         "cumulative_cvd_btc": -353394.677919,
-        "trade_count": 33377,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 102157,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-11T23:00:00Z",
@@ -17784,8 +17492,8 @@
         "sell_volume_btc": 600.22147,
         "net_volume_btc": -82.5278,
         "cumulative_cvd_btc": -353477.205719,
-        "trade_count": 29962,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 116704,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T00:00:00Z",
@@ -17794,8 +17502,8 @@
         "sell_volume_btc": 586.86442,
         "net_volume_btc": 71.6889,
         "cumulative_cvd_btc": -353405.516819,
-        "trade_count": 55040,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 208108,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T01:00:00Z",
@@ -17804,8 +17512,8 @@
         "sell_volume_btc": 453.3568,
         "net_volume_btc": 24.90406,
         "cumulative_cvd_btc": -353380.612759,
-        "trade_count": 54776,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 192208,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T02:00:00Z",
@@ -17814,8 +17522,8 @@
         "sell_volume_btc": 324.13203,
         "net_volume_btc": -75.06455,
         "cumulative_cvd_btc": -353455.677309,
-        "trade_count": 34500,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 132029,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T03:00:00Z",
@@ -17824,8 +17532,8 @@
         "sell_volume_btc": 457.50605,
         "net_volume_btc": -220.16857,
         "cumulative_cvd_btc": -353675.845879,
-        "trade_count": 28815,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 114643,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T04:00:00Z",
@@ -17834,8 +17542,8 @@
         "sell_volume_btc": 522.96087,
         "net_volume_btc": -182.7626,
         "cumulative_cvd_btc": -353858.608479,
-        "trade_count": 44168,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 169875,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T05:00:00Z",
@@ -17844,8 +17552,8 @@
         "sell_volume_btc": 416.33533,
         "net_volume_btc": -147.19779,
         "cumulative_cvd_btc": -354005.806269,
-        "trade_count": 34861,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 133290,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T06:00:00Z",
@@ -17854,8 +17562,8 @@
         "sell_volume_btc": 279.95155,
         "net_volume_btc": -105.15258,
         "cumulative_cvd_btc": -354110.958849,
-        "trade_count": 25650,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 94851,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T07:00:00Z",
@@ -17864,8 +17572,8 @@
         "sell_volume_btc": 260.06378,
         "net_volume_btc": -28.63266,
         "cumulative_cvd_btc": -354139.591509,
-        "trade_count": 29291,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 92874,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T08:00:00Z",
@@ -17874,8 +17582,8 @@
         "sell_volume_btc": 221.13403,
         "net_volume_btc": -49.90668,
         "cumulative_cvd_btc": -354189.498189,
-        "trade_count": 23534,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 76426,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T09:00:00Z",
@@ -17884,8 +17592,8 @@
         "sell_volume_btc": 356.45857,
         "net_volume_btc": 26.10164,
         "cumulative_cvd_btc": -354163.396549,
-        "trade_count": 41024,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 143384,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T10:00:00Z",
@@ -17894,8 +17602,8 @@
         "sell_volume_btc": 158.88134,
         "net_volume_btc": 19.52453,
         "cumulative_cvd_btc": -354143.872019,
-        "trade_count": 26756,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 81235,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T11:00:00Z",
@@ -17904,8 +17612,8 @@
         "sell_volume_btc": 314.77265,
         "net_volume_btc": -141.52332,
         "cumulative_cvd_btc": -354285.395339,
-        "trade_count": 23007,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 81657,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T12:00:00Z",
@@ -17914,8 +17622,8 @@
         "sell_volume_btc": 401.94561,
         "net_volume_btc": -186.11496,
         "cumulative_cvd_btc": -354471.510299,
-        "trade_count": 30258,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 109114,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T13:00:00Z",
@@ -17924,8 +17632,8 @@
         "sell_volume_btc": 451.51371,
         "net_volume_btc": -83.83302,
         "cumulative_cvd_btc": -354555.343319,
-        "trade_count": 41095,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 149876,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T14:00:00Z",
@@ -17934,8 +17642,8 @@
         "sell_volume_btc": 513.56783,
         "net_volume_btc": 27.27719,
         "cumulative_cvd_btc": -354528.066129,
-        "trade_count": 54522,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 196548,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T15:00:00Z",
@@ -17944,8 +17652,8 @@
         "sell_volume_btc": 511.19303,
         "net_volume_btc": -90.31642,
         "cumulative_cvd_btc": -354618.382549,
-        "trade_count": 38485,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 137656,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T16:00:00Z",
@@ -17954,8 +17662,8 @@
         "sell_volume_btc": 562.38819,
         "net_volume_btc": -239.18679,
         "cumulative_cvd_btc": -354857.569339,
-        "trade_count": 39215,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 141939,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T17:00:00Z",
@@ -17964,8 +17672,8 @@
         "sell_volume_btc": 416.41092,
         "net_volume_btc": -33.9048,
         "cumulative_cvd_btc": -354891.474139,
-        "trade_count": 42007,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 170140,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T18:00:00Z",
@@ -17974,8 +17682,8 @@
         "sell_volume_btc": 335.09504,
         "net_volume_btc": -104.90447,
         "cumulative_cvd_btc": -354996.378609,
-        "trade_count": 30887,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 130339,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T19:00:00Z",
@@ -17984,8 +17692,8 @@
         "sell_volume_btc": 181.24382,
         "net_volume_btc": -48.54115,
         "cumulative_cvd_btc": -355044.919759,
-        "trade_count": 21247,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 90135,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T20:00:00Z",
@@ -17994,8 +17702,8 @@
         "sell_volume_btc": 115.65105,
         "net_volume_btc": 26.62955,
         "cumulative_cvd_btc": -355018.290209,
-        "trade_count": 17638,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 73878,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T21:00:00Z",
@@ -18004,8 +17712,8 @@
         "sell_volume_btc": 160.55271,
         "net_volume_btc": 36.80114,
         "cumulative_cvd_btc": -354981.489069,
-        "trade_count": 22124,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 93413,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T22:00:00Z",
@@ -18014,8 +17722,8 @@
         "sell_volume_btc": 338.76621,
         "net_volume_btc": -109.70992,
         "cumulative_cvd_btc": -355091.198989,
-        "trade_count": 22349,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 82146,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-12T23:00:00Z",
@@ -18024,8 +17732,8 @@
         "sell_volume_btc": 728.85457,
         "net_volume_btc": -405.1912,
         "cumulative_cvd_btc": -355496.390189,
-        "trade_count": 55972,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 226925,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T00:00:00Z",
@@ -18034,8 +17742,8 @@
         "sell_volume_btc": 285.86751,
         "net_volume_btc": -5.82956,
         "cumulative_cvd_btc": -355502.219749,
-        "trade_count": 28690,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 89426,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T01:00:00Z",
@@ -18044,8 +17752,8 @@
         "sell_volume_btc": 153.3851,
         "net_volume_btc": 137.31704,
         "cumulative_cvd_btc": -355364.902709,
-        "trade_count": 20607,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 67670,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T02:00:00Z",
@@ -18054,8 +17762,8 @@
         "sell_volume_btc": 108.02313,
         "net_volume_btc": 26.69877,
         "cumulative_cvd_btc": -355338.203939,
-        "trade_count": 16632,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 55451,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T03:00:00Z",
@@ -18064,8 +17772,8 @@
         "sell_volume_btc": 193.24122,
         "net_volume_btc": -33.0109,
         "cumulative_cvd_btc": -355371.214839,
-        "trade_count": 18648,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 62097,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T04:00:00Z",
@@ -18074,8 +17782,8 @@
         "sell_volume_btc": 190.12795,
         "net_volume_btc": 36.6068,
         "cumulative_cvd_btc": -355334.608039,
-        "trade_count": 18931,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 57828,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T05:00:00Z",
@@ -18084,8 +17792,8 @@
         "sell_volume_btc": 532.2495,
         "net_volume_btc": 113.02025,
         "cumulative_cvd_btc": -355221.587789,
-        "trade_count": 55929,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 197924,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T06:00:00Z",
@@ -18094,8 +17802,8 @@
         "sell_volume_btc": 406.34454,
         "net_volume_btc": -126.73016,
         "cumulative_cvd_btc": -355348.317949,
-        "trade_count": 31797,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 118539,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T07:00:00Z",
@@ -18104,8 +17812,8 @@
         "sell_volume_btc": 390.12684,
         "net_volume_btc": -96.236,
         "cumulative_cvd_btc": -355444.553949,
-        "trade_count": 30281,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 98202,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T08:00:00Z",
@@ -18114,8 +17822,8 @@
         "sell_volume_btc": 388.03632,
         "net_volume_btc": -183.86452,
         "cumulative_cvd_btc": -355628.418469,
-        "trade_count": 25639,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 97797,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T09:00:00Z",
@@ -18124,8 +17832,8 @@
         "sell_volume_btc": 381.66203,
         "net_volume_btc": -173.05203,
         "cumulative_cvd_btc": -355801.470499,
-        "trade_count": 29797,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 122262,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T10:00:00Z",
@@ -18134,8 +17842,8 @@
         "sell_volume_btc": 644.60045,
         "net_volume_btc": -156.42071,
         "cumulative_cvd_btc": -355957.891209,
-        "trade_count": 62207,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 245390,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T11:00:00Z",
@@ -18144,8 +17852,8 @@
         "sell_volume_btc": 322.99694,
         "net_volume_btc": 15.36521,
         "cumulative_cvd_btc": -355942.525999,
-        "trade_count": 39465,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 131435,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T12:00:00Z",
@@ -18154,8 +17862,8 @@
         "sell_volume_btc": 267.99759,
         "net_volume_btc": 68.52413,
         "cumulative_cvd_btc": -355874.001869,
-        "trade_count": 36654,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 124211,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T13:00:00Z",
@@ -18164,8 +17872,8 @@
         "sell_volume_btc": 317.05096,
         "net_volume_btc": 3.38138,
         "cumulative_cvd_btc": -355870.620489,
-        "trade_count": 42980,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 137880,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T14:00:00Z",
@@ -18174,8 +17882,8 @@
         "sell_volume_btc": 492.17319,
         "net_volume_btc": 24.58075,
         "cumulative_cvd_btc": -355846.039739,
-        "trade_count": 51890,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 152697,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T15:00:00Z",
@@ -18184,8 +17892,8 @@
         "sell_volume_btc": 1042.1993,
         "net_volume_btc": -512.80893,
         "cumulative_cvd_btc": -356358.848669,
-        "trade_count": 49472,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 189361,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T16:00:00Z",
@@ -18194,8 +17902,8 @@
         "sell_volume_btc": 501.2012,
         "net_volume_btc": -187.69351,
         "cumulative_cvd_btc": -356546.542179,
-        "trade_count": 46994,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 184249,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T17:00:00Z",
@@ -18204,8 +17912,8 @@
         "sell_volume_btc": 395.8926,
         "net_volume_btc": 103.42943,
         "cumulative_cvd_btc": -356443.112749,
-        "trade_count": 36483,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 138875,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T18:00:00Z",
@@ -18214,8 +17922,8 @@
         "sell_volume_btc": 358.83115,
         "net_volume_btc": 64.46777,
         "cumulative_cvd_btc": -356378.644979,
-        "trade_count": 30413,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 118876,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T19:00:00Z",
@@ -18224,8 +17932,8 @@
         "sell_volume_btc": 152.74156,
         "net_volume_btc": 12.47742,
         "cumulative_cvd_btc": -356366.167559,
-        "trade_count": 17141,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 66014,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T20:00:00Z",
@@ -18234,8 +17942,8 @@
         "sell_volume_btc": 234.87261,
         "net_volume_btc": -12.02573,
         "cumulative_cvd_btc": -356378.193289,
-        "trade_count": 16502,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 64406,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T21:00:00Z",
@@ -18244,8 +17952,8 @@
         "sell_volume_btc": 144.37444,
         "net_volume_btc": -24.86953,
         "cumulative_cvd_btc": -356403.062819,
-        "trade_count": 15763,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 60915,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T22:00:00Z",
@@ -18254,8 +17962,8 @@
         "sell_volume_btc": 225.18874,
         "net_volume_btc": -47.79089,
         "cumulative_cvd_btc": -356450.853709,
-        "trade_count": 29540,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 120907,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-13T23:00:00Z",
@@ -18264,8 +17972,8 @@
         "sell_volume_btc": 161.91435,
         "net_volume_btc": 9.51118,
         "cumulative_cvd_btc": -356441.342529,
-        "trade_count": 45284,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 189023,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T00:00:00Z",
@@ -18274,8 +17982,8 @@
         "sell_volume_btc": 491.29392,
         "net_volume_btc": 23.83169,
         "cumulative_cvd_btc": -356417.510839,
-        "trade_count": 51550,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 175736,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T01:00:00Z",
@@ -18284,8 +17992,8 @@
         "sell_volume_btc": 626.16247,
         "net_volume_btc": -199.46957,
         "cumulative_cvd_btc": -356616.980409,
-        "trade_count": 69746,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 250576,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T02:00:00Z",
@@ -18294,8 +18002,8 @@
         "sell_volume_btc": 534.08814,
         "net_volume_btc": -64.42606,
         "cumulative_cvd_btc": -356681.406469,
-        "trade_count": 69455,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 247157,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T03:00:00Z",
@@ -18304,8 +18012,8 @@
         "sell_volume_btc": 470.72041,
         "net_volume_btc": -124.48648,
         "cumulative_cvd_btc": -356805.892949,
-        "trade_count": 50373,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 178922,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T04:00:00Z",
@@ -18314,8 +18022,8 @@
         "sell_volume_btc": 259.08518,
         "net_volume_btc": 19.37758,
         "cumulative_cvd_btc": -356786.515369,
-        "trade_count": 40001,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 155302,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T05:00:00Z",
@@ -18324,8 +18032,8 @@
         "sell_volume_btc": 239.74388,
         "net_volume_btc": -19.01375,
         "cumulative_cvd_btc": -356805.529119,
-        "trade_count": 35602,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 145509,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T06:00:00Z",
@@ -18334,8 +18042,8 @@
         "sell_volume_btc": 184.00275,
         "net_volume_btc": -0.65856,
         "cumulative_cvd_btc": -356806.187679,
-        "trade_count": 39918,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 106765,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T07:00:00Z",
@@ -18344,8 +18052,8 @@
         "sell_volume_btc": 277.89832,
         "net_volume_btc": -10.69453,
         "cumulative_cvd_btc": -356816.882209,
-        "trade_count": 44903,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 135596,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T08:00:00Z",
@@ -18354,8 +18062,8 @@
         "sell_volume_btc": 614.70326,
         "net_volume_btc": -33.96654,
         "cumulative_cvd_btc": -356850.848749,
-        "trade_count": 63053,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 203533,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T09:00:00Z",
@@ -18364,8 +18072,8 @@
         "sell_volume_btc": 413.79386,
         "net_volume_btc": 12.82776,
         "cumulative_cvd_btc": -356838.020989,
-        "trade_count": 54639,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 164992,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T10:00:00Z",
@@ -18374,8 +18082,8 @@
         "sell_volume_btc": 195.72322,
         "net_volume_btc": 74.18172,
         "cumulative_cvd_btc": -356763.839269,
-        "trade_count": 52602,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 160107,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T11:00:00Z",
@@ -18384,8 +18092,8 @@
         "sell_volume_btc": 323.21728,
         "net_volume_btc": 62.59492,
         "cumulative_cvd_btc": -356701.244349,
-        "trade_count": 44772,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 165903,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T12:00:00Z",
@@ -18394,8 +18102,8 @@
         "sell_volume_btc": 248.60237,
         "net_volume_btc": 150.69326,
         "cumulative_cvd_btc": -356550.551089,
-        "trade_count": 39695,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 129163,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T13:00:00Z",
@@ -18404,8 +18112,8 @@
         "sell_volume_btc": 369.66482,
         "net_volume_btc": 184.41075,
         "cumulative_cvd_btc": -356366.140339,
-        "trade_count": 52308,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 171966,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T14:00:00Z",
@@ -18414,8 +18122,8 @@
         "sell_volume_btc": 691.38073,
         "net_volume_btc": 264.26304,
         "cumulative_cvd_btc": -356101.877299,
-        "trade_count": 88484,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 320343,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T15:00:00Z",
@@ -18424,8 +18132,8 @@
         "sell_volume_btc": 768.50514,
         "net_volume_btc": 605.80931,
         "cumulative_cvd_btc": -355496.067989,
-        "trade_count": 97171,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 393812,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T16:00:00Z",
@@ -18434,8 +18142,8 @@
         "sell_volume_btc": 739.23315,
         "net_volume_btc": -231.85464,
         "cumulative_cvd_btc": -355727.922629,
-        "trade_count": 75566,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 343808,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T17:00:00Z",
@@ -18444,8 +18152,8 @@
         "sell_volume_btc": 388.75916,
         "net_volume_btc": -6.87667,
         "cumulative_cvd_btc": -355734.799299,
-        "trade_count": 53145,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 224843,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T18:00:00Z",
@@ -18454,8 +18162,8 @@
         "sell_volume_btc": 327.53782,
         "net_volume_btc": 152.25404,
         "cumulative_cvd_btc": -355582.545259,
-        "trade_count": 47425,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 200786,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T19:00:00Z",
@@ -18464,8 +18172,8 @@
         "sell_volume_btc": 285.90528,
         "net_volume_btc": 247.01239,
         "cumulative_cvd_btc": -355335.532869,
-        "trade_count": 36747,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 163603,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T20:00:00Z",
@@ -18474,8 +18182,8 @@
         "sell_volume_btc": 344.51304,
         "net_volume_btc": 281.13223,
         "cumulative_cvd_btc": -355054.400639,
-        "trade_count": 44772,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 212718,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T21:00:00Z",
@@ -18484,8 +18192,8 @@
         "sell_volume_btc": 573.05461,
         "net_volume_btc": 47.52758,
         "cumulative_cvd_btc": -355006.873059,
-        "trade_count": 50388,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 249742,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T22:00:00Z",
@@ -18494,8 +18202,8 @@
         "sell_volume_btc": 1292.30694,
         "net_volume_btc": -172.89429,
         "cumulative_cvd_btc": -355179.767349,
-        "trade_count": 107591,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 427716,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-14T23:00:00Z",
@@ -18504,8 +18212,8 @@
         "sell_volume_btc": 564.57544,
         "net_volume_btc": 278.81527,
         "cumulative_cvd_btc": -354900.952079,
-        "trade_count": 69709,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 363881,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-15T00:00:00Z",
@@ -18514,8 +18222,8 @@
         "sell_volume_btc": 951.36962,
         "net_volume_btc": 233.25868,
         "cumulative_cvd_btc": -354667.693399,
-        "trade_count": 55490,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 278650,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-15T01:00:00Z",
@@ -18524,8 +18232,8 @@
         "sell_volume_btc": 387.30869,
         "net_volume_btc": -52.44426,
         "cumulative_cvd_btc": -354720.137659,
-        "trade_count": 46766,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 269703,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-15T02:00:00Z",
@@ -18534,8 +18242,8 @@
         "sell_volume_btc": 573.45935,
         "net_volume_btc": -227.68319,
         "cumulative_cvd_btc": -354947.820849,
-        "trade_count": 48384,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 252780,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-15T03:00:00Z",
@@ -18544,8 +18252,8 @@
         "sell_volume_btc": 374.72118,
         "net_volume_btc": -33.07384,
         "cumulative_cvd_btc": -354980.894689,
-        "trade_count": 45545,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 227476,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-15T04:00:00Z",
@@ -18554,17 +18262,237 @@
         "sell_volume_btc": 2379.93185,
         "net_volume_btc": -752.20039,
         "cumulative_cvd_btc": -355733.095079,
-        "trade_count": 112775,
-        "source": "binance_spot_aggtrades"
+        "trade_count": 524638,
+        "source": "binance_klines_taker_buy"
       },
       {
         "timestamp": "2026-12-15T05:00:00Z",
         "date": "2026-12-15",
-        "buy_volume_btc": 350.93511,
-        "sell_volume_btc": 231.81915,
-        "net_volume_btc": 119.11596,
-        "cumulative_cvd_btc": -355613.979119,
-        "trade_count": 22710,
+        "buy_volume_btc": 954.49662,
+        "sell_volume_btc": 763.46315,
+        "net_volume_btc": 191.03347,
+        "cumulative_cvd_btc": -355542.061609,
+        "trade_count": 383509,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T06:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 1731.95788,
+        "sell_volume_btc": 2024.51249,
+        "net_volume_btc": -292.55461,
+        "cumulative_cvd_btc": -355834.616219,
+        "trade_count": 471041,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T07:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 1622.93714,
+        "sell_volume_btc": 1240.60324,
+        "net_volume_btc": 382.3339,
+        "cumulative_cvd_btc": -355452.282319,
+        "trade_count": 428053,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T08:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 1220.15594,
+        "sell_volume_btc": 1076.08893,
+        "net_volume_btc": 144.06701,
+        "cumulative_cvd_btc": -355308.215309,
+        "trade_count": 347000,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T09:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 496.21656,
+        "sell_volume_btc": 443.59566,
+        "net_volume_btc": 52.6209,
+        "cumulative_cvd_btc": -355255.594409,
+        "trade_count": 191109,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T10:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 965.8507,
+        "sell_volume_btc": 796.59736,
+        "net_volume_btc": 169.25334,
+        "cumulative_cvd_btc": -355086.341069,
+        "trade_count": 248094,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T11:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 549.05402,
+        "sell_volume_btc": 546.06469,
+        "net_volume_btc": 2.98933,
+        "cumulative_cvd_btc": -355083.351739,
+        "trade_count": 191108,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T12:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 871.87566,
+        "sell_volume_btc": 762.49816,
+        "net_volume_btc": 109.3775,
+        "cumulative_cvd_btc": -354973.974239,
+        "trade_count": 254139,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T13:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 838.98822,
+        "sell_volume_btc": 645.01021,
+        "net_volume_btc": 193.97801,
+        "cumulative_cvd_btc": -354779.996229,
+        "trade_count": 203915,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T14:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 2264.19926,
+        "sell_volume_btc": 2988.6461,
+        "net_volume_btc": -724.44684,
+        "cumulative_cvd_btc": -355504.443069,
+        "trade_count": 603856,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T15:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 1050.7451,
+        "sell_volume_btc": 831.15548,
+        "net_volume_btc": 219.58962,
+        "cumulative_cvd_btc": -355284.853449,
+        "trade_count": 468396,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T16:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 583.53735,
+        "sell_volume_btc": 606.89438,
+        "net_volume_btc": -23.35703,
+        "cumulative_cvd_btc": -355308.210479,
+        "trade_count": 292154,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T17:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 605.09059,
+        "sell_volume_btc": 405.42445,
+        "net_volume_btc": 199.66614,
+        "cumulative_cvd_btc": -355108.544339,
+        "trade_count": 231292,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T18:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 1491.6636,
+        "sell_volume_btc": 933.28043,
+        "net_volume_btc": 558.38317,
+        "cumulative_cvd_btc": -354550.161169,
+        "trade_count": 342203,
+        "source": "binance_klines_taker_buy"
+      },
+      {
+        "timestamp": "2026-12-15T19:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 612.46838,
+        "sell_volume_btc": 526.50642,
+        "net_volume_btc": 85.96196,
+        "cumulative_cvd_btc": -354464.199209,
+        "trade_count": 68843,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-15T20:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 492.15255,
+        "sell_volume_btc": 387.49833,
+        "net_volume_btc": 104.65422,
+        "cumulative_cvd_btc": -354359.544989,
+        "trade_count": 51453,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-15T21:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 318.56663,
+        "sell_volume_btc": 524.44277,
+        "net_volume_btc": -205.87614,
+        "cumulative_cvd_btc": -354565.421129,
+        "trade_count": 49127,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-15T22:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 401.73653,
+        "sell_volume_btc": 397.6767,
+        "net_volume_btc": 4.05983,
+        "cumulative_cvd_btc": -354561.361299,
+        "trade_count": 46170,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-15T23:00:00Z",
+        "date": "2026-12-15",
+        "buy_volume_btc": 813.22145,
+        "sell_volume_btc": 889.48401,
+        "net_volume_btc": -76.26256,
+        "cumulative_cvd_btc": -354637.623859,
+        "trade_count": 90376,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-16T00:00:00Z",
+        "date": "2026-12-16",
+        "buy_volume_btc": 868.84117,
+        "sell_volume_btc": 576.89684,
+        "net_volume_btc": 291.94433,
+        "cumulative_cvd_btc": -354345.679529,
+        "trade_count": 90005,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-16T01:00:00Z",
+        "date": "2026-12-16",
+        "buy_volume_btc": 538.20843,
+        "sell_volume_btc": 502.08026,
+        "net_volume_btc": 36.12817,
+        "cumulative_cvd_btc": -354309.551359,
+        "trade_count": 75958,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-16T02:00:00Z",
+        "date": "2026-12-16",
+        "buy_volume_btc": 452.20126,
+        "sell_volume_btc": 603.73464,
+        "net_volume_btc": -151.53338,
+        "cumulative_cvd_btc": -354461.084739,
+        "trade_count": 65937,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-16T03:00:00Z",
+        "date": "2026-12-16",
+        "buy_volume_btc": 372.90975,
+        "sell_volume_btc": 333.10818,
+        "net_volume_btc": 39.80157,
+        "cumulative_cvd_btc": -354421.283169,
+        "trade_count": 51875,
         "source": "binance_spot_aggtrades"
       }
     ]
@@ -18574,9 +18502,9 @@
     "source_url": "https://www.tftc.io/bitcoin-etf-flows/data.json",
     "underlying_sources": "SoSoValue (daily aggregates and per-fund flows); issuer disclosures as tabulated by Farside Investors (per-fund history through mid-2026); mempool.space (BTC price, ~21:00 UTC mark).",
     "units": "USD",
-    "updated_through": "2026-12-11",
-    "source_date_modified": "2026-12-11T22:00:00Z",
-    "fetched_at_utc": "2026-12-15T05:17:55Z",
+    "updated_through": "2026-12-14",
+    "source_date_modified": "2026-12-14T22:00:00Z",
+    "fetched_at_utc": "2026-12-16T03:47:12Z",
     "etf_tickers": [
       "ARKB",
       "BITB",
@@ -18590,30 +18518,10 @@
       "GBTC",
       "HODL",
       "IBIT",
-      "MSBT"
+      "MSBT",
+      "TBIT"
     ],
     "daily": [
-      {
-        "date": "2026-06-18",
-        "total_net_flow_usd": -90700000.0,
-        "vendor_net_flow_usd": -90656608.71999998,
-        "total_net_assets_usd": 78324842891.71603,
-        "btc_close_usd": 63019.0,
-        "per_etf_usd": {
-          "ARKB": 0.0,
-          "BITB": 0.0,
-          "BRRR": 0.0,
-          "BTC": 0.0,
-          "BTCO": 0.0,
-          "BTCW": 0.0,
-          "EZBC": 0.0,
-          "FBTC": 0.0,
-          "GBTC": 0.0,
-          "HODL": -4400000.0,
-          "IBIT": -96700000.0,
-          "MSBT": 10400000.0
-        }
-      },
       {
         "date": "2026-06-22",
         "total_net_flow_usd": -68300000.0,
@@ -21190,6 +21098,27 @@
           "HODL": 0.0,
           "IBIT": -75821760.0,
           "MSBT": 0.0
+        }
+      },
+      {
+        "date": "2026-12-14",
+        "total_net_flow_usd": -293098053.76,
+        "vendor_net_flow_usd": -293098053.76,
+        "total_net_assets_usd": 54255003881.70832,
+        "btc_close_usd": 46499.0,
+        "per_etf_usd": {
+          "BITB": -3283875.4,
+          "BRRR": 0.0,
+          "BTC": 37174685.0,
+          "BTCO": 0.0,
+          "BTCW": 0.0,
+          "EZBC": 0.0,
+          "FBTC": -115355271.9,
+          "GBTC": -47973742.0,
+          "HODL": 0.0,
+          "IBIT": -153889840.0,
+          "MSBT": -5602373.699999999,
+          "TBIT": -4167635.7600000002
         }
       }
     ]
