@@ -1,0 +1,285 @@
+/* Chart B: Coinbase Premium Dashboard Module */
+.prem-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.prem-stat-card {
+  background: var(--bg-base, #090d16);
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 8px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.prem-stat-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--text-secondary, #94a3b8);
+  white-space: nowrap;
+}
+
+.prem-stat-tag {
+  font-size: 10px;
+  padding: 1px 5px;
+  border-radius: 999px;
+  border: 1px solid var(--border-strong, #334155);
+  color: var(--text-secondary, #94a3b8);
+}
+
+.prem-stat-tag.live {
+  border-color: rgba(16, 185, 129, 0.45);
+  background: rgba(16, 185, 129, 0.12);
+  color: #34d399;
+}
+
+.prem-stat-tag.hourly {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+
+.prem-stat-val {
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-primary, #f1f5f9);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prem-stat-val.pos {
+  color: #10b981;
+}
+
+.prem-stat-val.neg {
+  color: #ef4444;
+}
+
+.prem-stat-sub {
+  font-size: 10.5px;
+  color: var(--text-muted, #64748b);
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.prem-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 6px 10px;
+  background: var(--bg-base, #090d16);
+  border: 1px solid var(--border, #1f2937);
+  border-radius: 7px;
+  font-size: 11px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.prem-meta-left {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.prem-mode-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 600;
+  border: 1px solid var(--border-strong, #334155);
+  background: rgba(30, 41, 59, 0.65);
+  color: #e2e8f0;
+}
+
+.prem-mode-badge.intraday {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: rgba(56, 189, 248, 0.12);
+  color: #7dd3fc;
+}
+
+.prem-mode-badge.hourly {
+  border-color: rgba(245, 158, 11, 0.45);
+  background: rgba(245, 158, 11, 0.12);
+  color: #fbbf24;
+}
+
+.prem-legend-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  font-size: 11.5px;
+  color: var(--text-secondary, #94a3b8);
+}
+
+.prem-legend-items {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.prem-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #cbd5e1;
+  user-select: none;
+}
+
+.prem-legend-toggle {
+  appearance: none;
+  background: rgba(250, 204, 21, 0.1);
+  border: 1px solid rgba(250, 204, 21, 0.38);
+  border-radius: 999px;
+  padding: 2px 8px;
+  color: #fef08a;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.prem-legend-toggle:hover {
+  border-color: rgba(250, 204, 21, 0.7);
+}
+
+.prem-legend-toggle.off {
+  opacity: 0.45;
+  background: transparent;
+  border-color: var(--border-strong, #334155);
+  color: var(--text-muted, #64748b);
+  text-decoration: line-through;
+}
+
+.prem-swatch-bar {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.prem-swatch-pos {
+  background: #10b981;
+}
+
+.prem-swatch-neg {
+  background: #ef4444;
+}
+
+.prem-swatch-price {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid #f8fafc;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.prem-swatch-ma7 {
+  width: 16px;
+  height: 0;
+  border-top: 2px solid #facc15;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+.prem-legend-hints {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 10.5px;
+  color: var(--text-muted, #64748b);
+}
+
+.prem-hint-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.prem-swatch-hatch {
+  width: 11px;
+  height: 11px;
+  border-radius: 2px;
+  border: 1px solid rgba(148, 163, 184, 0.65);
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(16, 185, 129, 0.55),
+    rgba(16, 185, 129, 0.55) 2px,
+    rgba(15, 23, 42, 0.5) 2px,
+    rgba(15, 23, 42, 0.5) 4px
+  );
+  display: inline-block;
+}
+
+.prem-swatch-anom {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  border: 1.8px solid #f59e0b;
+  color: #fbbf24;
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 9px;
+  text-align: center;
+  display: inline-block;
+}
+
+.prem-chart-wrap {
+  height: 330px;
+}
+
+@media (max-width: 780px) {
+  .prem-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .prem-chart-wrap {
+    height: 290px;
+  }
+}
+
+@media (max-width: 520px) {
+  .prem-stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .prem-stat-card {
+    padding: 7px 8px;
+  }
+  .prem-stat-val {
+    font-size: 14px;
+  }
+  .prem-meta-row {
+    font-size: 10.5px;
+    padding: 6px 8px;
+  }
+  .prem-legend-bar {
+    font-size: 11px;
+    gap: 6px;
+  }
+  .prem-chart-wrap {
+    height: 270px;
+  }
+}

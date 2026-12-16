@@ -36,11 +36,16 @@ BINANCE_VISION_ARCHIVE_TEMPLATE = (
     "BTCUSDT-aggTrades-{date}.zip"
 )
 COINBASE_CANDLES_URL = "https://api.exchange.coinbase.com/products/BTC-USD/candles"
+COINBASE_TICKER_URL = "https://api.exchange.coinbase.com/products/BTC-USD/ticker"
 TFTC_ETF_URL = "https://www.tftc.io/bitcoin-etf-flows/data.json"
 
 DAILY_LOOKBACK_DAYS = 180
 CVD_DAILY_LOOKBACK_DAYS = 730
 HOURLY_LOOKBACK_DAYS = 7
+
+CANDLE_MAX_TS_DIFF_SEC = 60.0
+REALTIME_MAX_TS_DIFF_SEC = 10.0
+PREMIUM_ANOMALY_ABS_PCT = 0.50
 
 DEFAULT_MAX_AGG_REQUESTS = int(os.getenv("CVD_MAX_AGG_REQUESTS", "1800"))
 DEFAULT_MAX_AGG_SECONDS = float(os.getenv("CVD_MAX_AGG_SECONDS", "120"))
@@ -90,9 +95,38 @@ def ms_to_date_utc(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000.0, tz=timezone.utc).strftime("%Y-%m-%d")
 
 
+def parse_iso_to_ms(iso_str: str | None) -> int | None:
+    """Parse UTC ISO-8601 string (including nanosecond precision) into epoch milliseconds."""
+    if not iso_str or not isinstance(iso_str, str):
+        return None
+    s = iso_str.strip()
+    if not s:
+        return None
+    try:
+        if s.endswith("Z"):
+            s = s[:-1] + "+00:00"
+        if "." in s:
+            dot_idx = s.index(".")
+            tz_idx = max(s.find("+", dot_idx), s.find("-", dot_idx))
+            if tz_idx == -1:
+                frac = s[dot_idx + 1 :]
+                tz_part = ""
+            else:
+                frac = s[dot_idx + 1 : tz_idx]
+                tz_part = s[tz_idx:]
+            frac = "".join(ch for ch in frac if ch.isdigit())[:6].ljust(6, "0")
+            s = f"{s[:dot_idx]}.{frac}{tz_part}"
+        return int(datetime.fromisoformat(s).timestamp() * 1000)
+    except Exception:
+        return None
+
+
 def iso_to_ms(iso_str: str) -> int:
     """Parse UTC ISO-8601 string into epoch milliseconds."""
-    return int(datetime.fromisoformat(iso_str.replace("Z", "+00:00")).timestamp() * 1000)
+    ms = parse_iso_to_ms(iso_str)
+    if ms is None:
+        raise ValueError(f"Invalid ISO timestamp: {iso_str!r}")
+    return ms
 
 
 def to_float_or_none(val: Any) -> float | None:
@@ -212,11 +246,17 @@ def fetch_binance_klines(
         if end_ms is not None:
             params["endTime"] = end_ms
         raw, _, used_base_url = binance_get_json(session, "/api/v3/klines", params)
+        captured_ms = int(time.time() * 1000)
         if not raw:
             break
 
+        period_ms = 86_400_000 if interval == "1d" else 3_600_000
         for row in raw:
             open_ms = int(row[0])
+            close_time_ms = int(row[6])
+            close_boundary_ms = open_ms + period_ms
+            is_closed = captured_ms > close_time_ms
+            price_ts_ms = close_boundary_ms if is_closed else captured_ms
             ts_iso = ms_to_iso_utc(open_ms)
             date_str = ms_to_date_utc(open_ms)
             vol = float(row[5])
@@ -225,6 +265,9 @@ def fetch_binance_klines(
                 "date": date_str,
                 "timestamp": ts_iso,
                 "timestamp_ms": open_ms,
+                "price_ts": ms_to_iso_utc(price_ts_ms),
+                "price_ts_ms": price_ts_ms,
+                "is_closed": is_closed,
                 "open": float(row[1]),
                 "high": float(row[2]),
                 "low": float(row[3]),
@@ -275,13 +318,18 @@ def fetch_coinbase_candles(
             "end": chunk_end.strftime("%Y-%m-%dT%H:%M:%SZ"),
         }
         resp = request_with_retry(session, "GET", COINBASE_CANDLES_URL, params=params, timeout=20.0)
+        captured_ms = int(time.time() * 1000)
         rows = resp.json()
         if not isinstance(rows, list):
             raise ValueError(f"Unexpected Coinbase response type: {type(rows).__name__}")
 
+        period_ms = granularity * 1000
         for row in rows:
             ts_sec = int(row[0])
             ts_ms = ts_sec * 1000
+            close_boundary_ms = ts_ms + period_ms
+            is_closed = captured_ms >= close_boundary_ms
+            price_ts_ms = close_boundary_ms if is_closed else captured_ms
             low_p = float(row[1])
             high_p = float(row[2])
             open_p = float(row[3])
@@ -291,6 +339,9 @@ def fetch_coinbase_candles(
                 "date": ms_to_date_utc(ts_ms),
                 "timestamp": ms_to_iso_utc(ts_ms),
                 "timestamp_ms": ts_ms,
+                "price_ts": ms_to_iso_utc(price_ts_ms),
+                "price_ts_ms": price_ts_ms,
+                "is_closed": is_closed,
                 "open": open_p,
                 "high": high_p,
                 "low": low_p,
@@ -329,13 +380,220 @@ def merge_dedup_records(
     return [merged[k] for k in keys]
 
 
+def _evaluate_premium_pair(
+    bn_price: float | None,
+    cb_price: float | None,
+    bn_ts_ms: int | None,
+    cb_ts_ms: int | None,
+    max_diff_sec: float,
+) -> dict[str, Any]:
+    """Evaluate a Coinbase/Binance price pair with timestamp diff & anomaly isolation."""
+    ts_diff_sec: float | None = None
+    if bn_ts_ms is not None and cb_ts_ms is not None:
+        ts_diff_sec = round(abs(cb_ts_ms - bn_ts_ms) / 1000.0, 3)
+
+    if bn_price is None or cb_price is None or bn_price == 0.0:
+        return {
+            "ts_diff_sec": ts_diff_sec,
+            "premium_usd": None,
+            "premium_pct": None,
+            "raw_premium_usd": None,
+            "raw_premium_pct": None,
+            "is_anomaly": False,
+            "anomaly_reason": None,
+            "missing_reason": "missing_price",
+        }
+
+    if ts_diff_sec is None or ts_diff_sec > max_diff_sec:
+        return {
+            "ts_diff_sec": ts_diff_sec,
+            "premium_usd": None,
+            "premium_pct": None,
+            "raw_premium_usd": None,
+            "raw_premium_pct": None,
+            "is_anomaly": False,
+            "anomaly_reason": None,
+            "missing_reason": "timestamp_mismatch",
+        }
+
+    raw_usd = round(cb_price - bn_price, 4)
+    raw_pct = round((cb_price - bn_price) / bn_price * 100.0, 6)
+    if abs(raw_pct) > PREMIUM_ANOMALY_ABS_PCT:
+        return {
+            "ts_diff_sec": ts_diff_sec,
+            "premium_usd": None,
+            "premium_pct": None,
+            "raw_premium_usd": raw_usd,
+            "raw_premium_pct": raw_pct,
+            "is_anomaly": True,
+            "anomaly_reason": "abs_premium_gt_0.50pct",
+            "missing_reason": None,
+        }
+
+    return {
+        "ts_diff_sec": ts_diff_sec,
+        "premium_usd": raw_usd,
+        "premium_pct": raw_pct,
+        "raw_premium_usd": raw_usd,
+        "raw_premium_pct": raw_pct,
+        "is_anomaly": False,
+        "anomaly_reason": None,
+        "missing_reason": None,
+    }
+
+
+def fetch_realtime_ticker_snapshot(session: requests.Session) -> dict[str, Any]:
+    """Concurrently fetch Binance BTCUSDT and Coinbase BTC-USD ticker snapshots."""
+    fetched_dt = utc_now()
+    fetched_at_utc = fetched_dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+    fetched_ms = int(fetched_dt.timestamp() * 1000)
+
+    def _fetch_bn() -> dict[str, Any]:
+        payload, _, base_url = binance_get_json(
+            session, "/api/v3/ticker/24hr", {"symbol": "BTCUSDT"}, timeout=10.0
+        )
+        cap_ms = int(time.time() * 1000)
+        close_ms = int(payload.get("closeTime") or cap_ms)
+        return {
+            "price": to_float_or_none(payload.get("lastPrice")),
+            "ts_ms": close_ms,
+            "endpoint": base_url,
+        }
+
+    def _fetch_cb() -> dict[str, Any]:
+        resp = request_with_retry(session, "GET", COINBASE_TICKER_URL, timeout=10.0)
+        cap_ms = int(time.time() * 1000)
+        payload = resp.json()
+        ts_ms = parse_iso_to_ms(payload.get("time")) or cap_ms
+        return {
+            "price": to_float_or_none(payload.get("price")),
+            "ts_ms": ts_ms,
+        }
+
+    bn_res: dict[str, Any] | None = None
+    cb_res: dict[str, Any] | None = None
+    errors: list[str] = []
+
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        fut_bn = pool.submit(_fetch_bn)
+        fut_cb = pool.submit(_fetch_cb)
+        try:
+            bn_res = fut_bn.result()
+        except Exception as exc:
+            errors.append(f"binance_ticker: {exc}")
+        try:
+            cb_res = fut_cb.result()
+        except Exception as exc:
+            errors.append(f"coinbase_ticker: {exc}")
+
+    bn_price = bn_res.get("price") if bn_res else None
+    cb_price = cb_res.get("price") if cb_res else None
+    bn_ts_ms = bn_res.get("ts_ms") if bn_res else None
+    cb_ts_ms = cb_res.get("ts_ms") if cb_res else None
+    bn_ts = ms_to_iso_utc(bn_ts_ms) if bn_ts_ms is not None else None
+    cb_ts = ms_to_iso_utc(cb_ts_ms) if cb_ts_ms is not None else None
+
+    eval_res = _evaluate_premium_pair(
+        bn_price, cb_price, bn_ts_ms, cb_ts_ms, REALTIME_MAX_TS_DIFF_SEC
+    )
+    status = "ok" if (bn_res and cb_res and eval_res["missing_reason"] is None) else (
+        "partial_or_mismatch" if (bn_res or cb_res) else "error"
+    )
+    return {
+        "fetched_at_utc": fetched_at_utc,
+        "fetched_at_ms": fetched_ms,
+        "status": status,
+        "errors": errors,
+        "binance_price": bn_price,
+        "coinbase_price": cb_price,
+        "binance_ts": bn_ts,
+        "coinbase_ts": cb_ts,
+        "binance_ts_ms": bn_ts_ms,
+        "coinbase_ts_ms": cb_ts_ms,
+        **eval_res,
+    }
+
+
+def _resolve_candle_price_ts_ms(
+    row: dict[str, Any] | None,
+    open_ms: int | None,
+    period_ms: int,
+    now_ms: int,
+    fallback_ms: int,
+) -> int | None:
+    """Resolve effective price timestamp in ms for a candle row."""
+    if not row:
+        return None
+    raw_ts_ms = row.get("price_ts_ms")
+    if isinstance(raw_ts_ms, (int, float)) and math.isfinite(raw_ts_ms):
+        ts_ms = int(raw_ts_ms)
+        if open_ms is not None:
+            close_boundary_ms = open_ms + period_ms
+            if row.get("is_closed") and now_ms >= close_boundary_ms:
+                return close_boundary_ms
+        return ts_ms
+
+    parsed_ts = parse_iso_to_ms(row.get("price_ts"))
+    if parsed_ts is not None:
+        return parsed_ts
+
+    # Legacy rows without price_ts: closed periods share exact UTC close boundary.
+    if open_ms is not None:
+        close_boundary_ms = open_ms + period_ms
+        if now_ms >= close_boundary_ms:
+            return close_boundary_ms
+    return fallback_ms
+
+
+def _row_open_ms(row: dict[str, Any] | None, fallback_iso: str | None = None) -> int | None:
+    """Extract candle open timestamp in ms."""
+    if row:
+        ts_ms = row.get("timestamp_ms")
+        if isinstance(ts_ms, (int, float)) and math.isfinite(ts_ms):
+            return int(ts_ms)
+        ts = row.get("timestamp")
+        if ts:
+            parsed = parse_iso_to_ms(str(ts))
+            if parsed is not None:
+                return parsed
+        d = row.get("date")
+        if d:
+            parsed = parse_iso_to_ms(f"{d}T00:00:00Z")
+            if parsed is not None:
+                return parsed
+    if fallback_iso:
+        return parse_iso_to_ms(fallback_iso)
+    return None
+
+
 def compute_coinbase_premium(
     binance_daily: list[dict[str, Any]],
     coinbase_daily: list[dict[str, Any]],
     binance_hourly: list[dict[str, Any]],
     coinbase_hourly: list[dict[str, Any]],
+    *,
+    realtime_snapshot: dict[str, Any] | None = None,
+    now_dt: datetime | None = None,
+    fallback_captured_utc: str | None = None,
 ) -> dict[str, Any]:
     """Compute Coinbase vs Binance approximate USD/USDT premium for 1h and 1d."""
+    ref_dt = now_dt or utc_now()
+    now_ms = int(ref_dt.timestamp() * 1000)
+    fallback_ms = parse_iso_to_ms(fallback_captured_utc) or now_ms
+
+    rt_valid_pair = bool(
+        realtime_snapshot
+        and to_float_or_none(realtime_snapshot.get("binance_price")) is not None
+        and to_float_or_none(realtime_snapshot.get("coinbase_price")) is not None
+        and realtime_snapshot.get("binance_ts_ms") is not None
+        and realtime_snapshot.get("coinbase_ts_ms") is not None
+    )
+    rt_bn_ms = int(realtime_snapshot["binance_ts_ms"]) if rt_valid_pair else None
+    rt_cb_ms = int(realtime_snapshot["coinbase_ts_ms"]) if rt_valid_pair else None
+    rt_anchor_ms = max(rt_bn_ms, rt_cb_ms) if rt_valid_pair else None
+    rt_hour_iso = ms_to_hour_iso(rt_anchor_ms) if rt_anchor_ms is not None else None
+    rt_date_str = ms_to_date_utc(rt_anchor_ms) if rt_anchor_ms is not None else None
+
     bn_h = {r["timestamp"]: r for r in binance_hourly}
     cb_h = {r["timestamp"]: r for r in coinbase_hourly}
     all_h_ts = sorted(set(bn_h.keys()) | set(cb_h.keys()))
@@ -346,17 +604,30 @@ def compute_coinbase_premium(
     for ts in all_h_ts:
         bn_row = bn_h.get(ts)
         cb_row = cb_h.get(ts)
-        bn_close = to_float_or_none(bn_row.get("close")) if bn_row else None
-        cb_close = to_float_or_none(cb_row.get("close")) if cb_row else None
+        open_ms = _row_open_ms(bn_row or cb_row, ts)
         date_str = (bn_row or cb_row)["date"]
+        is_closed = bool(open_ms is not None and now_ms >= open_ms + 3_600_000)
+        is_intraday = not is_closed
 
-        if bn_close is not None and cb_close is not None and bn_close != 0.0:
-            prem_usd = round(cb_close - bn_close, 4)
-            prem_pct = round((cb_close - bn_close) / bn_close * 100.0, 6)
-            hourly_pcts_by_date.setdefault(date_str, []).append(prem_pct)
+        use_rt = bool(is_intraday and rt_valid_pair and rt_hour_iso == ts)
+        if use_rt and realtime_snapshot is not None:
+            bn_close = to_float_or_none(realtime_snapshot.get("binance_price"))
+            cb_close = to_float_or_none(realtime_snapshot.get("coinbase_price"))
+            bn_ts_ms = rt_bn_ms
+            cb_ts_ms = rt_cb_ms
+            max_diff = REALTIME_MAX_TS_DIFF_SEC
+            price_source = "realtime_snapshot"
         else:
-            prem_usd = None
-            prem_pct = None
+            bn_close = to_float_or_none(bn_row.get("close")) if bn_row else None
+            cb_close = to_float_or_none(cb_row.get("close")) if cb_row else None
+            bn_ts_ms = _resolve_candle_price_ts_ms(bn_row, open_ms, 3_600_000, now_ms, fallback_ms)
+            cb_ts_ms = _resolve_candle_price_ts_ms(cb_row, open_ms, 3_600_000, now_ms, fallback_ms)
+            max_diff = CANDLE_MAX_TS_DIFF_SEC
+            price_source = "candle_close" if is_closed else "candle_intraday"
+
+        ev = _evaluate_premium_pair(bn_close, cb_close, bn_ts_ms, cb_ts_ms, max_diff)
+        if ev["premium_pct"] is not None and not ev["is_anomaly"]:
+            hourly_pcts_by_date.setdefault(date_str, []).append(ev["premium_pct"])
 
         hourly_records.append(
             {
@@ -364,8 +635,19 @@ def compute_coinbase_premium(
                 "date": date_str,
                 "binance_close": bn_close,
                 "coinbase_close": cb_close,
-                "premium_usd": prem_usd,
-                "premium_pct": prem_pct,
+                "binance_ts": ms_to_iso_utc(bn_ts_ms) if bn_ts_ms is not None else None,
+                "coinbase_ts": ms_to_iso_utc(cb_ts_ms) if cb_ts_ms is not None else None,
+                "ts_diff_sec": ev["ts_diff_sec"],
+                "is_closed": is_closed,
+                "is_intraday": is_intraday,
+                "price_source": price_source,
+                "premium_usd": ev["premium_usd"],
+                "premium_pct": ev["premium_pct"],
+                "raw_premium_usd": ev["raw_premium_usd"],
+                "raw_premium_pct": ev["raw_premium_pct"],
+                "is_anomaly": ev["is_anomaly"],
+                "anomaly_reason": ev["anomaly_reason"],
+                "missing_reason": ev["missing_reason"],
             }
         )
 
@@ -377,24 +659,49 @@ def compute_coinbase_premium(
     for d in all_dates:
         bn_row = bn_d.get(d)
         cb_row = cb_d.get(d)
-        bn_close = to_float_or_none(bn_row.get("close")) if bn_row else None
-        cb_close = to_float_or_none(cb_row.get("close")) if cb_row else None
+        open_ms = _row_open_ms(bn_row or cb_row, f"{d}T00:00:00Z")
+        is_closed = bool(open_ms is not None and now_ms >= open_ms + 86_400_000)
+        is_intraday = not is_closed
 
-        if bn_close is not None and cb_close is not None and bn_close != 0.0:
-            prem_usd = round(cb_close - bn_close, 4)
-            prem_pct = round((cb_close - bn_close) / bn_close * 100.0, 6)
+        use_rt = bool(is_intraday and rt_valid_pair and rt_date_str == d)
+        if use_rt and realtime_snapshot is not None:
+            bn_close = to_float_or_none(realtime_snapshot.get("binance_price"))
+            cb_close = to_float_or_none(realtime_snapshot.get("coinbase_price"))
+            bn_ts_ms = rt_bn_ms
+            cb_ts_ms = rt_cb_ms
+            max_diff = REALTIME_MAX_TS_DIFF_SEC
+            price_source = "realtime_snapshot"
         else:
-            prem_usd = None
-            prem_pct = None
+            bn_close = to_float_or_none(bn_row.get("close")) if bn_row else None
+            cb_close = to_float_or_none(cb_row.get("close")) if cb_row else None
+            bn_ts_ms = _resolve_candle_price_ts_ms(bn_row, open_ms, 86_400_000, now_ms, fallback_ms)
+            cb_ts_ms = _resolve_candle_price_ts_ms(cb_row, open_ms, 86_400_000, now_ms, fallback_ms)
+            max_diff = CANDLE_MAX_TS_DIFF_SEC
+            price_source = "candle_close" if is_closed else "candle_intraday"
 
-        h_pcts = hourly_pcts_by_date.get(d, [])
+        ev = _evaluate_premium_pair(bn_close, cb_close, bn_ts_ms, cb_ts_ms, max_diff)
+        h_pcts = list(hourly_pcts_by_date.get(d, []))
+        if is_intraday and ev["premium_pct"] is not None and not ev["is_anomaly"]:
+            h_pcts.append(ev["premium_pct"])
+
         daily_records.append(
             {
                 "date": d,
                 "binance_close": bn_close,
                 "coinbase_close": cb_close,
-                "premium_usd": prem_usd,
-                "premium_pct": prem_pct,
+                "binance_ts": ms_to_iso_utc(bn_ts_ms) if bn_ts_ms is not None else None,
+                "coinbase_ts": ms_to_iso_utc(cb_ts_ms) if cb_ts_ms is not None else None,
+                "ts_diff_sec": ev["ts_diff_sec"],
+                "is_closed": is_closed,
+                "is_intraday": is_intraday,
+                "price_source": price_source,
+                "premium_usd": ev["premium_usd"],
+                "premium_pct": ev["premium_pct"],
+                "raw_premium_usd": ev["raw_premium_usd"],
+                "raw_premium_pct": ev["raw_premium_pct"],
+                "is_anomaly": ev["is_anomaly"],
+                "anomaly_reason": ev["anomaly_reason"],
+                "missing_reason": ev["missing_reason"],
                 "intraday_high_premium_pct": max(h_pcts) if h_pcts else None,
                 "intraday_low_premium_pct": min(h_pcts) if h_pcts else None,
             }
@@ -404,6 +711,12 @@ def compute_coinbase_premium(
         "formula": "(Coinbase BTC-USD - Binance BTC-USDT) / Binance BTC-USDT * 100%",
         "is_approximate_usd_usdt_premium": True,
         "note": COINBASE_PREMIUM_NOTE,
+        "alignment_policy": {
+            "candle_max_ts_diff_sec": CANDLE_MAX_TS_DIFF_SEC,
+            "realtime_max_ts_diff_sec": REALTIME_MAX_TS_DIFF_SEC,
+            "anomaly_abs_pct_threshold": PREMIUM_ANOMALY_ABS_PCT,
+        },
+        "realtime_snapshot": realtime_snapshot,
         "daily": daily_records,
         "hourly": hourly_records,
     }
@@ -1213,15 +1526,55 @@ def run_pipeline(
         }
 
     # --- 3. Coinbase Premium ---
+    realtime_snapshot: dict[str, Any] | None = None
+    if binance_fetcher is None and coinbase_fetcher is None:
+        try:
+            realtime_snapshot = fetch_realtime_ticker_snapshot(session)
+        except Exception as exc:
+            realtime_snapshot = {
+                "fetched_at_utc": fetched_at_utc,
+                "status": "error",
+                "errors": [str(exc)],
+                "binance_price": None,
+                "coinbase_price": None,
+                "binance_ts": None,
+                "coinbase_ts": None,
+                "ts_diff_sec": None,
+                "premium_usd": None,
+                "premium_pct": None,
+                "is_anomaly": False,
+                "missing_reason": "fetch_error",
+            }
+
     if binance_ok or coinbase_ok or not existing_premium.get("daily"):
+        fallback_captured_utc = (existing.get("metadata") or {}).get("generated_at_utc")
         coinbase_premium = compute_coinbase_premium(
-            binance_daily, coinbase_daily, binance_hourly, coinbase_hourly
+            binance_daily,
+            coinbase_daily,
+            binance_hourly,
+            coinbase_hourly,
+            realtime_snapshot=realtime_snapshot,
+            now_dt=now_dt,
+            fallback_captured_utc=fallback_captured_utc,
+        )
+        anomaly_daily = sum(1 for r in coinbase_premium["daily"] if r.get("is_anomaly"))
+        anomaly_hourly = sum(1 for r in coinbase_premium["hourly"] if r.get("is_anomaly"))
+        mismatch_daily = sum(
+            1 for r in coinbase_premium["daily"] if r.get("missing_reason") == "timestamp_mismatch"
+        )
+        mismatch_hourly = sum(
+            1 for r in coinbase_premium["hourly"] if r.get("missing_reason") == "timestamp_mismatch"
         )
         sources_meta["coinbase_premium"] = {
             "status": "ok" if (binance_ok and coinbase_ok) else "partial",
             "error": None if (binance_ok and coinbase_ok) else "Computed with partial/cached price data",
             "daily_count": len(coinbase_premium["daily"]),
             "hourly_count": len(coinbase_premium["hourly"]),
+            "anomaly_count": anomaly_daily + anomaly_hourly,
+            "timestamp_mismatch_count": mismatch_daily + mismatch_hourly,
+            "realtime_snapshot_status": (
+                realtime_snapshot.get("status") if realtime_snapshot else "skipped"
+            ),
         }
     else:
         coinbase_premium = existing_premium
