@@ -1,0 +1,43 @@
+name: Update BTC Supply in Loss Daily
+
+on:
+  schedule:
+    # Daily 01:47 UTC (09:47 Beijing), after Explore21 daily close is published
+    - cron: '47 1 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: btc-monitor-supply-in-loss-update
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update-supply-in-loss:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Fetch supply-in-loss state (Explore21, CC BY 4.0)
+        run: python -u scripts/fetch_supply_in_loss.py
+
+      - name: Commit and push updated supply_in_loss.json
+        run: |
+          if [ -n "$(git status --porcelain data/supply_in_loss.json)" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/supply_in_loss.json
+            git commit -m "chore(supply-in-loss): daily update ($(date -u +'%Y-%m-%d %H:%M UTC'))"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          else
+            echo "No changes to data/supply_in_loss.json"
+          fi

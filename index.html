@@ -7,6 +7,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/echarts@5.5.1/dist/echarts.min.js"></script>
   <link rel="stylesheet" href="./assets/urpd_module.css" />
+  <link rel="stylesheet" href="./assets/supply_in_loss_module.css" />
   <link rel="stylesheet" href="./assets/daily_brief.css" />
   <link rel="stylesheet" href="./assets/bottom_watch_module.css" />
   <link rel="stylesheet" href="./assets/coinbase_premium_chart.css" />
@@ -1663,6 +1664,9 @@
 
     <!-- URPD Realized Price Distribution & Historical Migration Heatmap (Standalone Module 7) -->
     <section class="panel urpd-section" id="urpdSection"></section>
+
+    <!-- Supply in Loss State Machine (Standalone Module 10) -->
+    <section class="panel sil-section" id="supplyInLossSection" aria-label="BTC 套牢盘状态机"></section>
 
     <!-- Bottom & Spot Accumulation Watch Dashboard (Standalone Module 9) -->
     <section class="panel bottom-watch-section" id="bottomWatchSection" aria-label="BTC 底部与现货建仓观察看板"></section>
@@ -6172,6 +6176,7 @@
     })();
   </script>
   <script src="./assets/urpd_module.js" defer></script>
+  <script src="./assets/supply_in_loss_module.js" defer></script>
   <script src="./assets/daily_brief.js" defer></script>
   <script src="./assets/bottom_watch_module.js" defer></script>
 </body>
