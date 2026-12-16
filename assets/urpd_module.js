@@ -405,7 +405,7 @@
               </button>
               <button type="button" class="urpd-toggle-btn" data-line="trueMean">
                 <span class="urpd-line-swatch" style="background:#38bdf8;"></span>
-                <span>True Mean Price</span>
+                <span>活跃筹码平均成本（True Mean，剔除长期沉睡币）</span>
               </button>
               <button type="button" class="urpd-toggle-btn" data-line="sth">
                 <span class="urpd-line-swatch" style="background:#e879f9;"></span>
@@ -1823,7 +1823,7 @@
       <div class="urpd-tt-row"><span class="urpd-tt-k">该档位筹码</span><span class="urpd-tt-v">${supplyText}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k">当日高密合计</span><span class="urpd-tt-v">${daySum !== null ? fmtBTC(daySum, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#f8fafc;">BTC Price</span><span class="urpd-tt-v">${btcP !== null ? fmtUSD(btcP, 0) : '--'}</span></div>
-      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#38bdf8;">True Mean Price</span><span class="urpd-tt-v">${meanP !== null ? fmtUSD(meanP, 0) : '--'}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#38bdf8;">活跃筹码平均成本</span><span class="urpd-tt-v">${meanP !== null ? fmtUSD(meanP, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#e879f9;">STH Cost Basis</span><span class="urpd-tt-v">${sthP !== null ? fmtUSD(sthP, 0) : '--'}</span></div>
     `;
 
