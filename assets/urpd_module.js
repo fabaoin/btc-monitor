@@ -408,7 +408,7 @@
             <div class="urpd-toggle-group" id="urpdHmLinesGroup">
               <button type="button" class="urpd-toggle-btn" data-line="price">
                 <span class="urpd-line-swatch" style="background:#f8fafc;"></span>
-                <span>BTC Price</span>
+                <span>BTC价格</span>
               </button>
               <button type="button" class="urpd-toggle-btn" data-line="trueMean">
                 <span class="urpd-line-swatch" style="background:#38bdf8;"></span>
@@ -420,7 +420,7 @@
               </button>
               <button type="button" class="urpd-toggle-btn" data-line="sth">
                 <span class="urpd-line-swatch" style="background:#e879f9;"></span>
-                <span>STH Cost Basis</span>
+                <span>短期持有者平均成本（155天内买入）</span>
               </button>
             </div>
             <div class="urpd-colorbar-legend num">
@@ -1834,13 +1834,13 @@
         <span class="num">${dateStr}</span>
         ${isStitched ? '<span class="urpd-tt-tag">每日增量</span>' : ''}
       </div>
-      <div class="urpd-tt-row"><span class="urpd-tt-k">成本价档位</span><span class="urpd-tt-v">${priceStr}</span></div>
-      <div class="urpd-tt-row"><span class="urpd-tt-k">该档位筹码</span><span class="urpd-tt-v">${supplyText}</span></div>
-      <div class="urpd-tt-row"><span class="urpd-tt-k">当日高密合计</span><span class="urpd-tt-v">${daySum !== null ? fmtBTC(daySum, 0) : '--'}</span></div>
-      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#f8fafc;">BTC Price</span><span class="urpd-tt-v">${btcP !== null ? fmtUSD(btcP, 0) : '--'}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k">你指着的成本价位</span><span class="urpd-tt-v">${priceStr}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k">成本在这个价位的币</span><span class="urpd-tt-v">${supplyText}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k">当天密集价位里的币合计</span><span class="urpd-tt-v">${daySum !== null ? fmtBTC(daySum, 0) : '--'}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#f8fafc;">当天BTC价格</span><span class="urpd-tt-v">${btcP !== null ? fmtUSD(btcP, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#38bdf8;">活跃筹码平均成本</span><span class="urpd-tt-v">${meanP !== null ? fmtUSD(meanP, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#34d399;">全网平均成本</span><span class="urpd-tt-v">${realizedP !== null ? fmtUSD(realizedP, 0) : '--'}</span></div>
-      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#e879f9;">STH Cost Basis</span><span class="urpd-tt-v">${sthP !== null ? fmtUSD(sthP, 0) : '--'}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#e879f9;">短期持有者平均成本</span><span class="urpd-tt-v">${sthP !== null ? fmtUSD(sthP, 0) : '--'}</span></div>
     `;
 
     hmTooltip.classList.add('visible');

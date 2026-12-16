@@ -13,8 +13,8 @@
     const trigLine = c.peak_since_arm ? c.peak_since_arm - 7.5 : null;
     sectionEl.innerHTML = `
       <div class="panel-header"><div>
-        <h2>图表 G · 套牢盘有多严重（亏损供应占比）</h2>
-        <div class="sil-subtitle">多少比例的币在亏钱卖出价以下 · 是否开始脱离底部极端区 · 数据截至 ${c.date} · 收盘 ${usd(c.close)}</div>
+        <h2>图表 I · 套牢盘有多严重（亏损供应占比）</h2>
+        <div class="sil-subtitle">多少比例的币成本高于现价（套牢中） · 是否开始脱离底部极端区 · 数据截至 ${c.date} · 收盘 ${usd(c.close)}</div>
       </div>
       <div class="sil-seg" id="silSeg">
         <button data-days="365">1年</button><button data-days="1460" class="active">4年</button><button data-days="99999">全部</button>
