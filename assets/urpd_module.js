@@ -38,7 +38,9 @@
       price: true,
       trueMean: true,
       sth: true,
+      realized: true,
     },
+    realizedByDate: new Map(),
     view: {
       startDateIdx: 0,
       endDateIdx: 0,
@@ -182,6 +184,11 @@
           <div class="urpd-kpi-label"><span>当期最大筹码集中区</span></div>
           <div class="urpd-kpi-val num" id="urpdKpiPeakPrice">--</div>
           <div class="urpd-kpi-sub num" id="urpdKpiPeakSupply">单档筹码量: --</div>
+        </div>
+        <div class="urpd-kpi-card">
+          <div class="urpd-kpi-label"><span>全网平均成本 (Realized Price)</span></div>
+          <div class="urpd-kpi-val num" id="urpdKpiRealized" style="color:#34d399;">--</div>
+          <div class="urpd-kpi-sub num" id="urpdKpiRealizedSub">每日更新 · Explore21</div>
         </div>
         <div class="urpd-kpi-card">
           <div class="urpd-kpi-label"><span>历史热力图覆盖跨度</span></div>
@@ -406,6 +413,10 @@
               <button type="button" class="urpd-toggle-btn" data-line="trueMean">
                 <span class="urpd-line-swatch" style="background:#38bdf8;"></span>
                 <span>活跃筹码平均成本（True Mean，剔除长期沉睡币）</span>
+              </button>
+              <button type="button" class="urpd-toggle-btn" data-line="realized">
+                <span class="urpd-line-swatch" style="background:#34d399;"></span>
+                <span>全网平均成本 (Realized Price)</span>
               </button>
               <button type="button" class="urpd-toggle-btn" data-line="sth">
                 <span class="urpd-line-swatch" style="background:#e879f9;"></span>
@@ -1741,6 +1752,9 @@
     if (uState.lines.sth) {
       drawOverlayLine(ctx, h.sth_cost_basis, '#e879f9', 1.6, rect);
     }
+    if (uState.lines.realized && uState.realizedByDate.size) {
+      drawOverlayLine(ctx, h.dates.map(d => uState.realizedByDate.get(d) ?? null), '#34d399', 1.6, rect);
+    }
     if (uState.lines.price) {
       drawOverlayLine(ctx, h.btc_price, '#f8fafc', 1.75, rect);
     }
@@ -1813,6 +1827,7 @@
     const btcP = h.btc_price[di];
     const meanP = h.true_mean_price[di];
     const sthP = h.sth_cost_basis[di];
+    const realizedP = uState.realizedByDate.get(dateStr) ?? null;
 
     hmTooltip.innerHTML = `
       <div class="urpd-tt-title">
@@ -1824,6 +1839,7 @@
       <div class="urpd-tt-row"><span class="urpd-tt-k">当日高密合计</span><span class="urpd-tt-v">${daySum !== null ? fmtBTC(daySum, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#f8fafc;">BTC Price</span><span class="urpd-tt-v">${btcP !== null ? fmtUSD(btcP, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#38bdf8;">活跃筹码平均成本</span><span class="urpd-tt-v">${meanP !== null ? fmtUSD(meanP, 0) : '--'}</span></div>
+      <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#34d399;">全网平均成本</span><span class="urpd-tt-v">${realizedP !== null ? fmtUSD(realizedP, 0) : '--'}</span></div>
       <div class="urpd-tt-row"><span class="urpd-tt-k" style="color:#e879f9;">STH Cost Basis</span><span class="urpd-tt-v">${sthP !== null ? fmtUSD(sthP, 0) : '--'}</span></div>
     `;
 
@@ -2215,7 +2231,26 @@
     }
   }
 
+  async function loadRealizedPrice() {
+    try {
+      const resp = await fetch(`./data/supply_in_loss.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (!resp.ok) return;
+      const j = await resp.json();
+      (j.realized_price_series || []).forEach(([d, v]) => uState.realizedByDate.set(d, v));
+      const cur = j.current || {};
+      const el = document.getElementById('urpdKpiRealized');
+      const sub = document.getElementById('urpdKpiRealizedSub');
+      if (el && cur.realized_price) {
+        el.textContent = fmtUSD(cur.realized_price, 0);
+        const diff = (cur.close / cur.realized_price - 1) * 100;
+        if (sub) sub.textContent = `${cur.date} · 现价较平均成本 ${diff >= 0 ? '+' : ''}${diff.toFixed(1)}%`;
+      }
+      if (uState.history) drawHeatmap();
+    } catch (e) { /* optional overlay */ }
+  }
+
   bindEvents();
   loadDailyURPD();
   loadHistoryURPD();
+  loadRealizedPrice();
 })();

@@ -9,10 +9,14 @@ def fetch(name):
     req=urllib.request.Request(BASE+name,headers={"User-Agent":"btc.fabao.in supply-in-loss updater"})
     with urllib.request.urlopen(req,timeout=60) as r: return r.read().decode()
 rows=list(csv.DictReader(io.StringIO(fetch("bitcoin-percent-supply-in-profit.csv"))))
+rp_rows=list(csv.DictReader(io.StringIO(fetch("bitcoin-realized-price.csv"))))
+rp_col=[c for c in rp_rows[0] if "realized" in c][0]
+realized_by_date={r["date"]:round(float(r[rp_col]),2) for r in rp_rows}
 series=[]
 for r in rows:
     L=100-float(r["percent_supply_in_profit"])
-    series.append({"date":r["date"],"close":float(r["btc_close_usd"]),"supply_in_loss_pct":round(L,3)})
+    series.append({"date":r["date"],"close":float(r["btc_close_usd"]),"supply_in_loss_pct":round(L,3),
+ "realized_price":realized_by_date.get(r["date"])})
 # state machine: episode = arm(L>55) -> trigger(dd>=7.5pp x7d) -> ends when L<45 (digested)
 # or invalidation (close < pre-trigger cycle min within 90d after trigger) -> re-arm immediately
 state="S0_NORMAL"; arm_date=None; peak=None; cycle_min=None; consec=0; events=[]; trigger_date=None
@@ -70,7 +74,8 @@ out={"metadata":{"schema_version":1,"generated_at_utc":datetime.datetime.now(dat
    "distance_to_trigger_pp":round(max(0,7.5-(peak-last["supply_in_loss_pct"])),2) if peak else None,
    **osp,"passive_unlock_prices":unlock},
  "events":events[-20:],
- "series":series[-3000:]}  # ~4y for chart; trim as needed
+ "series":series[-3000:],
+ "realized_price_series":[[d,v] for d,v in sorted(realized_by_date.items())]}  # ~4y for chart; trim as needed
 path=pathlib.Path("data/supply_in_loss.json"); path.parent.mkdir(exist_ok=True)
 path.write_text(json.dumps(out,ensure_ascii=False))
 print(json.dumps(out["current"],indent=2,ensure_ascii=False)); print(events[-6:])
