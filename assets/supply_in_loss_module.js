@@ -13,7 +13,7 @@
     const trigLine = c.peak_since_arm ? c.peak_since_arm - 7.5 : null;
     sectionEl.innerHTML = `
       <div class="panel-header"><div>
-        <h2>图表 G · 套牢盘状态机（Supply in Loss）</h2>
+        <h2>图表 G · 套牢盘有多严重（亏损供应占比）</h2>
         <div class="sil-subtitle">多少比例的币在亏钱卖出价以下 · 是否开始脱离底部极端区 · 数据截至 ${c.date} · 收盘 ${usd(c.close)}</div>
       </div>
       <div class="sil-seg" id="silSeg">
@@ -22,18 +22,18 @@
       <div class="sil-cards">
         <div class="sil-card"><div class="sil-label">当前状态</div><span class="sil-badge ${cls}">${label}</span>
           <div class="sil-note">${c.arm_date ? '进入极端区 ' + c.arm_date : ''}${c.trigger_date ? ' · 脱离确认日 ' + c.trigger_date : ''}</div></div>
-        <div class="sil-card"><div class="sil-label">亏损供应占比 L</div><div class="sil-value">${fmt(c.supply_in_loss_pct)}%</div>
+        <div class="sil-card"><div class="sil-label">套牢的币占比</div><div class="sil-value">${fmt(c.supply_in_loss_pct)}%</div>
           <div class="sil-note">极端线 55%${trigLine ? ' · 脱离线 ' + fmt(trigLine) + '%' : ''}</div></div>
-        <div class="sil-card"><div class="sil-label">自峰值回落</div><div class="sil-value">${fmt(c.dd_pp)} pp</div>
-          <div class="sil-note">峰值 ${fmt(c.peak_since_arm)}% · 距脱离确认还差 ${fmt(c.distance_to_trigger_pp)} pp（需持续7日）</div></div>
-        <div class="sil-card"><div class="sil-label">上方套牢 OSP</div><div class="sil-value">${fmt(c.osp_10)}%</div>
+        <div class="sil-card"><div class="sil-label">从最严重时回落了多少</div><div class="sil-value">${fmt(c.dd_pp)} 个百分点</div>
+          <div class="sil-note">峰值 ${fmt(c.peak_since_arm)}% · 距脱离确认还差 ${fmt(c.distance_to_trigger_pp)} 个百分点（需持续7日）</div></div>
+        <div class="sil-card"><div class="sil-label">涨10%就能解套的币</div><div class="sil-value">${fmt(c.osp_10)}%</div>
           <div class="sil-note">成本在现价上方10%内 · 20%内 ${fmt(c.osp_20)}% · 50%内 ${fmt(c.osp_50)}%</div></div>
         <div class="sil-card"><div class="sil-label">被动解套参考价</div><div class="sil-value">${usd(c.passive_unlock_prices.L50)}</div>
-          <div class="sil-note">L→50%（分布不变）· L→45% 需 ${usd(c.passive_unlock_prices.L45)}</div></div>
+          <div class="sil-note">套牢占比降到50%（假设没人买卖）· 降到45% 需 ${usd(c.passive_unlock_prices.L45)}</div></div>
       </div>
       <div class="sil-chart-wrap"><canvas id="silChart"></canvas></div>
-      <div class="sil-events">历史事件：${data.events.slice(-8).map(e => `${e.date} ${{ARMED:'进入极端区',TRIGGERED:'脱离确认',INVALIDATED:'确认失败（创新低）',EPISODE_END_L45:'套牢基本消化'}[e.event] || e.event}（L=${fmt(e.L,1)}%）`).join(' · ')}</div>
-      <div class="sil-footnote">怎么看：L 是成本高于现价的币占总供应的比例。L 超过 55% 说明市场进入历史熊市底部才有的极端套牢状态；之后 L 从最高点回落 7.5 个百分点并保持 7 天，说明套牢盘开始被消化、价格开始脱离底部（2014/2018/2022 三次熊市都在底部后 11–40 天出现，且之后 90 天没再创新低；2020 年 3 月是疫情闪崩，单独看）。若确认后 90 天内价格又创出新低，则本次确认失败。2026 年是第一次事前验证，结论未定，不作交易信号。数据源：Explore21（CC BY 4.0）percent-supply-in-profit 与 cost-basis-distribution，成本为最后移动日收盘价口径，非实体调整。</div>`;
+      <div class="sil-events">历史事件：${data.events.slice(-8).map(e => `${e.date} ${{ARMED:'进入极端区',TRIGGERED:'脱离确认',INVALIDATED:'确认失败（创新低）',EPISODE_END_L45:'套牢基本消化'}[e.event] || e.event}（套牢占比 ${fmt(e.L,1)}%）`).join(' · ')}</div>
+      <div class="sil-footnote">怎么看：套牢占比是成本高于现价的币占总供应的比例。超过 55% 说明市场进入历史熊市底部才有的极端套牢状态；之后套牢占比从最高点回落 7.5 个百分点并保持 7 天，说明套牢盘开始被消化、价格开始脱离底部（2014/2018/2022 三次熊市都在底部后 11–40 天出现，且之后 90 天没再创新低；2020 年 3 月是疫情闪崩，单独看）。若确认后 90 天内价格又创出新低，则本次确认失败。2026 年是第一次事前验证，结论未定，不作交易信号。数据源：Explore21（CC BY 4.0）percent-supply-in-profit 与 cost-basis-distribution，成本为最后移动日收盘价口径，非实体调整。</div>`;
     sectionEl.querySelectorAll('#silSeg button').forEach(b => b.addEventListener('click', () => {
       rangeDays = Number(b.dataset.days);
       sectionEl.querySelectorAll('#silSeg button').forEach(x => x.classList.toggle('active', x === b));
@@ -48,7 +48,7 @@
     chart = new Chart(document.getElementById('silChart'), {
       type: 'line',
       data: { labels: rows.map(r => r.date), datasets: [
-        { label: '亏损供应占比 L %', data: rows.map(r => r.supply_in_loss_pct), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.12)', fill: true, pointRadius: 0, borderWidth: 1.6, yAxisID: 'y' },
+        { label: '套牢的币占比 %', data: rows.map(r => r.supply_in_loss_pct), borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.12)', fill: true, pointRadius: 0, borderWidth: 1.6, yAxisID: 'y' },
         { label: '极端线 55%', data: rows.map(() => 55), borderColor: 'rgba(148,163,184,.7)', borderDash: [5,5], pointRadius: 0, borderWidth: 1, yAxisID: 'y' },
         ...(trig ? [{ label: '脱离确认线', data: rows.map(() => trig), borderColor: 'rgba(52,211,153,.8)', borderDash: [3,3], pointRadius: 0, borderWidth: 1, yAxisID: 'y' }] : []),
         { label: 'BTC 收盘 (USD, log)', data: rows.map(r => r.close), borderColor: 'rgba(96,165,250,.75)', pointRadius: 0, borderWidth: 1.2, yAxisID: 'y1' },
