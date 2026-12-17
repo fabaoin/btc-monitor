@@ -338,6 +338,16 @@ def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
 
     clean_candles = sanitize_candles(hm.get("candles"), t_len)
     clean_depth = sanitize_depth(data_obj.get("depth"), limit=10)
+    # Current book buckets per venue (coarse layers reach ~±25% of mid,
+    # far below the heatmap grid floor after a crash).
+    current_book = []
+    for v in data_obj.get("venues") or []:
+        if not isinstance(v, dict):
+            continue
+        for side in ("bids", "asks"):
+            for b in v.get(side) or []:
+                if isinstance(b, dict) and isinstance(b.get("px"), (int, float)) and isinstance(b.get("usd"), (int, float)):
+                    current_book.append({"side": side, "px": float(b["px"]), "usd": float(b["usd"])})
     clean_walls = sanitize_walls(data_obj.get("walls"), limit=60)
 
     col_ms = hm.get("colMs") if isinstance(hm.get("colMs"), (int, float)) and not isinstance(hm.get("colMs"), bool) else None
@@ -397,6 +407,7 @@ def parse_and_validate_heatmap(payload: Any) -> dict[str, Any]:
         "candles": clean_candles,
         "depth": clean_depth,
         "walls": clean_walls,
+        "current_book": current_book,
         "col_ms": col_ms,
         "row_step": row_step,
         "max_usd": max_usd,
@@ -563,6 +574,51 @@ def merge_price_range(primary: dict[str, Any], secondary: dict[str, Any]) -> dic
     return merged
 
 
+def merge_current_book(parsed: dict[str, Any]) -> dict[str, Any]:
+    """Extend the price grid with current-book buckets, latest column only.
+
+    Heatmap grids stop near the window low; current coarse buckets reach
+    ~25% below mid. Aggregated onto the primary $500 grid; historical
+    columns stay null below the original floor (no fabricated history).
+    """
+    book = parsed.get("current_book") or []
+    if not book or parsed.get("matrix_order") != "time_price" or not parsed.get("times"):
+        return parsed
+    step = parsed.get("row_step") or 500
+    agg = {"bids": {}, "asks": {}}
+    for b in book:
+        row = int(b["px"] // step) * step
+        agg[b["side"]][row] = agg[b["side"]].get(row, 0.0) + b["usd"]
+    extra = sorted(set(agg["bids"]) | set(agg["asks"]))
+    prices = sorted(set(parsed["prices"]) | set(extra))
+    if prices == sorted(parsed["prices"]):
+        return parsed
+    p_idx = {p: i for i, p in enumerate(prices)}
+    last = len(parsed["times"]) - 1
+
+    def remap(mat, side):
+        out = []
+        for ti in range(len(parsed["times"])):
+            row = [None] * len(prices)
+            for pj, p in enumerate(parsed["prices"]):
+                row[p_idx[p]] = mat[ti][pj]
+            if ti == last:
+                for rp, usd in agg[side].items():
+                    if row[p_idx[rp]] is None:
+                        row[p_idx[rp]] = round(usd)
+            out.append(row)
+        return out
+
+    merged = dict(parsed)
+    merged["prices"] = prices
+    merged["bid"] = remap(parsed["bid"], "bids")
+    merged["ask"] = remap(parsed["ask"], "asks")
+    diag = dict(parsed.get("diagnostics") or {})
+    diag["current_book_extended_range"] = [prices[0], prices[-1]]
+    merged["diagnostics"] = diag
+    return merged
+
+
 def run_heatmap_pipeline(
     output_path: Path = OUTPUT_PATH,
     *,
@@ -614,6 +670,7 @@ def run_heatmap_pipeline(
                 parsed_all = merge_price_range(parsed_all, parse_and_validate_heatmap(raw_short))
         except Exception:
             pass  # primary window alone is still valid data
+        parsed_all = merge_current_book(parsed_all)
         diag_all = parsed_all["diagnostics"]
 
         venues_data: dict[str, Any] = {}
