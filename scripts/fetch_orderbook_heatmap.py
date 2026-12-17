@@ -518,6 +518,51 @@ def save_json_atomic(path: Path, data: dict[str, Any]) -> int:
     return path.stat().st_size
 
 
+def merge_price_range(primary: dict[str, Any], secondary: dict[str, Any]) -> dict[str, Any]:
+    """Union the price grids of two heatmap windows (e.g. 720h + 168h).
+
+    The API anchors each window's price grid to that window's price range, so a
+    30d window after a crash starts near the crash low and hides bids below it.
+    A shorter recent window has a lower grid; merging extends coverage downward
+    (and upward after a rally). Cells a window does not cover stay null.
+    Only time_price matrix order is merged; anything else returns primary.
+    """
+    if primary.get("matrix_order") != "time_price" or secondary.get("matrix_order") != "time_price":
+        return primary
+    prices = sorted(set(primary["prices"]) | set(secondary["prices"]))
+    if prices == sorted(primary["prices"]):
+        return primary
+    p_idx = {p: i for i, p in enumerate(prices)}
+    sec_time_idx = {t: i for i, t in enumerate(secondary["times"])}
+    step = primary.get("row_step") or 500
+
+    def remap(mat_p, mat_s):
+        out = []
+        for ti, t in enumerate(primary["times"]):
+            row = [None] * len(prices)
+            for pj, p in enumerate(primary["prices"]):
+                row[p_idx[p]] = mat_p[ti][pj]
+            si = sec_time_idx.get(t)
+            if si is not None:
+                for pj, p in enumerate(secondary["prices"]):
+                    # nearest union row within half a primary step
+                    cand = min(prices, key=lambda q: abs(q - p))
+                    if abs(cand - p) <= step / 2 and row[p_idx[cand]] is None:
+                        row[p_idx[cand]] = mat_s[si][pj]
+            out.append(row)
+        return out
+
+    merged = dict(primary)
+    merged["prices"] = prices
+    merged["bid"] = remap(primary["bid"], secondary["bid"])
+    merged["ask"] = remap(primary["ask"], secondary["ask"])
+    diag = dict(primary.get("diagnostics") or {})
+    diag["merged_price_range"] = [prices[0], prices[-1]]
+    diag["merged_from_windows"] = "720h+168h"
+    merged["diagnostics"] = diag
+    return merged
+
+
 def run_heatmap_pipeline(
     output_path: Path = OUTPUT_PATH,
     *,
@@ -560,6 +605,15 @@ def run_heatmap_pipeline(
 
         raw_all, auth_used = fn_fetch(venue=None, retries=MAX_RETRIES)
         parsed_all = parse_and_validate_heatmap(raw_all)
+        # Shorter window => lower price grid after a crash; merge to extend coverage.
+        try:
+            raw_short, _ = fetch_blockmetric_json(
+                session, resolved_key, hours=168, venue=None, max_retries=PER_VENUE_MAX_RETRIES
+            ) if fetcher is None else (None, None)
+            if raw_short is not None:
+                parsed_all = merge_price_range(parsed_all, parse_and_validate_heatmap(raw_short))
+        except Exception:
+            pass  # primary window alone is still valid data
         diag_all = parsed_all["diagnostics"]
 
         venues_data: dict[str, Any] = {}
