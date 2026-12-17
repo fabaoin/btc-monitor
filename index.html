@@ -1982,7 +1982,7 @@
           }
         });
         if (live?.errors?.length) {
-          warnings.push('实时直连部分回退底库：' + live.errors.join('；'));
+          warnings.push(live.errors.join('、') + '，相关数据已改用定时更新的底库（非实时），其余正常');
         }
         if (warnings.length > 0) {
           showAlert(warnings.join(' | '));
@@ -3086,18 +3086,23 @@
       }
 
       // ---------- Live CORS Fetching & Baseline Merge ----------
-      async function fetchJsonWithTimeout(url, timeoutMs = 10000) {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), timeoutMs);
-        try {
-          const resp = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
-          if (!resp.ok) {
-            throw new Error(`HTTP ${resp.status}`);
+      async function fetchJsonWithTimeout(url, timeoutMs = 10000, retries = 0) {
+        let lastErr = null;
+        for (let attempt = 0; attempt <= retries; attempt++) {
+          const ctrl = new AbortController();
+          const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+          try {
+            const resp = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+            if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+            return await resp.json();
+          } catch (err) {
+            lastErr = err;
+            if (attempt < retries) await new Promise(r => setTimeout(r, 800));
+          } finally {
+            clearTimeout(timer);
           }
-          return await resp.json();
-        } finally {
-          clearTimeout(timer);
         }
+        throw lastErr;
       }
 
       function parseBinanceKlines(rows, periodMs = 3_600_000) {
@@ -3358,14 +3363,14 @@
 
         const [bnTickRes, cbTickRes, bnCandRes, cbCandRes, etfRes] = await Promise.allSettled([
           fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/ticker/24hr?symbol=BTCUSDT'),
-          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),
+          fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker', 20000, 1),
           Promise.all([
             fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1h&limit=72'),
             fetchJsonWithTimeout('https://data-api.binance.vision/api/v3/klines?symbol=BTCUSDT&interval=1d&limit=7'),
           ]),
           Promise.all([
-            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600'),
-            fetchJsonWithTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400'),
+            fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=3600&start=${new Date(Date.now() - 73 * 3600e3).toISOString()}&end=${new Date().toISOString()}`, 20000, 1),
+            fetchJsonWithTimeout(`https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=86400&start=${new Date(Date.now() - 8 * 86400e3).toISOString()}&end=${new Date().toISOString()}`, 20000, 1),
           ]),
           fetchJsonWithTimeout(`https://www.tftc.io/bitcoin-etf-flows/data.json?t=${Date.now()}`, 12000),
         ]);
@@ -3394,8 +3399,8 @@
             status.binance = 'ok';
           }
         }
-        if (bnTickRes.status === 'rejected') errors.push(`BinanceTicker(${bnTickRes.reason?.message || 'failed'})`);
-        if (bnCandRes.status === 'rejected') errors.push(`BinanceCandles(${bnCandRes.reason?.message || 'failed'})`);
+        if (bnTickRes.status === 'rejected') errors.push('Binance实时价格连不上');
+        if (bnCandRes.status === 'rejected') errors.push('Binance实时K线连不上');
 
         let coinbase = null;
         if (cbTickRes.status === 'fulfilled' || cbCandRes.status === 'fulfilled') {
@@ -3413,8 +3418,8 @@
             status.coinbase = 'ok';
           }
         }
-        if (cbTickRes.status === 'rejected') errors.push(`CoinbaseTicker(${cbTickRes.reason?.message || 'failed'})`);
-        if (cbCandRes.status === 'rejected') errors.push(`CoinbaseCandles(${cbCandRes.reason?.message || 'failed'})`);
+        if (cbTickRes.status === 'rejected') errors.push('Coinbase实时价格连不上');
+        if (cbCandRes.status === 'rejected') errors.push('Coinbase实时K线连不上');
 
         let etf = null;
         if (etfRes.status === 'fulfilled' && Array.isArray(etfRes.value?.days)) {
