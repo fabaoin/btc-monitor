@@ -976,6 +976,9 @@
         },
         plugins: {
           legend: { display: false },
+          zoom: { zoom: { wheel: { enabled: true, speed: 0.08 }, pinch: { enabled: true }, mode: 'x' },
+                  pan: { enabled: true, mode: 'x' },
+                  limits: { x: { minRange: 7 } } },
           premiumRefLines: { intradayIndex: intradayIdx },
           tooltip: {
             backgroundColor: '#0f172a',
@@ -1088,6 +1091,10 @@
 
     state.charts.premium = chart;
     registerChart('premium', chart, keys, isHourly ? 'hourly' : 'daily');
+    if (!canvas.dataset.zoomResetBound) {
+      canvas.addEventListener('dblclick', () => { if (chart.resetZoom) chart.resetZoom(); });
+      canvas.dataset.zoomResetBound = '1';
+    }
     if (!canvas.dataset.syncLeaveBound) {
       canvas.addEventListener('mouseleave', () => clearSync('premium'));
       canvas.dataset.syncLeaveBound = '1';
