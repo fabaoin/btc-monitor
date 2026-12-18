@@ -1,13 +1,13 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-18T05:50:05Z",
+  "generated_at_utc": "2026-12-18T13:15:29Z",
   "as_of_date": "2026-12-18",
   "mode": "rule_fallback",
   "model": "rule_engine",
   "status": "fallback_api_error",
-  "fallback_reason": "gemini-3.8-flash: ReadTimeout: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=25.0) | gemini-4-hydrogen: ReadTimeout: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=25.0)",
+  "fallback_reason": "gemini-3.8-flash: ReadTimeout: HTTPSConnectionPool(host='generativelanguage.googleapis.com', port=443): Read timed out. (read timeout=25.0) | gemini-4-hydrogen: HTTP 503 ({   \"error\": {     \"code\": 503,     \"message\": \"This model is currently experiencing high demand. Spikes in demand are usually temporary. Please try again later)",
   "disclaimer": "基于确定性计算指标与普通 URPD（非实体调整口径）生成，仅作客观盘面观察，不构成投资建议。",
-  "summary_zh": "2026-12-18 BTC现报$44,715（-0.87%），Coinbase溢价-0.133%。ETF(12-16)净流出$281.63M，现货CVD日净额+11 BTC；合约OI $16.96B(-3.66%)，24h多头爆仓$41.16M。普通URPD（非实体调整口径，01-01~12-17）显示筹码自>$100k(-2,185,900 BTC)向$40k–$50k(+2,567,405 BTC)迁移。",
+  "summary_zh": "2026-12-18 BTC现报$44,715（-0.87%），Coinbase溢价-0.133%。ETF(12-16)净流出$281.63M，现货CVD日净额+11 BTC；合约OI $16.96B(-3.66%)，24h多头爆仓$41.16M。普通URPD（非实体调整口径，01-01~12-18）显示筹码自>$100k(-2,191,589 BTC)向$40k–$50k(+2,729,617 BTC)迁移。",
   "metrics": {
     "as_of_date": "2026-12-18",
     "btc_price_usd": 44715.29,
@@ -28,14 +28,14 @@
     "futures_volume_24h_usd": 45095837567.15,
     "futures_long_liq_24h_usd": 41163304.56,
     "futures_time_utc": "2026-12-18T02:00:00Z",
-    "urpd_date": "2026-12-17",
+    "urpd_date": "2026-12-18",
     "urpd_base_date": "2026-01-01",
-    "urpd_close_usd": 45157.76,
-    "urpd_total_supply_btc": 20126416.69249108,
+    "urpd_close_usd": 44727.32,
+    "urpd_total_supply_btc": 20126772.94248832,
     "urpd_top_gain_band": "$40k–$50k",
-    "urpd_top_gain_btc": 2567405,
+    "urpd_top_gain_btc": 2729617,
     "urpd_top_loss_band": ">$100k",
-    "urpd_top_loss_btc": -2185900,
+    "urpd_top_loss_btc": -2191589,
     "urpd_methodology": "普通 URPD（非实体调整口径）"
   }
 }
