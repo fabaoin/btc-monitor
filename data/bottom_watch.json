@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-18T05:39:08Z",
+  "generated_at_utc": "2026-12-18T15:08:37Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
@@ -57,15 +57,15 @@
         "open": 47601.21,
         "high": 48031.87,
         "low": 42507.0,
-        "close": 44879.37,
-        "volume_btc": 137192.13,
+        "close": 44842.07,
+        "volume_btc": 148053.2,
         "ma20_volume_btc": 138635.33,
-        "vol_ratio_ma20": 0.99,
+        "vol_ratio_ma20": 1.068,
         "is_closed": false,
         "is_bearish": true,
-        "lower_wick_ratio": 0.4294,
+        "lower_wick_ratio": 0.4226,
         "is_long_lower_wick": false,
-        "body_pct": -5.72
+        "body_pct": -5.8
       },
       "recent_weeks": [
         {
@@ -192,13 +192,13 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 44879.37,
+      "spot_close_usd": 44842.07,
       "closed_date": "2026-12-17",
       "closed_price_usd": 44843.37,
       "ema21_usd": 50325.87,
       "ma50_usd": 61545.58,
-      "vs_ema21_pct": -10.82,
-      "vs_ma50_pct": -27.08,
+      "vs_ema21_pct": -10.9,
+      "vs_ma50_pct": -27.14,
       "above_ema21": false,
       "above_ma50": false,
       "consecutive_closed_days_above_ema21": 0,
@@ -209,10 +209,10 @@
     "funding": {
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
-      "current_rate_8h_pct": 0.00227,
-      "avg_24h_rate_8h_pct": 0.00574,
-      "annualized_pct": 2.48,
-      "funding_time_utc": "2026-12-18T08:00:00Z",
+      "current_rate_8h_pct": 0.00624,
+      "avg_24h_rate_8h_pct": 0.00326,
+      "annualized_pct": 6.83,
+      "funding_time_utc": "2026-12-18T16:00:00Z",
       "error": null
     },
     "liquidations_24h": {
