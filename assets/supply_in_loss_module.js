@@ -33,7 +33,7 @@
       </div>
       <div class="sil-chart-wrap"><canvas id="silChart" title="滚轮缩放 · 拖拽平移 · 双击重置"></canvas></div><div class="sil-footnote">操作：鼠标滚轮缩放时间轴 · 按住拖拽平移 · 双击重置 · 手机双指缩放</div>
       <div class="sil-events">历史事件：${data.events.slice(-8).map(e => `${e.date} ${{ARMED:'进入极端区',TRIGGERED:'脱离确认',INVALIDATED:'确认失败（创新低）',EPISODE_END_L45:'套牢基本消化'}[e.event] || e.event}（套牢占比 ${fmt(e.L,1)}%）`).join(' · ')}</div>
-      <div class="sil-footnote">怎么看：套牢占比是成本高于现价的币占总供应的比例。超过 55% 说明市场进入历史熊市底部才有的极端套牢状态；之后套牢占比从最高点回落 7.5 个百分点并保持 7 天，说明套牢盘开始被消化、价格开始脱离底部（2014/2018/2022 三次熊市都在底部后 11–40 天出现，且之后 90 天没再创新低；2020 年 3 月是疫情闪崩，单独看）。若确认后 90 天内价格又创出新低，则本次确认失败。2026 年是第一次事前验证，结论未定，不作交易信号。数据源：Explore21（CC BY 4.0）percent-supply-in-profit 与 cost-basis-distribution，成本为最后移动日收盘价口径，非实体调整。</div>`;
+      <div class="sil-footnote">怎么看：套牢占比是成本高于现价的币占总供应的比例。超过 55% 说明市场进入历史熊市底部才有的极端套牢状态；之后套牢占比从最高点回落 7.5 个百分点并保持 7 天，说明价格反弹已穿过密集成本带、套牢占比开始回落——精确分解显示 2018/2022 这段回落几乎全是涨价带来的被动解套，不是套牢盘换手消化完成（2014/2018/2022 三次熊市都在底部后 11–40 天出现，且之后 90 天没再创新低；2020 年 3 月是疫情闪崩，单独看）。若确认后 90 天内价格又创出新低，则本次确认失败。2026 年是第一次事前验证，结论未定，不作交易信号。数据源：Explore21（CC BY 4.0）percent-supply-in-profit 与 cost-basis-distribution，成本为最后移动日收盘价口径，非实体调整。</div>`;
     sectionEl.querySelectorAll('#silSeg button').forEach(b => b.addEventListener('click', () => {
       rangeDays = Number(b.dataset.days);
       sectionEl.querySelectorAll('#silSeg button').forEach(x => x.classList.toggle('active', x === b));
