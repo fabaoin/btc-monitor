@@ -2,7 +2,7 @@
   "metadata": {
     "project": "btc-monitor",
     "schema_version": "1.0",
-    "generated_at_utc": "2026-12-20T20:08:32Z",
+    "generated_at_utc": "2026-12-20T23:39:20Z",
     "overall_status": "ok",
     "daily_lookback_days": 180,
     "cvd_daily_lookback_days": 730,
@@ -14,14 +14,14 @@
         "error": null,
         "endpoint": "https://data-api.binance.vision",
         "daily_count": 181,
-        "hourly_count": 189,
+        "hourly_count": 192,
         "daily_range": [
           "2026-06-23",
           "2026-12-20"
         ],
         "hourly_range": [
           "2026-12-13T00:00:00Z",
-          "2026-12-20T20:00:00Z"
+          "2026-12-20T23:00:00Z"
         ]
       },
       "coinbase_price": {
@@ -29,21 +29,21 @@
         "error": null,
         "endpoint": "https://api.exchange.coinbase.com/products/BTC-USD/candles",
         "daily_count": 181,
-        "hourly_count": 189,
+        "hourly_count": 192,
         "daily_range": [
           "2026-06-23",
           "2026-12-20"
         ],
         "hourly_range": [
           "2026-12-13T00:00:00Z",
-          "2026-12-20T20:00:00Z"
+          "2026-12-20T23:00:00Z"
         ]
       },
       "coinbase_premium": {
         "status": "ok",
         "error": null,
         "daily_count": 181,
-        "hourly_count": 189,
+        "hourly_count": 192,
         "anomaly_count": 1,
         "timestamp_mismatch_count": 0,
         "realtime_snapshot_status": "ok"
@@ -63,12 +63,12 @@
           "2026-12-20"
         ],
         "agg_window_start_utc": "2026-12-15T19:00:00Z",
-        "last_agg_trade_id": 4175833008,
-        "newly_fetched_agg_trades": 206972,
-        "agg_requests_made": 207,
+        "last_agg_trade_id": 4175987358,
+        "newly_fetched_agg_trades": 154350,
+        "agg_requests_made": 155,
         "resync_note": null,
         "daily_count": 738,
-        "hourly_count": 189
+        "hourly_count": 192
       },
       "etf_flows": {
         "status": "ok",
@@ -2793,16 +2793,16 @@
           "date": "2026-12-20",
           "timestamp": "2026-12-20T00:00:00Z",
           "timestamp_ms": 1797724800000,
-          "price_ts": "2026-12-20T20:08:33Z",
-          "price_ts_ms": 1797797313365,
+          "price_ts": "2026-12-20T23:39:21Z",
+          "price_ts_ms": 1797809961947,
           "is_closed": false,
           "open": 47076.65,
           "high": 47442.16,
-          "low": 45900.0,
-          "close": 46918.95,
-          "volume": 12542.52975,
-          "quote_volume": 584380726.5718766,
-          "trades": 2594076
+          "low": 45738.0,
+          "close": 46289.35,
+          "volume": 14913.68565,
+          "quote_volume": 694006282.0312961,
+          "trades": 3105568
         }
       ],
       "hourly": [
@@ -5630,16 +5630,61 @@
           "date": "2026-12-20",
           "timestamp": "2026-12-20T20:00:00Z",
           "timestamp_ms": 1797796800000,
-          "price_ts": "2026-12-20T20:08:33Z",
-          "price_ts_ms": 1797797313497,
-          "is_closed": false,
+          "price_ts": "2026-12-20T21:00:00Z",
+          "price_ts_ms": 1797800400000,
+          "is_closed": true,
           "open": 46873.05,
-          "high": 46930.53,
-          "low": 46841.27,
-          "close": 46918.95,
-          "volume": 25.13376,
-          "quote_volume": 1178366.1169104,
-          "trades": 12114
+          "high": 46959.0,
+          "low": 46589.2,
+          "close": 46589.21,
+          "volume": 237.39433,
+          "quote_volume": 11105630.0102736,
+          "trades": 83895
+        },
+        {
+          "date": "2026-12-20",
+          "timestamp": "2026-12-20T21:00:00Z",
+          "timestamp_ms": 1797800400000,
+          "price_ts": "2026-12-20T22:00:00Z",
+          "price_ts_ms": 1797804000000,
+          "is_closed": true,
+          "open": 46589.21,
+          "high": 46719.25,
+          "low": 46159.84,
+          "close": 46399.29,
+          "volume": 608.27319,
+          "quote_volume": 28251971.8946275,
+          "trades": 149380
+        },
+        {
+          "date": "2026-12-20",
+          "timestamp": "2026-12-20T22:00:00Z",
+          "timestamp_ms": 1797804000000,
+          "price_ts": "2026-12-20T23:00:00Z",
+          "price_ts_ms": 1797807600000,
+          "is_closed": true,
+          "open": 46399.29,
+          "high": 46504.67,
+          "low": 45738.0,
+          "close": 45982.8,
+          "volume": 1003.76987,
+          "quote_volume": 46149576.7957193,
+          "trades": 171851
+        },
+        {
+          "date": "2026-12-20",
+          "timestamp": "2026-12-20T23:00:00Z",
+          "timestamp_ms": 1797807600000,
+          "price_ts": "2026-12-20T23:39:22Z",
+          "price_ts_ms": 1797809962113,
+          "is_closed": false,
+          "open": 45982.79,
+          "high": 46411.73,
+          "low": 45970.08,
+          "close": 46289.35,
+          "volume": 546.85182,
+          "quote_volume": 25296721.7621819,
+          "trades": 118479
         }
       ]
     },
@@ -7991,14 +8036,14 @@
           "date": "2026-12-20",
           "timestamp": "2026-12-20T00:00:00Z",
           "timestamp_ms": 1797724800000,
-          "price_ts": "2026-12-20T20:08:33Z",
-          "price_ts_ms": 1797797313642,
+          "price_ts": "2026-12-20T23:39:22Z",
+          "price_ts_ms": 1797809962223,
           "is_closed": false,
           "open": 47045.29,
           "high": 47383.04,
-          "low": 45900.0,
-          "close": 46885.74,
-          "volume": 5134.21935214
+          "low": 45672.07,
+          "close": 46248.64,
+          "volume": 6477.6166402
         }
       ],
       "hourly": [
@@ -10450,14 +10495,53 @@
           "date": "2026-12-20",
           "timestamp": "2026-12-20T20:00:00Z",
           "timestamp_ms": 1797796800000,
-          "price_ts": "2026-12-20T20:08:33Z",
-          "price_ts_ms": 1797797313730,
-          "is_closed": false,
+          "price_ts": "2026-12-20T21:00:00Z",
+          "price_ts_ms": 1797800400000,
+          "is_closed": true,
           "open": 46841.29,
-          "high": 46897.22,
-          "low": 46810.04,
-          "close": 46885.74,
-          "volume": 17.64946657
+          "high": 46925.1,
+          "low": 46548.42,
+          "close": 46553.8,
+          "volume": 168.14570635
+        },
+        {
+          "date": "2026-12-20",
+          "timestamp": "2026-12-20T21:00:00Z",
+          "timestamp_ms": 1797800400000,
+          "price_ts": "2026-12-20T22:00:00Z",
+          "price_ts_ms": 1797804000000,
+          "is_closed": true,
+          "open": 46553.8,
+          "high": 46684.85,
+          "low": 46131.94,
+          "close": 46360.62,
+          "volume": 339.59327933
+        },
+        {
+          "date": "2026-12-20",
+          "timestamp": "2026-12-20T22:00:00Z",
+          "timestamp_ms": 1797804000000,
+          "price_ts": "2026-12-20T23:00:00Z",
+          "price_ts_ms": 1797807600000,
+          "is_closed": true,
+          "open": 46362.02,
+          "high": 46473.51,
+          "low": 45672.07,
+          "close": 45946.54,
+          "volume": 581.96692541
+        },
+        {
+          "date": "2026-12-20",
+          "timestamp": "2026-12-20T23:00:00Z",
+          "timestamp_ms": 1797807600000,
+          "price_ts": "2026-12-20T23:39:22Z",
+          "price_ts_ms": 1797809962385,
+          "is_closed": false,
+          "open": 45943.4,
+          "high": 46374.88,
+          "low": 45927.95,
+          "close": 46248.64,
+          "volume": 271.34084361
         }
       ]
     }
@@ -10472,21 +10556,21 @@
       "anomaly_abs_pct_threshold": 0.5
     },
     "realtime_snapshot": {
-      "fetched_at_utc": "2026-12-20T20:08:33Z",
-      "fetched_at_ms": 1797797313732,
+      "fetched_at_utc": "2026-12-20T23:39:22Z",
+      "fetched_at_ms": 1797809962387,
       "status": "ok",
       "errors": [],
-      "binance_price": 46918.95,
-      "coinbase_price": 46885.74,
-      "binance_ts": "2026-12-20T20:08:33Z",
-      "coinbase_ts": "2026-12-20T20:08:32Z",
-      "binance_ts_ms": 1797797313013,
-      "coinbase_ts_ms": 1797797312545,
-      "ts_diff_sec": 0.468,
-      "premium_usd": -33.21,
-      "premium_pct": -0.070782,
-      "raw_premium_usd": -33.21,
-      "raw_premium_pct": -0.070782,
+      "binance_price": 46289.35,
+      "coinbase_price": 46248.64,
+      "binance_ts": "2026-12-20T23:39:22Z",
+      "coinbase_ts": "2026-12-20T23:39:21Z",
+      "binance_ts_ms": 1797809962002,
+      "coinbase_ts_ms": 1797809961608,
+      "ts_diff_sec": 0.394,
+      "premium_usd": -40.71,
+      "premium_pct": -0.087947,
+      "raw_premium_usd": -40.71,
+      "raw_premium_pct": -0.087947,
       "is_anomaly": false,
       "anomaly_reason": null,
       "missing_reason": null
@@ -14094,18 +14178,18 @@
       },
       {
         "date": "2026-12-20",
-        "binance_close": 46918.95,
-        "coinbase_close": 46885.74,
-        "binance_ts": "2026-12-20T20:08:33Z",
-        "coinbase_ts": "2026-12-20T20:08:32Z",
-        "ts_diff_sec": 0.468,
+        "binance_close": 46289.35,
+        "coinbase_close": 46248.64,
+        "binance_ts": "2026-12-20T23:39:22Z",
+        "coinbase_ts": "2026-12-20T23:39:21Z",
+        "ts_diff_sec": 0.394,
         "is_closed": false,
         "is_intraday": true,
         "price_source": "realtime_snapshot",
-        "premium_usd": -33.21,
-        "premium_pct": -0.070782,
-        "raw_premium_usd": -33.21,
-        "raw_premium_pct": -0.070782,
+        "premium_usd": -40.71,
+        "premium_pct": -0.087947,
+        "raw_premium_usd": -40.71,
+        "raw_premium_pct": -0.087947,
         "is_anomaly": false,
         "anomaly_reason": null,
         "missing_reason": null,
@@ -17689,18 +17773,75 @@
       {
         "timestamp": "2026-12-20T20:00:00Z",
         "date": "2026-12-20",
-        "binance_close": 46918.95,
-        "coinbase_close": 46885.74,
-        "binance_ts": "2026-12-20T20:08:33Z",
-        "coinbase_ts": "2026-12-20T20:08:32Z",
-        "ts_diff_sec": 0.468,
+        "binance_close": 46589.21,
+        "coinbase_close": 46553.8,
+        "binance_ts": "2026-12-20T21:00:00Z",
+        "coinbase_ts": "2026-12-20T21:00:00Z",
+        "ts_diff_sec": 0.0,
+        "is_closed": true,
+        "is_intraday": false,
+        "price_source": "candle_close",
+        "premium_usd": -35.41,
+        "premium_pct": -0.076005,
+        "raw_premium_usd": -35.41,
+        "raw_premium_pct": -0.076005,
+        "is_anomaly": false,
+        "anomaly_reason": null,
+        "missing_reason": null
+      },
+      {
+        "timestamp": "2026-12-20T21:00:00Z",
+        "date": "2026-12-20",
+        "binance_close": 46399.29,
+        "coinbase_close": 46360.62,
+        "binance_ts": "2026-12-20T22:00:00Z",
+        "coinbase_ts": "2026-12-20T22:00:00Z",
+        "ts_diff_sec": 0.0,
+        "is_closed": true,
+        "is_intraday": false,
+        "price_source": "candle_close",
+        "premium_usd": -38.67,
+        "premium_pct": -0.083342,
+        "raw_premium_usd": -38.67,
+        "raw_premium_pct": -0.083342,
+        "is_anomaly": false,
+        "anomaly_reason": null,
+        "missing_reason": null
+      },
+      {
+        "timestamp": "2026-12-20T22:00:00Z",
+        "date": "2026-12-20",
+        "binance_close": 45982.8,
+        "coinbase_close": 45946.54,
+        "binance_ts": "2026-12-20T23:00:00Z",
+        "coinbase_ts": "2026-12-20T23:00:00Z",
+        "ts_diff_sec": 0.0,
+        "is_closed": true,
+        "is_intraday": false,
+        "price_source": "candle_close",
+        "premium_usd": -36.26,
+        "premium_pct": -0.078856,
+        "raw_premium_usd": -36.26,
+        "raw_premium_pct": -0.078856,
+        "is_anomaly": false,
+        "anomaly_reason": null,
+        "missing_reason": null
+      },
+      {
+        "timestamp": "2026-12-20T23:00:00Z",
+        "date": "2026-12-20",
+        "binance_close": 46289.35,
+        "coinbase_close": 46248.64,
+        "binance_ts": "2026-12-20T23:39:22Z",
+        "coinbase_ts": "2026-12-20T23:39:21Z",
+        "ts_diff_sec": 0.394,
         "is_closed": false,
         "is_intraday": true,
         "price_source": "realtime_snapshot",
-        "premium_usd": -33.21,
-        "premium_pct": -0.070782,
-        "raw_premium_usd": -33.21,
-        "raw_premium_pct": -0.070782,
+        "premium_usd": -40.71,
+        "premium_pct": -0.087947,
+        "raw_premium_usd": -40.71,
+        "raw_premium_pct": -0.087947,
         "is_anomaly": false,
         "anomaly_reason": null,
         "missing_reason": null
@@ -17723,10 +17864,10 @@
         "est_180d_seconds": 9086.0
       },
       "agg_window_start_utc": "2026-12-15T19:00:00Z",
-      "last_agg_trade_id": 4175833008,
-      "last_agg_trade_time_ms": 1797797316924,
-      "last_agg_trade_time_utc": "2026-12-20T20:08:36Z",
-      "total_agg_trades_processed": 13909017
+      "last_agg_trade_id": 4175987358,
+      "last_agg_trade_time_ms": 1797809963520,
+      "last_agg_trade_time_utc": "2026-12-20T23:39:23Z",
+      "total_agg_trades_processed": 14063367
     },
     "daily": [
       {
@@ -23627,10 +23768,10 @@
       },
       {
         "date": "2026-12-20",
-        "buy_volume_btc": 6538.3913,
-        "sell_volume_btc": 6004.14559,
-        "net_volume_btc": 534.24571,
-        "cumulative_cvd_btc": -348244.388509,
+        "buy_volume_btc": 7559.02877,
+        "sell_volume_btc": 7354.65705,
+        "net_volume_btc": 204.37172,
+        "cumulative_cvd_btc": -348574.262499,
         "source": "binance_spot_aggtrades"
       }
     ],
@@ -25518,11 +25659,41 @@
       {
         "timestamp": "2026-12-20T20:00:00Z",
         "date": "2026-12-20",
-        "buy_volume_btc": 14.37193,
-        "sell_volume_btc": 10.76852,
-        "net_volume_btc": 3.60341,
-        "cumulative_cvd_btc": -348244.388509,
-        "trade_count": 3301,
+        "buy_volume_btc": 108.73678,
+        "sell_volume_btc": 128.65755,
+        "net_volume_btc": -19.92077,
+        "cumulative_cvd_btc": -348267.912689,
+        "trade_count": 27197,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-20T21:00:00Z",
+        "date": "2026-12-20",
+        "buy_volume_btc": 294.16729,
+        "sell_volume_btc": 314.1059,
+        "net_volume_btc": -19.93861,
+        "cumulative_cvd_btc": -348287.851299,
+        "trade_count": 40514,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-20T22:00:00Z",
+        "date": "2026-12-20",
+        "buy_volume_btc": 345.25222,
+        "sell_volume_btc": 658.51765,
+        "net_volume_btc": -313.26543,
+        "cumulative_cvd_btc": -348601.116729,
+        "trade_count": 54319,
+        "source": "binance_spot_aggtrades"
+      },
+      {
+        "timestamp": "2026-12-20T23:00:00Z",
+        "date": "2026-12-20",
+        "buy_volume_btc": 286.85311,
+        "sell_volume_btc": 259.99888,
+        "net_volume_btc": 26.85423,
+        "cumulative_cvd_btc": -348574.262499,
+        "trade_count": 35621,
         "source": "binance_spot_aggtrades"
       }
     ]
@@ -25534,7 +25705,7 @@
     "units": "USD",
     "updated_through": "2026-12-18",
     "source_date_modified": "2026-12-18T22:00:00Z",
-    "fetched_at_utc": "2026-12-20T20:08:32Z",
+    "fetched_at_utc": "2026-12-20T23:39:20Z",
     "etf_tickers": [
       "ARKB",
       "BITB",
