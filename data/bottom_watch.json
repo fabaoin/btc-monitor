@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-20T20:12:06Z",
+  "generated_at_utc": "2026-12-20T23:43:37Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
@@ -57,15 +57,15 @@
         "open": 47601.21,
         "high": 48031.87,
         "low": 42507.0,
-        "close": 46906.58,
-        "volume_btc": 187904.7,
+        "close": 46318.61,
+        "volume_btc": 190333.73,
         "ma20_volume_btc": 138635.33,
-        "vol_ratio_ma20": 1.355,
+        "vol_ratio_ma20": 1.373,
         "is_closed": false,
         "is_bearish": true,
-        "lower_wick_ratio": 0.7963,
+        "lower_wick_ratio": 0.6899,
         "is_long_lower_wick": true,
-        "body_pct": -1.46
+        "body_pct": -2.69
       },
       "recent_weeks": [
         {
@@ -192,13 +192,13 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 46906.58,
+      "spot_close_usd": 46318.61,
       "closed_date": "2026-12-19",
       "closed_price_usd": 47076.66,
       "ema21_usd": 49651.62,
       "ma50_usd": 60294.73,
-      "vs_ema21_pct": -5.53,
-      "vs_ma50_pct": -22.2,
+      "vs_ema21_pct": -6.71,
+      "vs_ma50_pct": -23.18,
       "above_ema21": false,
       "above_ma50": false,
       "consecutive_closed_days_above_ema21": 0,
@@ -209,17 +209,17 @@
     "funding": {
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
-      "current_rate_8h_pct": 0.00377,
+      "current_rate_8h_pct": 0.00313,
       "avg_24h_rate_8h_pct": 0.00378,
-      "annualized_pct": 4.13,
+      "annualized_pct": 3.42,
       "funding_time_utc": "2026-12-21T00:00:00Z",
       "error": null
     },
     "liquidations_24h": {
-      "long_liq_24h_usd": 65871198.73,
-      "futures_volume_24h_usd": 27432617704.21,
-      "futures_oi_usd": 17651769381.16,
-      "as_of_utc": "2026-12-20T18:00:00Z",
+      "long_liq_24h_usd": 70254226.91,
+      "futures_volume_24h_usd": 27669040949.67,
+      "futures_oi_usd": 17355920249.18,
+      "as_of_utc": "2026-12-20T22:00:00Z",
       "source": "data/derivatives.json (Coinalyze 24h window)"
     }
   }
