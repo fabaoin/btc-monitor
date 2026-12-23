@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-23T00:35:03Z",
+  "generated_at_utc": "2026-12-23T11:40:19Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
@@ -57,15 +57,15 @@
         "open": 46442.96,
         "high": 49588.0,
         "low": 44468.0,
-        "close": 47521.02,
-        "volume_btc": 54716.73,
+        "close": 47235.19,
+        "volume_btc": 64358.64,
         "ma20_volume_btc": 143206.43,
-        "vol_ratio_ma20": 0.382,
+        "vol_ratio_ma20": 0.449,
         "is_closed": false,
         "is_bearish": false,
         "lower_wick_ratio": 0.3857,
         "is_long_lower_wick": true,
-        "body_pct": 2.32
+        "body_pct": 1.71
       },
       "recent_weeks": [
         {
@@ -192,13 +192,13 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 47521.02,
+      "spot_close_usd": 47235.19,
       "closed_date": "2026-12-22",
       "closed_price_usd": 48033.77,
       "ema21_usd": 48882.97,
       "ma50_usd": 58430.17,
-      "vs_ema21_pct": -2.79,
-      "vs_ma50_pct": -18.67,
+      "vs_ema21_pct": -3.37,
+      "vs_ma50_pct": -19.16,
       "above_ema21": false,
       "above_ma50": false,
       "consecutive_closed_days_above_ema21": 0,
@@ -210,16 +210,16 @@
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
       "current_rate_8h_pct": 0.01,
-      "avg_24h_rate_8h_pct": 0.00586,
+      "avg_24h_rate_8h_pct": 0.00837,
       "annualized_pct": 10.95,
-      "funding_time_utc": "2026-12-23T08:00:00Z",
+      "funding_time_utc": "2026-12-23T16:00:00Z",
       "error": null
     },
     "liquidations_24h": {
-      "long_liq_24h_usd": 32629430.79,
-      "futures_volume_24h_usd": 44316347472.85,
-      "futures_oi_usd": 18503474857.5,
-      "as_of_utc": "2026-12-22T22:00:00Z",
+      "long_liq_24h_usd": 66516234.8,
+      "futures_volume_24h_usd": 50505126023.21,
+      "futures_oi_usd": 18242071524.42,
+      "as_of_utc": "2026-12-23T10:00:00Z",
       "source": "data/derivatives.json (Coinalyze 24h window)"
     }
   }
