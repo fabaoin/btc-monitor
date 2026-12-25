@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-25T15:50:56Z",
+  "generated_at_utc": "2026-12-25T21:23:29Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
@@ -57,15 +57,15 @@
         "open": 46442.96,
         "high": 50704.68,
         "low": 44468.0,
-        "close": 49298.59,
-        "volume_btc": 125500.48,
+        "close": 49482.67,
+        "volume_btc": 127660.66,
         "ma20_volume_btc": 143206.43,
-        "vol_ratio_ma20": 0.876,
+        "vol_ratio_ma20": 0.891,
         "is_closed": false,
         "is_bearish": false,
         "lower_wick_ratio": 0.3167,
         "is_long_lower_wick": false,
-        "body_pct": 6.15
+        "body_pct": 6.55
       },
       "recent_weeks": [
         {
@@ -192,13 +192,13 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 49298.59,
+      "spot_close_usd": 49482.67,
       "closed_date": "2026-12-24",
       "closed_price_usd": 49212.94,
       "ema21_usd": 48762.95,
       "ma50_usd": 57196.63,
-      "vs_ema21_pct": 1.1,
-      "vs_ma50_pct": -13.81,
+      "vs_ema21_pct": 1.48,
+      "vs_ma50_pct": -13.49,
       "above_ema21": true,
       "above_ma50": false,
       "consecutive_closed_days_above_ema21": 1,
@@ -209,17 +209,17 @@
     "funding": {
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
-      "current_rate_8h_pct": 0.0025,
-      "avg_24h_rate_8h_pct": 0.0033,
-      "annualized_pct": 2.74,
-      "funding_time_utc": "2026-12-25T16:00:00Z",
+      "current_rate_8h_pct": 0.00196,
+      "avg_24h_rate_8h_pct": 0.00082,
+      "annualized_pct": 2.15,
+      "funding_time_utc": "2026-12-26T00:00:00Z",
       "error": null
     },
     "liquidations_24h": {
-      "long_liq_24h_usd": 46554679.2,
-      "futures_volume_24h_usd": 57881639284.25,
-      "futures_oi_usd": 19170585781.2,
-      "as_of_utc": "2026-12-25T13:00:00Z",
+      "long_liq_24h_usd": 32752499.84,
+      "futures_volume_24h_usd": 42995410417.03,
+      "futures_oi_usd": 19052316461.1,
+      "as_of_utc": "2026-12-25T19:00:00Z",
       "source": "data/derivatives.json (Coinalyze 24h window)"
     }
   }
