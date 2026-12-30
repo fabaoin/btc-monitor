@@ -3,11 +3,18 @@
 Source: Explore21 CC BY 4.0 (attribution required on page).
 Frozen rule: arm L>55%, trigger = L falls >=7.5pp from rolling peak-so-far for 7 consecutive days.
 State machine is recomputed over full history each run (stateless, idempotent)."""
-import csv, io, json, math, urllib.request, datetime, pathlib
+import csv, io, json, math, time, urllib.request, datetime, pathlib
 BASE="https://charts.explore21.com/data/"
-def fetch(name):
-    req=urllib.request.Request(BASE+name,headers={"User-Agent":"btc.fabao.in supply-in-loss updater"})
-    with urllib.request.urlopen(req,timeout=60) as r: return r.read().decode()
+def fetch(name,attempts=4):
+    # retry transient source/network errors: a single failed fetch used to kill the daily run
+    for i in range(attempts):
+        try:
+            req=urllib.request.Request(BASE+name,headers={"User-Agent":"btc.fabao.in supply-in-loss updater"})
+            with urllib.request.urlopen(req,timeout=60) as r: return r.read().decode()
+        except Exception as e:
+            if i==attempts-1: raise
+            print(f"fetch {name} attempt {i+1} failed: {e}; retrying",flush=True)
+            time.sleep(5*(i+1))
 rows=list(csv.DictReader(io.StringIO(fetch("bitcoin-percent-supply-in-profit.csv"))))
 rp_rows=list(csv.DictReader(io.StringIO(fetch("bitcoin-realized-price.csv"))))
 rp_col=[c for c in rp_rows[0] if "realized" in c][0]
