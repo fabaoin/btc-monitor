@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2026-12-30T22:15:01Z",
+  "generated_at_utc": "2026-12-31T06:55:37Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
@@ -27,8 +27,8 @@
       "api_reference": {
         "endpoint": "https://bitcoin-data.com/v1/mvrv-zscore/last",
         "status": "ok",
-        "value": -0.0792,
-        "date": "2026-12-23",
+        "value": -0.0062,
+        "date": "2026-12-24",
         "delayed": true,
         "note": "Real-time data (last 7 days) requires an active subscription. https://bitcoin-data.com/bguser/pricing",
         "error": null
@@ -55,17 +55,17 @@
       "current_unclosed_week": {
         "week_start": "2026-12-28",
         "open": 49282.2,
-        "high": 49999.0,
+        "high": 51691.63,
         "low": 47676.34,
-        "close": 49747.89,
-        "volume_btc": 57272.07,
+        "close": 51074.68,
+        "volume_btc": 70517.48,
         "ma20_volume_btc": 147410.51,
-        "vol_ratio_ma20": 0.389,
+        "vol_ratio_ma20": 0.478,
         "is_closed": false,
         "is_bearish": false,
-        "lower_wick_ratio": 0.6914,
-        "is_long_lower_wick": true,
-        "body_pct": 0.94
+        "lower_wick_ratio": 0.3999,
+        "is_long_lower_wick": false,
+        "body_pct": 3.64
       },
       "recent_weeks": [
         {
@@ -164,8 +164,8 @@
     "rsi_divergence": {
       "light": "green",
       "label": "已触发 (日/周线双级别 RSI14 底背离)",
-      "daily_rsi14": 44.13,
-      "daily_date": "2026-12-29",
+      "daily_rsi14": 50.33,
+      "daily_date": "2026-12-30",
       "weekly_rsi14": 31.24,
       "weekly_date": "2026-12-21",
       "daily_divergence": {
@@ -192,16 +192,16 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 49801.64,
-      "closed_date": "2026-12-29",
-      "closed_price_usd": 48074.98,
-      "ema21_usd": 48871.87,
-      "ma50_usd": 54548.93,
-      "vs_ema21_pct": 1.9,
-      "vs_ma50_pct": -8.7,
+      "spot_close_usd": 51074.68,
+      "closed_date": "2026-12-30",
+      "closed_price_usd": 49999.98,
+      "ema21_usd": 48974.43,
+      "ma50_usd": 54073.01,
+      "vs_ema21_pct": 4.29,
+      "vs_ma50_pct": -5.54,
       "above_ema21": true,
       "above_ma50": false,
-      "consecutive_closed_days_above_ema21": 0,
+      "consecutive_closed_days_above_ema21": 1,
       "consecutive_closed_days_above_ma50": 0,
       "status": "above_ema21_only",
       "label": "站上 EMA21，仍在 MA50 下方"
@@ -209,17 +209,17 @@
     "funding": {
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
-      "current_rate_8h_pct": 0.00472,
-      "avg_24h_rate_8h_pct": 0.00442,
-      "annualized_pct": 5.17,
-      "funding_time_utc": "2026-12-31T00:00:00Z",
+      "current_rate_8h_pct": 0.00242,
+      "avg_24h_rate_8h_pct": 0.00382,
+      "annualized_pct": 2.65,
+      "funding_time_utc": "2026-12-31T08:00:00Z",
       "error": null
     },
     "liquidations_24h": {
-      "long_liq_24h_usd": 12690960.32,
-      "futures_volume_24h_usd": 34449348430.29,
-      "futures_oi_usd": 18682502565.28,
-      "as_of_utc": "2026-12-30T17:00:00Z",
+      "long_liq_24h_usd": 14063888.13,
+      "futures_volume_24h_usd": 48012350297.5,
+      "futures_oi_usd": 19993446339.49,
+      "as_of_utc": "2026-12-31T06:00:00Z",
       "source": "data/derivatives.json (Coinalyze 24h window)"
     }
   }
