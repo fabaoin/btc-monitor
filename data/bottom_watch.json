@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at_utc": "2027-01-02T06:49:41Z",
+  "generated_at_utc": "2027-01-02T15:32:54Z",
   "status": "ok",
   "errors": [],
   "binance_endpoint": "https://data-api.binance.vision",
@@ -56,16 +56,16 @@
         "week_start": "2026-12-28",
         "open": 49282.2,
         "high": 51691.63,
-        "low": 46411.19,
-        "close": 46951.02,
-        "volume_btc": 112044.79,
+        "low": 46211.9,
+        "close": 46478.35,
+        "volume_btc": 117940.47,
         "ma20_volume_btc": 147410.51,
-        "vol_ratio_ma20": 0.76,
+        "vol_ratio_ma20": 0.8,
         "is_closed": false,
         "is_bearish": true,
-        "lower_wick_ratio": 0.1022,
+        "lower_wick_ratio": 0.0486,
         "is_long_lower_wick": false,
-        "body_pct": -4.73
+        "body_pct": -5.69
       },
       "recent_weeks": [
         {
@@ -192,13 +192,13 @@
   },
   "auxiliary": {
     "ma_filter": {
-      "spot_close_usd": 46951.02,
+      "spot_close_usd": 46478.35,
       "closed_date": "2027-01-01",
       "closed_price_usd": 47381.01,
       "ema21_usd": 48863.33,
       "ma50_usd": 53098.78,
-      "vs_ema21_pct": -3.91,
-      "vs_ma50_pct": -11.58,
+      "vs_ema21_pct": -4.88,
+      "vs_ma50_pct": -12.47,
       "above_ema21": false,
       "above_ma50": false,
       "consecutive_closed_days_above_ema21": 0,
@@ -209,17 +209,17 @@
     "funding": {
       "status": "ok",
       "source": "OKX BTC-USDT-SWAP",
-      "current_rate_8h_pct": 0.00281,
-      "avg_24h_rate_8h_pct": 0.00059,
-      "annualized_pct": 3.07,
-      "funding_time_utc": "2027-01-02T08:00:00Z",
+      "current_rate_8h_pct": 0.00254,
+      "avg_24h_rate_8h_pct": 0.00124,
+      "annualized_pct": 2.78,
+      "funding_time_utc": "2027-01-02T16:00:00Z",
       "error": null
     },
     "liquidations_24h": {
-      "long_liq_24h_usd": 112876647.98,
-      "futures_volume_24h_usd": 35000597926.12,
-      "futures_oi_usd": 17975587027.01,
-      "as_of_utc": "2027-01-02T00:00:00Z",
+      "long_liq_24h_usd": 113582990.31,
+      "futures_volume_24h_usd": 38532018608.78,
+      "futures_oi_usd": 18119331558.26,
+      "as_of_utc": "2027-01-02T15:00:00Z",
       "source": "data/derivatives.json (Coinalyze 24h window)"
     }
   }
